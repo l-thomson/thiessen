@@ -89,6 +89,11 @@ Components and models beyond the published method are compiled only with
 the `experimental` Cargo feature and are outside the semver promise; see
 [docs/experimental.md](docs/experimental.md).
 
+## Architecture
+
+[ARCHITECTURE.md](ARCHITECTURE.md) describes the layout of the
+repository, the path of a fit and the invariants the code keeps.
+
 ## Testing
 
 The suite is layered from unit tests to simulation-based calibration and
