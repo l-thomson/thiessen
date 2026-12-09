@@ -11,7 +11,7 @@ what the chains cost in time.
 
 library(thiessen)
 library(posterior)
-#> This is posterior version 1.7.0
+#> This is posterior version 1.8.1
 #> 
 #> Attaching package: 'posterior'
 #> The following objects are masked from 'package:stats':
@@ -191,9 +191,9 @@ seconds <- function(threads) {
 }
 rbind(seconds(1), seconds(2), seconds(4))
 #>      threads seconds min_ess ess_per_second
-#> [1,]       1     2.3     899            393
-#> [2,]       2     1.3     899            714
-#> [3,]       4     1.0     899            869
+#> [1,]       1     2.1     899            431
+#> [2,]       2     1.2     899            749
+#> [3,]       4     1.0     899            923
 ```
 
 Pooling the draws and the diagnostics run on one thread after the

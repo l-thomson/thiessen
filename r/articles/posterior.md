@@ -12,7 +12,7 @@ with no output below is that, not a failure.
 
 library(thiessen)
 library(posterior)
-#> This is posterior version 1.7.0
+#> This is posterior version 1.8.1
 #> 
 #> Attaching package: 'posterior'
 #> The following objects are masked from 'package:stats':
