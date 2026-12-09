@@ -19,6 +19,10 @@ the core crate version the package builds against, which
 
 ### Changed
 
+- Python 3.12 or later is required, the floor of the current numpy,
+  scipy, scikit-learn and arviz releases; 3.9 and 3.10 are past their end
+  of life. The wheels use the stable ABI from 3.12, and CI tests 3.12 and
+  3.15 on Linux, macOS and Windows.
 - `to_inference_data` names the AFT replicate and log-likelihood
   variable `time`, the name of the observed variable it pairs with, so
   `arviz.plot_ppc` and `loo_pit` find the pair without renaming; the

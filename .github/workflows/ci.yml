@@ -634,11 +634,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        # The oldest and newest versions the package supports.
+        python: ["3.12", "3.15"]
         build_args: [""]
         # The released wheel has the core's `experimental` feature off and
         # the suite branches on the setting, so both states are run.
         include:
           - os: ubuntu-latest
+            python: "3.12"
             build_args: "--features experimental"
     runs-on: ${{ matrix.os }}
     steps:
@@ -649,7 +652,7 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - run: >-
           pip install -e ".[sklearn,arviz]" pytest pandas
           ${{ matrix.build_args && format('--config-settings build-args="{0}"', matrix.build_args) || '' }}
