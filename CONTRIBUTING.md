@@ -1,5 +1,8 @@
 # Contributing
 
+[ARCHITECTURE.md](ARCHITECTURE.md) maps the repository and states the
+invariants a change must keep.
+
 ## Setup
 
 Rust stable; the minimum supported version is 1.74. Build and test with
