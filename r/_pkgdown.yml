@@ -17,12 +17,13 @@ articles:
   desc: >
     One page per published model, each on the same template: the
     likelihood, the priors, what a fit returns, and a worked example
-    against a known truth. The model description page holds the
-    notation the others cite.
+    against a known truth. The diabetes page fits real data. The model
+    description page holds the notation the others cite.
   contents:
   - articles/gaussian
   - articles/binary-addivortes
   - articles/h-addivortes
+  - articles/diabetes
   - model-description
 - title: Using a fit
   navbar: Using a fit
@@ -132,6 +133,9 @@ reference:
   contents:
   - thiessen_sampler
   - print.thiessen_sampler
+- title: Data
+  contents:
+  - diabetes
 - title: Build information
   contents:
   - core_version

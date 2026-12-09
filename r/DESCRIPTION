@@ -21,6 +21,7 @@ URL: https://l-thomson.github.io/thiessen/r/,
     https://github.com/l-thomson/thiessen
 BugReports: https://github.com/l-thomson/thiessen/issues
 Encoding: UTF-8
+LazyData: true
 Language: en-GB
 Depends: R (>= 4.2)
 Imports:
