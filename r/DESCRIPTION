@@ -1,5 +1,5 @@
 Package: thiessen
-Title: Bayesian Additive Voronoi Tessellations
+Title: Bayesian Additive Voronoi Tessellations (AddiVortes)
 Version: 0.0.0.9000
 Authors@R: c(
     person("Leo", "Thomson", , "hello@leothomson.dev", role = c("aut", "cre")),
