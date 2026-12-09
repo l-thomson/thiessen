@@ -891,8 +891,8 @@ from it. <code>predict_proba</code> puts the columns in the order of <code>class
 <span class="nb">print</span><span class="p">(</span><span class="s2">"grid:   "</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"grid_values"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="mi">3</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"average:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"average"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="mi">3</span><span class="p">))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>grid:    [0.061 0.287 0.512 0.737 0.963]
-average: [0.311 0.036 0.055 0.388 0.942]
+<div class="highlight"><pre><span></span><code>grid:    [0.064 0.288 0.512 0.737 0.961]
+average: [0.309 0.034 0.055 0.387 0.936]
 </code></pre></div>
 <p><code>PartialDependenceDisplay.from_estimator(model, x, features=[0, 1])</code> plots the
 same quantity.</p>
@@ -973,7 +973,7 @@ per chain is the answer.</p>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"R^2:"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>chains: 4
-R^2: 0.9542
+R^2: 0.9488
 </code></pre></div>
 <h2 id="seeds">Seeds<a class="headerlink" href="#seeds" title="Permanent link">&para;</a></h2>
 <p><code>random_state</code> takes an integer, a <code>numpy.random.Generator</code>, a
