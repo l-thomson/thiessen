@@ -3,7 +3,7 @@
 \docType{package}
 \name{thiessen-package}
 \alias{thiessen-package}
-\title{thiessen: Bayesian Additive Voronoi Tessellations}
+\title{thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)}
 \description{
 Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, \doi{10.1080/10618600.2024.2414104}), a variant of BART (Chipman, George and McCulloch, 2010, \doi{10.1214/09-AOAS285}) in which a cell is a region of the covariate space rather than a box. Provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. Further outcome families are experimental and reach a fit only in a source build made with the environment variable 'THIESSEN_EXPERIMENTAL' set to 1. The sampler is the 'thiessen' Rust crate, built and linked from vendored sources.
 }

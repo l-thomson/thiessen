@@ -1,9 +1,18 @@
 thiessen
 Copyright (c) 2026 Leo Thomson
 
-A Rust implementation of the AddiVortes method (Stone and Gosling, 2025). All
-credit for the method belongs to its authors. The original R package is
-"AddiVortes" (https://github.com/johnpaulgosling/AddiVortes), licensed GPL-3.
+thiessen implements the AddiVortes models of Stone and Gosling (2025) and
+their heteroscedastic and binary variants. Credit for the method belongs
+to its authors. The authors' R package is AddiVortes
+(https://github.com/johnpaulgosling/AddiVortes), licensed
+GPL-3.0-or-later.
 
-This software contains no code from the GPL-3 R package and is licensed under
-MIT OR Apache-2.0.
+thiessen is written independently of that package. The Rust crate, the R
+package and the Python package contain no code from it and are licensed
+under MIT OR Apache-2.0.
+
+One file outside the packages is an exception:
+benchmarks/upstream/generate.R adapts the prediction loop of
+predict.AddiVortes to regenerate the upstream comparison fixtures. It is
+licensed GPL-3.0-or-later; the licence text is
+benchmarks/upstream/COPYING.
