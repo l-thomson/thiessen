@@ -1,9 +1,9 @@
 name: release-py
 
-# Build only. Nothing is uploaded anywhere: the trusted publisher and the
-# first upload are the release train, and creating a pending publisher would
-# reserve the name before it is agreed.
+# Build only. Nothing is uploaded to a package index; release.yml calls
+# this workflow and attaches the wheels and sdist to the GitHub release.
 on:
+  workflow_call:
   pull_request:
     paths:
       - "python/**"

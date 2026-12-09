@@ -1,7 +1,8 @@
 name: release-plz
 
-# On demand until the first publish; the final name and the registry
-# token gate the first tag. Switches to push on dev afterwards.
+# On demand. release-plz.toml turns off publishing, tagging and GitHub
+# releases for every package: releases are tagged by hand and built by
+# release.yml.
 on:
   workflow_dispatch:
 
@@ -31,8 +32,6 @@ jobs:
   release:
     name: release
     runs-on: ubuntu-latest
-    # The publish leg needs CARGO_REGISTRY_TOKEN, created at the first
-    # release once the final name is agreed.
     if: false
     permissions:
       contents: write
