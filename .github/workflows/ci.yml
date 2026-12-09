@@ -396,15 +396,22 @@ jobs:
           use-public-rspm: true
       - run: tools/vendor.sh
       # Staged first: an added file is untracked, and so absent from a diff.
-      # Fails on a stale committed core, archive, AUTHORS or chain fixture.
+      # Fails on a stale committed core, AUTHORS or chain fixture.
       - run: |
           paths="r/DESCRIPTION r/inst/AUTHORS r/src/rust/Cargo.lock \
-            r/src/rust/core r/src/rust/vendor.tar.xz \
+            r/src/rust/core \
             r/tests/testthat/core-gaussian-chain.txt \
             r/tests/testthat/core-probit-chain.txt \
             r/tests/testthat/core-heteroscedastic-chain.txt"
           git add $paths
           git diff --cached --exit-code -- $paths
+      # The archive is compared by its contents: the compressed bytes
+      # differ between xz releases.
+      - run: |
+          mkdir "$RUNNER_TEMP/committed" "$RUNNER_TEMP/regenerated"
+          git show HEAD:r/src/rust/vendor.tar.xz | tar -xJf - -C "$RUNNER_TEMP/committed"
+          tar -xJf r/src/rust/vendor.tar.xz -C "$RUNNER_TEMP/regenerated"
+          diff -r "$RUNNER_TEMP/committed" "$RUNNER_TEMP/regenerated"
       # The binding crate is outside the root workspace, so the fmt and
       # clippy jobs above do not reach it.
       - run: cargo fmt --check

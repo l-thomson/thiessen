@@ -867,8 +867,9 @@ mod tests {
             let g = Geometry::euclidean(p);
             let t = random_tessellation(p, b, d, &mut rng);
             let full = Assignment::full(&x, &t, &g);
-            for i in 0..x.n_rows() {
-                assert_eq!(full.cells[i] as usize, t.nearest(x.row(i), &g).0);
+            assert_eq!(full.cells.len(), x.n_rows());
+            for (i, &cell) in full.cells.iter().enumerate() {
+                assert_eq!(cell as usize, t.nearest(x.row(i), &g).0);
             }
         }
     }
@@ -1083,8 +1084,9 @@ mod tests {
             ) {
                 let g = Geometry::euclidean(x.n_cols());
                 let full = Assignment::full(&x, &t, &g);
-                for i in 0..x.n_rows() {
-                    prop_assert_eq!(full.cells[i] as usize, t.nearest(x.row(i), &g).0);
+                prop_assert_eq!(full.cells.len(), x.n_rows());
+                for (i, &cell) in full.cells.iter().enumerate() {
+                    prop_assert_eq!(cell as usize, t.nearest(x.row(i), &g).0);
                 }
             }
         }
