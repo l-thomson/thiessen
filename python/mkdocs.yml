@@ -50,6 +50,7 @@ markdown_extensions:
 
 nav:
   - Quick start: index.md
+  - "Worked example: diabetes": diabetes.md
   - Models: models.md
   - Priors and scaling: priors.md
   - Input data: data.md
