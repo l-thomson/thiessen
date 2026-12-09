@@ -4,7 +4,8 @@
 
 One page per published model, each on the same template: the likelihood,
 the priors, what a fit returns, and a worked example against a known
-truth. The model description page holds the notation the others cite.
+truth. The diabetes page fits real data. The model description page
+holds the notation the others cite.
 
 - [Gaussian
   regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.md):
@@ -12,6 +13,8 @@ truth. The model description page holds the notation the others cite.
   classification](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.md):
 - [H-AddiVortes: heteroscedastic
   regression](https://l-thomson.github.io/thiessen/r/articles/h-addivortes.md):
+- [Worked example: diabetes
+  progression](https://l-thomson.github.io/thiessen/r/articles/diabetes.md):
 - [Model
   description](https://l-thomson.github.io/thiessen/r/articles/model-description.md):
 

@@ -131,8 +131,11 @@ bayesplot::ppc_dens_overlay(y, replicates[1:50, ])
 ![Density of the observed response overlaid with the densities of 50
 posterior predictive replicates.](posterior_files/figure-html/ppc-1.png)
 
-`mcmc_areas()`, `mcmc_dens()` and `mcmc_intervals()` take the same draws
-object for distributional displays.
+[`mcmc_areas()`](https://mc-stan.org/bayesplot/reference/MCMC-intervals.html),
+[`mcmc_dens()`](https://mc-stan.org/bayesplot/reference/MCMC-distributions.html)
+and
+[`mcmc_intervals()`](https://mc-stan.org/bayesplot/reference/MCMC-intervals.html)
+take the same draws object for distributional displays.
 
 ## Cross-validation with loo
 

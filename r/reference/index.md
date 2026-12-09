@@ -146,6 +146,11 @@ Values of the parameter groups compiled only into a core built with its
 - [`print(`*`<thiessen_sampler>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.thiessen_sampler.md)
   : Print a sampler
 
+## Data
+
+- [`diabetes`](https://l-thomson.github.io/thiessen/r/reference/diabetes.md)
+  : Diabetes progression
+
 ## Build information
 
 - [`core_version()`](https://l-thomson.github.io/thiessen/r/reference/core_version.md)

@@ -2,6 +2,12 @@
 
 ## thiessen 0.0.0.9000
 
+- `diabetes`, the data of Efron, Hastie, Johnstone and Tibshirani
+  (2004), and a worked example on it: the convergence check, a posterior
+  predictive check, held-out error and interval coverage against
+  [`lm()`](https://rdrr.io/r/stats/lm.html), variable inclusion and
+  partial dependence.
+
 - (experimental)
   [`xaddivortes()`](https://l-thomson.github.io/thiessen/r/reference/xaddivortes.md),
   the XAddiVortes fast fit, with

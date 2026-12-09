@@ -38,6 +38,7 @@
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
     <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
+    <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Using a fit</h6></li>
@@ -190,8 +191,8 @@ replicates from <code><a href="https://mc-stan.org/rstantools/reference/posterio
 <code class="sourceCode R"><span><span class="va">replicates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/rstantools/reference/posterior_predict.html" class="external-link">posterior_predict</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/PPC-distributions.html" class="external-link">ppc_dens_overlay</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">replicates</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">50</span>, <span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <p><img src="posterior_files/figure-html/ppc-1.png" class="r-plt" alt="Density of the observed response overlaid with the densities of 50 posterior predictive replicates." width="100%"></p>
-<p><code>mcmc_areas()</code>, <code>mcmc_dens()</code> and
-<code>mcmc_intervals()</code> take the same draws object for
+<p><code><a href="https://mc-stan.org/bayesplot/reference/MCMC-intervals.html" class="external-link">mcmc_areas()</a></code>, <code><a href="https://mc-stan.org/bayesplot/reference/MCMC-distributions.html" class="external-link">mcmc_dens()</a></code> and
+<code><a href="https://mc-stan.org/bayesplot/reference/MCMC-intervals.html" class="external-link">mcmc_intervals()</a></code> take the same draws object for
 distributional displays.</p>
 </div>
 <div class="section level2">

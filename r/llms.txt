@@ -112,6 +112,10 @@ not installed as vignettes.
   one page per published model on one template, with [model
   description](https://l-thomson.github.io/thiessen/r/articles/model-description.html)
   holding the notation and the symbol-to-argument table.
+- Worked example (website): [diabetes
+  progression](https://l-thomson.github.io/thiessen/r/articles/diabetes.html),
+  a fit to real data with the convergence check, a posterior predictive
+  check and a held-out comparison with a linear model.
 - Using a fit:
   [posterior](https://l-thomson.github.io/thiessen/r/articles/posterior.html)
   for the draws through posterior, bayesplot, loo and tidybayes; [chains
@@ -319,6 +323,11 @@ Values of the parameter groups compiled only into a core built with its
 - [`print(`*`<thiessen_sampler>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.thiessen_sampler.md)
   : Print a sampler
 
+## Data
+
+- [`diabetes`](https://l-thomson.github.io/thiessen/r/reference/diabetes.md)
+  : Diabetes progression
+
 ## Build information
 
 - [`core_version()`](https://l-thomson.github.io/thiessen/r/reference/core_version.md)
@@ -334,7 +343,8 @@ Values of the parameter groups compiled only into a core built with its
 
 One page per published model, each on the same template: the likelihood,
 the priors, what a fit returns, and a worked example against a known
-truth. The model description page holds the notation the others cite.
+truth. The diabetes page fits real data. The model description page
+holds the notation the others cite.
 
 - [Gaussian
   regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.md):
@@ -342,6 +352,8 @@ truth. The model description page holds the notation the others cite.
   classification](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.md):
 - [H-AddiVortes: heteroscedastic
   regression](https://l-thomson.github.io/thiessen/r/articles/h-addivortes.md):
+- [Worked example: diabetes
+  progression](https://l-thomson.github.io/thiessen/r/articles/diabetes.md):
 - [Model
   description](https://l-thomson.github.io/thiessen/r/articles/model-description.md):
 
