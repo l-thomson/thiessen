@@ -1,10 +1,10 @@
 # Pinned so the site does not change with a release of the tools.
 # Dependabot keeps them current.
 mkdocs==1.6.1
-mkdocs-material==9.7.7
-mkdocstrings==1.0.6
-mkdocstrings-python==2.0.9
-markdown-exec==1.12.3
+mkdocs-material==9.8.2
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.11
+markdown-exec==1.14.0
 # Pulled in by mkdocs-material; 12.3 breaks mkdocstrings' highlighter
 # (`Highlight.__init__` requires `md`).
 pymdown-extensions==12.1
