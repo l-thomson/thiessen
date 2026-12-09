@@ -5,9 +5,4 @@ git_release_enable = false
 
 [[package]]
 name = "thiessen"
-publish = true
-git_tag_enable = true
-git_release_enable = true
-git_tag_name = "core-v{{ version }}"
-git_release_name = "core-v{{ version }}"
 changelog_path = "CHANGELOG.md"
