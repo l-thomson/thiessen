@@ -191,9 +191,9 @@ seconds <- function(threads) {
 }
 rbind(seconds(1), seconds(2), seconds(4))
 #>      threads seconds min_ess ess_per_second
-#> [1,]       1     2.1     899            431
-#> [2,]       2     1.2     899            749
-#> [3,]       4     1.0     899            923
+#> [1,]       1     3.4     899            266
+#> [2,]       2     2.0     899            446
+#> [3,]       4     1.7     899            538
 ```
 
 Pooling the draws and the diagnostics run on one thread after the
