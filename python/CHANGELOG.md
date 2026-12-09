@@ -46,6 +46,8 @@ the core crate version the package builds against, which
 
 ### Added
 
+- A worked example on the diabetes data of Efron, Hastie, Johnstone and
+  Tibshirani (2004), on the same rows as the R example.
 - (experimental) `XAddiVortesRegressor`, the XAddiVortes fast fit, with its
   five settings and their defaults in the signature and `core_defaults()`;
   `predict_interval` from the fit's sigma, which is also the model's noise

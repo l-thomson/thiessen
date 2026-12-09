@@ -107,6 +107,10 @@ not installed as vignettes.
   one page per published model on one template, with [model
   description](https://l-thomson.github.io/thiessen/r/articles/model-description.html)
   holding the notation and the symbol-to-argument table.
+- Worked example (website): [diabetes
+  progression](https://l-thomson.github.io/thiessen/r/articles/diabetes.html),
+  a fit to real data with the convergence check, a posterior predictive
+  check and a held-out comparison with a linear model.
 - Using a fit:
   [posterior](https://l-thomson.github.io/thiessen/r/articles/posterior.html)
   for the draws through posterior, bayesplot, loo and tidybayes; [chains
