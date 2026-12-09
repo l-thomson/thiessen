@@ -44,6 +44,10 @@ The entries below are the changes made before the first release.
 
 ### Changed
 
+- Python 3.12 or later is required, the floor of the current numpy,
+  scipy, scikit-learn and arviz releases; 3.9 and 3.10 are past their end
+  of life. The wheels use the stable ABI from 3.12, and CI tests 3.12 and
+  3.15 on Linux, macOS and Windows.
 - `to_inference_data` names the AFT replicate and log-likelihood
   variable `time`, the name of the observed variable it pairs with, so
   `arviz.plot_ppc` and `loo_pit` find the pair without renaming; the
@@ -67,6 +71,8 @@ The entries below are the changes made before the first release.
 
 ### Added
 
+- A worked example on the diabetes data of Efron, Hastie, Johnstone and
+  Tibshirani (2004), on the same rows as the R example.
 - (experimental) `XAddiVortesRegressor`, the XAddiVortes fast fit, with its
   five settings and their defaults in the signature and `core_defaults()`;
   `predict_interval` from the fit's sigma, which is also the model's noise

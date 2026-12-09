@@ -32,7 +32,10 @@ SMALL = sweep(8, 10, 20)
 
 def survival(events: Any, times: Any) -> npt.NDArray[Any]:
     """Return a structured survival array in the scikit-survival layout."""
-    return np.array(list(zip(events, times)), dtype=[("event", bool), ("time", float)])
+    return np.array(
+        list(zip(events, times, strict=True)),
+        dtype=[("event", bool), ("time", float)],
+    )
 
 
 Fixture = tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]
