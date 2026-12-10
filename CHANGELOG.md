@@ -8,6 +8,30 @@ says "Sampled values changed" with the reason.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+First release. The default build fits the published method:
+
+- the Gaussian model of Stone and Gosling (2025);
+- the binary probit model of Stone, Ogundimu and Gosling (2025), fitted
+  with the latent-variable augmentation of Albert and Chib (1993);
+- the heteroscedastic model of Stone and Gosling (2025, H-AddiVortes),
+  a product of variance tessellations with the structure of HBART
+  (Pratola, Chipman, George and McCulloch, 2020);
+- Euclidean, categorical and spherical covariate metrics.
+
+These follow semantic versioning. Seventeen further items are compiled
+only with the `experimental` feature and are outside that promise:
+the Minkowski, Manhattan, cosine, Gower and Mahalanobis distances
+and per-column composites of them; the weighted and DART (Linero,
+2018) inclusion priors; the linear cell basis and soft membership;
+the tobit, accelerated failure time, interval-censored, ordinal,
+Student-t and Laplace outcomes; the warm start from a previous fit;
+and the XAddiVortes fast fit. `docs/experimental.md` lists each item
+with its validation.
+
+The entries below are the changes made before the first release.
+
 ### Fixed
 
 - The Student-t df grid draws the degrees of freedom from their
@@ -485,3 +509,6 @@ says "Sampled values changed" with the reason.
   executes 6.5 to 8 per cent fewer instructions and prediction 55 per
   cent fewer; at m = 200 and n = 300,000 the peak memory of a fit falls
   from 1,050 to 335 MB.
+
+[Unreleased]: https://github.com/l-thomson/thiessen/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/l-thomson/thiessen/releases/tag/v0.4.0
