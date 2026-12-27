@@ -49,6 +49,16 @@ Tessellations.” *Journal of Computational and Graphical Statistics*,
       license: Apache-2.0 OR MIT
       repository: https://github.com/cuviper/autocfg
 
+    bitflags 2.13.2
+      authors: The Rust Project Developers
+      license: MIT OR Apache-2.0
+      repository: https://github.com/bitflags/bitflags
+
+    byteorder 1.5.1
+      authors: Andrew Gallant <jamslam@gmail.com>
+      license: Unlicense OR MIT
+      repository: https://github.com/BurntSushi/byteorder
+
     cfg-if 1.0.4
       authors: Alex Crichton <alex@alexcrichton.com>
       license: MIT OR Apache-2.0
@@ -69,7 +79,7 @@ Tessellations.” *Journal of Computational and Graphical Statistics*,
       license: MIT
       repository: https://github.com/extendr/extendr
 
-    getrandom 0.3.4
+    getrandom 0.3.3
       authors: The Rand Project Developers
       license: MIT OR Apache-2.0
       repository: https://github.com/rust-random/getrandom
@@ -159,12 +169,12 @@ Tessellations.” *Journal of Computational and Graphical Statistics*,
       license: MIT OR Apache-2.0
       repository: https://github.com/dtolnay/readonly
 
-    rmp 0.8.15
-      authors: Evgeny Safronov <division494@gmail.com>, Kornel <kornel@geekhood.net>
+    rmp 0.8.14
+      authors: Evgeny Safronov <division494@gmail.com>
       license: MIT
       repository: https://github.com/3Hren/msgpack-rust
 
-    rmp-serde 1.3.1
+    rmp-serde 1.3.0
       authors: Evgeny Safronov <division494@gmail.com>
       license: MIT
       repository: https://github.com/3Hren/msgpack-rust
@@ -214,13 +224,13 @@ Tessellations.” *Journal of Computational and Graphical Statistics*,
       license: (MIT OR Apache-2.0) AND Unicode-3.0
       repository: https://github.com/dtolnay/unicode-ident
 
-    wasip2 1.0.4+wasi-0.2.12
-      authors: not declared
+    wasi 0.14.2+wasi-0.2.4
+      authors: The Cranelift Project Developers
       license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
       repository: https://github.com/bytecodealliance/wasi-rs
 
-    wit-bindgen 0.57.1
-      authors: Alex Crichton <alex@alexcrichton.com>
+    wit-bindgen-rt 0.39.0
+      authors: not declared
       license: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
       repository: https://github.com/bytecodealliance/wit-bindgen
 
