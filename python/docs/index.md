@@ -10,11 +10,19 @@ rather than a box. The sampler is the Gibbs sampler of the paper.
 
 ## Installation
 
-The package builds the core crate from source, so a Rust toolchain (`cargo`,
-`rustc` >= 1.83) is required until wheels are published.
+Each GitHub release carries wheels for Linux, macOS and Windows, which need no
+Rust toolchain. Download the wheel for your platform from the assets of the
+[latest release](https://github.com/l-thomson/thiessen/releases/latest), then
 
 ```sh
-pip install -e python/
+pip install ./thiessen-<version>-<tags>.whl
+```
+
+A source build compiles the core crate, so it needs a Rust toolchain (`cargo`,
+`rustc` >= 1.83):
+
+```sh
+pip install "thiessen @ git+https://github.com/l-thomson/thiessen#subdirectory=python"
 ```
 
 The `sklearn` and `arviz` extras add the scikit-learn estimators and the arviz

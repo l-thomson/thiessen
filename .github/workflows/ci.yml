@@ -430,7 +430,7 @@ jobs:
           path: thiessen_*.tar.gz
 
   r-check:
-    name: r-check (${{ matrix.os }}, ${{ matrix.r }}${{ matrix.experimental && ', experimental' || '' }})
+    name: r-check (${{ matrix.os }}, ${{ matrix.r }}${{ matrix.rust && format(', rust {0}', matrix.rust) || '' }}${{ matrix.experimental && ', experimental' || '' }})
     needs: r-source
     strategy:
       fail-fast: false
@@ -444,12 +444,14 @@ jobs:
           - {os: macos-latest, r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest, r: 'release', experimental: '1'}
+          # The floor in SystemRequirements, built from the vendored crates.
+          - {os: ubuntu-latest, r: 'release', rust: '1.74'}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
         with:
-          toolchain: stable
+          toolchain: ${{ matrix.rust || 'stable' }}
           targets: ${{ runner.os == 'Windows' && 'x86_64-pc-windows-gnu' || '' }}
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
@@ -484,7 +486,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: r-check-${{ matrix.os }}-${{ matrix.r }}${{ matrix.experimental && '-experimental' || '' }}
+          name: r-check-${{ matrix.os }}-${{ matrix.r }}${{ matrix.rust && format('-rust-{0}', matrix.rust) || '' }}${{ matrix.experimental && '-experimental' || '' }}
           path: check
 
   r-docs:

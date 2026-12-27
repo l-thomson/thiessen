@@ -1,5 +1,5 @@
 Package: thiessen
-Title: Bayesian Additive Voronoi Tessellations
+Title: Bayesian Additive Voronoi Tessellations (AddiVortes)
 Version: 0.4.0
 Date: 2026-12-09
 Authors@R: c(

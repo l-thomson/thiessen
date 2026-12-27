@@ -25,8 +25,18 @@ regression, binary probit and the heteroscedastic variant.
 
 ## Installation
 
-The package builds the core crate from source, so a Rust toolchain
-(`cargo`, `rustc` >= 1.83) is required until wheels are published.
+Each GitHub release carries wheels for Linux, macOS and Windows, which
+need no Rust toolchain. Download the wheel for your platform from the
+assets of the
+[latest release](https://github.com/l-thomson/thiessen/releases/latest),
+then
+
+```sh
+pip install ./thiessen-<version>-<tags>.whl
+```
+
+A source build compiles the core crate, so it needs a Rust toolchain
+(`cargo`, `rustc` >= 1.83):
 
 ```sh
 pip install "thiessen @ git+https://github.com/l-thomson/thiessen#subdirectory=python"
@@ -188,8 +198,33 @@ space of the project.
 
 ## Citation
 
-Cite the method as Stone and Gosling (2025). `CITATION.cff` at the root of
-the repository carries the software metadata.
+Cite the software and the works that describe the models you fit.
+`CITATION.cff` at the root of the repository carries the metadata.
+
+```bibtex
+@software{thomson_thiessen_2026,
+  author  = {Thomson, Leo},
+  title   = {thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})},
+  year    = {2026},
+  version = {0.4.0},
+  url     = {https://github.com/l-thomson/thiessen}
+}
+
+@article{stone_gosling_2025,
+  author  = {Stone, Adam J. and Gosling, John Paul},
+  title   = {{AddiVortes}: (Bayesian) Additive Voronoi Tessellations},
+  journal = {Journal of Computational and Graphical Statistics},
+  year    = {2025},
+  volume  = {34},
+  number  = {3},
+  pages   = {859--871},
+  doi     = {10.1080/10618600.2024.2414104}
+}
+```
+
+The heteroscedastic model is described in Stone and Gosling (2025,
+arXiv:2503.13037) and the binary probit model in Stone, Ogundimu and
+Gosling (2025, arXiv:2503.21792).
 
 ## Licence
 
