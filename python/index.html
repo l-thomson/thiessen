@@ -785,9 +785,14 @@ Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025,
 2010) with Voronoi tessellations, so a cell is a region of the covariate space
 rather than a box. The sampler is the Gibbs sampler of the paper.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
-<p>The package builds the core crate from source, so a Rust toolchain (<code>cargo</code>,
-<code>rustc</code> &gt;= 1.83) is required until wheels are published.</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>python/
+<p>Each GitHub release carries wheels for Linux, macOS and Windows, which need no
+Rust toolchain. Download the wheel for your platform from the assets of the
+<a href="https://github.com/l-thomson/thiessen/releases/latest">latest release</a>, then</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>./thiessen-&lt;version&gt;-&lt;tags&gt;.whl
+</code></pre></div>
+<p>A source build compiles the core crate, so it needs a Rust toolchain (<code>cargo</code>,
+<code>rustc</code> &gt;= 1.83):</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"thiessen @ git+https://github.com/l-thomson/thiessen#subdirectory=python"</span>
 </code></pre></div>
 <p>The <code>sklearn</code> and <code>arviz</code> extras add the scikit-learn estimators and the arviz
 conversion.</p>
