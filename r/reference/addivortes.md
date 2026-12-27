@@ -11,10 +11,10 @@ rather than many splits.
 ## Usage
 
 ``` r
-thiessen(x, ...)
+addivortes(x, ...)
 
 # Default S3 method
-thiessen(
+addivortes(
   x,
   y,
   control = thiessen_control(),
@@ -29,7 +29,7 @@ thiessen(
 )
 
 # S3 method for class 'data.frame'
-thiessen(
+addivortes(
   x,
   y,
   control = thiessen_control(),
@@ -44,7 +44,7 @@ thiessen(
 )
 
 # S3 method for class 'formula'
-thiessen(
+addivortes(
   formula,
   data,
   control = thiessen_control(),
@@ -113,11 +113,11 @@ thiessen(
 - init:
 
   `NULL`, the default, for the cold start; or a previous fit of the same
-  model to the same data, from `thiessen()`. Each chain then starts from
-  one of its kept draws instead of the cold start; only the starting
-  state changes, not the posterior. Without `init_draw` and with as many
-  chains as `init`, chain k continues from the last draw of chain k of
-  `init`. Otherwise chain k (from 1) starts from pooled draw
+  model to the same data, from `addivortes()`. Each chain then starts
+  from one of its kept draws instead of the cold start; only the
+  starting state changes, not the posterior. Without `init_draw` and
+  with as many chains as `init`, chain k continues from the last draw of
+  chain k of `init`. Otherwise chain k (from 1) starts from pooled draw
   `init_draw - k + 1`, `init_draw` defaulting to the last; with fewer
   draws than chains up to it, every chain starts from it and the fit
   warns. This is the warm-start rule of stochtree. Pass a `seed` other
@@ -159,14 +159,15 @@ thiessen(
 
 ## Value
 
-An object of class `"thiessen"`: a list with the fitted state, the
-resolved configuration, the number of chains, the thread count, the
-number of kept draws, the convergence diagnostics where two or more
-chains ran, the seed used, the design, the response the in-sample fit is
-measured against (the numeric response, the factor codes, or under a
-censored family the observed values on the model's scale, the log times
-under the AFT family), the fitted values, the residuals against that
-response, the hardhat blueprint where one applies, and the call.
+An object of class `c("addivortes", "thiessen")`: a list with the fitted
+state, the resolved configuration, the number of chains, the thread
+count, the number of kept draws, the convergence diagnostics where two
+or more chains ran, the seed used, the design, the response the
+in-sample fit is measured against (the numeric response, the factor
+codes, or under a censored family the observed values on the model's
+scale, the log times under the AFT family), the fitted values, the
+residuals against that response, the hardhat blueprint where one
+applies, and the call.
 
 ## Details
 
@@ -262,7 +263,7 @@ fires on any short schedule, so silencing it deliberately is a routine
 need:
 
     withCallingHandlers(
-      fit <- thiessen(x, y, control),
+      fit <- addivortes(x, y, control),
       thiessen_warning = function(condition) {
         invokeRestart("muffleWarning")
       }
@@ -295,11 +296,11 @@ control <- thiessen_control(
   tessellations = 10,
   general_params = general_params(burn_in = 20, draws = 40)
 )
-fit <- thiessen(x, y, control, seed = 1)
+fit <- addivortes(x, y, control, seed = 1)
 #> Warning: The chains may not have converged: largest R-hat 1.777 (threshold 1.01), smallest effective sample size 7 (threshold 400). Run more draws or more chains.
 fit
 #> AddiVortes fit
-#> Call: thiessen(x = x, y = y, control = control, seed = 1)
+#> Call: addivortes(x = x, y = y, control = control, seed = 1)
 #> gaussian model, 60 observations, 2 covariates
 #> 10 tessellations, 160 draws kept after 20 burn-in, thinning 1
 #> In-sample RMSE 0.03107, seed 1
@@ -308,19 +309,19 @@ fit
 
 # The default four chains carry the convergence diagnostics, and warn on
 # a schedule this short; one chain reports none.
-thiessen(x, y, control, seed = 1, chains = 1)
+addivortes(x, y, control, seed = 1, chains = 1)
 #> AddiVortes fit
-#> Call: thiessen(x = x, y = y, control = control, seed = 1, chains = 1)
+#> Call: addivortes(x = x, y = y, control = control, seed = 1, chains = 1)
 #> gaussian model, 60 observations, 2 covariates
 #> 10 tessellations, 40 draws kept after 20 burn-in, thinning 1
 #> In-sample RMSE 0.04022, seed 1
 #> 1 chain; R-hat and effective sample sizes need two or more chains
 
 frame <- data.frame(y = y, a = x[, 1], b = factor(x[, 2] > 0))
-thiessen(y ~ a + b, frame, control, seed = 1)
+addivortes(y ~ a + b, frame, control, seed = 1)
 #> Warning: The chains may not have converged: largest R-hat 1.777 (threshold 1.01), smallest effective sample size 7 (threshold 400). Run more draws or more chains.
 #> AddiVortes fit
-#> Call: thiessen(formula = y ~ a + b, data = frame, control = control,      seed = 1)
+#> Call: addivortes(formula = y ~ a + b, data = frame, control = control,      seed = 1)
 #> gaussian model, 60 observations, 2 covariates
 #> 10 tessellations, 160 draws kept after 20 burn-in, thinning 1
 #> In-sample RMSE 0.03107, seed 1

@@ -65,10 +65,10 @@ control <- thiessen_control(
   variance_params = term_params(tessellations = 40),
   general_params = general_params(draws = 2000)
 )
-fit <- thiessen(x, y, control, seed = 1)
+fit <- addivortes(x, y, control, seed = 1)
 fit
 #> AddiVortes fit
-#> Call: thiessen(x = x, y = y, control = control, seed = 1)
+#> Call: addivortes(x = x, y = y, control = control, seed = 1)
 #> heteroscedastic model, 300 observations, 2 covariates
 #> 200 tessellations, 8000 draws kept after 200 burn-in, thinning 1
 #> In-sample RMSE 0.1992, seed 1

@@ -4,7 +4,7 @@
 
 First release, built against the core crate 0.4.0 without its
 `experimental` feature.
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
 fits the published method:
 
 - the Gaussian model of Stone and Gosling (2025);
@@ -25,6 +25,14 @@ Laplace outcomes; the warm start from a previous fit; and the
 XAddiVortes fast fit.
 
 ### Changes before the first release
+
+- The fit function is
+  [`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md),
+  renamed from
+  [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md),
+  so the function names the model and the package keeps its name. A fit
+  has class `c("addivortes", "thiessen")`; the entries below use the old
+  name.
 
 - `diabetes`, the data of Efron, Hastie, Johnstone and Tibshirani
   (2004), and a worked example on it: the convergence check, a posterior
@@ -59,7 +67,7 @@ XAddiVortes fast fit.
   `init` warns that the chains replay its random numbers, and the
   convergence warning of such a fit says the chains did not start apart.
 
-- [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+- [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
   fits the Gaussian, binary probit and heteroscedastic models to a
   numeric matrix, with
   [`thiessen_control()`](https://l-thomson.github.io/thiessen/r/reference/thiessen_control.md)
@@ -158,7 +166,7 @@ XAddiVortes fast fit.
   (experimental) drives the core’s Gibbs loop one call at a time:
   `$step(n)`, `$keep()`, `$set_response()`, `$fitted_values()`,
   `$noise_variances()`, `$finish()` returning the fit
-  [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+  [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
   returns. Burn-in and thinning are the caller’s loop, the response may
   be replaced between sweeps, and driving the configured schedule by
   hand reproduces a one-chain fit bit for bit.

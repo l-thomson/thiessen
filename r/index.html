@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Bayesian Additive Voronoi Tessellations (AddiVortes) • thiessen</title>
+<title>AddiVortes and Related Bayesian Tessellation Models • thiessen</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Bayesian Additive Voronoi Tessellations (AddiVortes)">
-<meta name="description" content="Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, &lt;doi:10.1080/10618600.2024.2414104&gt;), a variant of BART (Chipman, George and McCulloch, 2010, &lt;doi:10.1214/09-AOAS285&gt;) in which a cell is a region of the covariate space rather than a box. Provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. Further outcome families are experimental and reach a fit only in a source build made with the environment variable THIESSEN_EXPERIMENTAL set to 1. The sampler is the thiessen Rust crate, built and linked from vendored sources.">
-<meta property="og:description" content="Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, &lt;doi:10.1080/10618600.2024.2414104&gt;), a variant of BART (Chipman, George and McCulloch, 2010, &lt;doi:10.1214/09-AOAS285&gt;) in which a cell is a region of the covariate space rather than a box. Provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. Further outcome families are experimental and reach a fit only in a source build made with the environment variable THIESSEN_EXPERIMENTAL set to 1. The sampler is the thiessen Rust crate, built and linked from vendored sources.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="AddiVortes and Related Bayesian Tessellation Models">
+<meta name="description" content="Fits AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025, &lt;doi:10.1080/10618600.2024.2414104&gt;), a variant of BART (Chipman, George and McCulloch, 2010, &lt;doi:10.1214/09-AOAS285&gt;) in which a cell is a region of the covariate space rather than a box. addivortes() provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. The authors R package AddiVortes is the reference implementation. Further outcome families are experimental and reach a fit only in a source build made with the environment variable THIESSEN_EXPERIMENTAL set to 1. The sampler is the thiessen Rust' crate, built and linked from vendored sources.">
+<meta property="og:description" content="Fits AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025, &lt;doi:10.1080/10618600.2024.2414104&gt;), a variant of BART (Chipman, George and McCulloch, 2010, &lt;doi:10.1214/09-AOAS285&gt;) in which a cell is a region of the covariate space rather than a box. addivortes() provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. The authors R package AddiVortes is the reference implementation. Further outcome families are experimental and reach a fit only in a source build made with the environment variable THIESSEN_EXPERIMENTAL set to 1. The sampler is the thiessen Rust' crate, built and linked from vendored sources.">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
@@ -79,8 +79,9 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="thiessen">thiessen<a class="anchor" aria-label="anchor" href="#thiessen"></a>
 </h1></div>
-<p>Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, <a href="doi:10.1080/10618600.2024.2414104" class="uri">doi:10.1080/10618600.2024.2414104</a>), a variant of BART (Chipman, George and McCulloch, 2010) in which a cell is a region of the covariate space rather than a box. The package provides the Gaussian model of the paper together with its published variants, Binary AddiVortes (probit classification) and H-AddiVortes (heteroscedastic variance), with a formula interface, four-chain convergence diagnostics, and methods for the posterior, rstantools, loo, bayesplot and tidybayes generics.</p>
-<p>The sampler is the <code>thiessen</code> Rust crate, built from sources vendored in the package. The method and all credit for it belong to its authors; this package is an independent implementation, and its test suite compares posterior summaries against the authors’ R package, <a href="https://github.com/johnpaulgosling/AddiVortes" class="external-link">AddiVortes</a>.</p>
+<p>AddiVortes and related Bayesian tessellation models.</p>
+<p><code><a href="reference/addivortes.html">addivortes()</a></code> fits AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025, <a href="doi:10.1080/10618600.2024.2414104" class="uri">doi:10.1080/10618600.2024.2414104</a>), a variant of BART (Chipman, George and McCulloch, 2010) in which a cell is a region of the covariate space rather than a box. It fits the Gaussian model of the paper and its published variants, Binary AddiVortes (probit classification; Stone, Ogundimu and Gosling, 2025) and H-AddiVortes (heteroscedastic variance; Stone and Gosling, 2025), with a formula interface, four-chain convergence diagnostics, and methods for the posterior, rstantools, loo, bayesplot and tidybayes generics.</p>
+<p>The method belongs to its authors. Their R package, <a href="https://CRAN.R-project.org/package=AddiVortes" class="external-link">AddiVortes</a>, is the reference implementation and is described by Iskauskas, Stone, Thomson, Maltby and Gosling (2026, arXiv:2612.18478). thiessen is a separate implementation whose sampler is the <code>thiessen</code> Rust crate, built from sources vendored in the package; its test suite compares posterior summaries against AddiVortes.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -112,10 +113,10 @@
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, b <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="st">"a"</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"b"</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; AddiVortes fit</span></span>
-<span><span class="co">#&gt; Call: thiessen(x = x, y = y, seed = 1)</span></span>
+<span><span class="co">#&gt; Call: addivortes(x = x, y = y, seed = 1)</span></span>
 <span><span class="co">#&gt; gaussian model, 200 observations, 2 covariates</span></span>
 <span><span class="co">#&gt; 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1</span></span>
 <span><span class="co">#&gt; In-sample RMSE 0.07966, seed 1</span></span>
@@ -165,7 +166,10 @@
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Chipman, H. A., George, E. I. and McCulloch, R. E. (2010). BART: Bayesian additive regression trees. The Annals of Applied Statistics 4(1), 266-298. <a href="doi:10.1214/09-AOAS285" class="uri">doi:10.1214/09-AOAS285</a></p>
+<p>Iskauskas, A., Stone, A. J., Thomson, L., Maltby, L. and Gosling, J. P. (2026). AddiVortes: (Bayesian) additive Voronoi tessellations package. arXiv:2612.18478. <a href="doi:10.48550/arXiv.2612.18478" class="uri">doi:10.48550/arXiv.2612.18478</a></p>
 <p>Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive Voronoi tessellations. Journal of Computational and Graphical Statistics 34(3), 859-871. <a href="doi:10.1080/10618600.2024.2414104" class="uri">doi:10.1080/10618600.2024.2414104</a></p>
+<p>Stone, A. J. and Gosling, J. P. (2025). H-AddiVortes: heteroscedastic (Bayesian) additive Voronoi tessellations. arXiv:2503.13037. <a href="doi:10.48550/arXiv.2503.13037" class="uri">doi:10.48550/arXiv.2503.13037</a></p>
+<p>Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary AddiVortes: (Bayesian) additive Voronoi tessellations for binary classification with an application to predicting home mortgage application outcomes. arXiv:2503.21792. <a href="doi:10.48550/arXiv.2503.21792" class="uri">doi:10.48550/arXiv.2503.21792</a></p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -196,7 +200,7 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>Leo Thomson <br><small class="roles"> Author, maintainer </small>   </li>
+<li>Leo Thomson <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0009-0004-8353-547X" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>

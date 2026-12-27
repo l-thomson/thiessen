@@ -9,7 +9,7 @@ replaces the share with the smallest log Bayes factor under the model's
 prior by fresh tessellations and refits every cell value, and a final
 refit chooses the damping by generalised cross-validation. The result is
 a single point estimate, not a posterior sample. Starting the sampler
-from the fit, `thiessen(start = "fast")`, gives posterior draws after
+from the fit, `addivortes(start = "fast")`, gives posterior draws after
 the burn-in.
 
 ## Usage
@@ -81,7 +81,7 @@ xaddivortes(
 - seed:
 
   The seed, as for
-  [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md).
+  [`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md).
 
 - threads:
 
@@ -97,8 +97,8 @@ xaddivortes(
 
 ## Value
 
-An object of class `c("xaddivortes", "thiessen")`: a
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+An object of class `c("xaddivortes", "addivortes", "thiessen")`: an
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
 fit with one draw, the fast fit, whose noise draw is the fit's sigma, so
 every method of the fit uses that value. Its `fast` element is a list of
 `sigma`, the noise estimate on the response's scale; `column_scores`,
@@ -126,7 +126,7 @@ and [`loo::waic()`](https://mc-stan.org/loo/reference/waic.html), refuse
 it with an error of class `thiessen_error`.
 
 The design and response are handled as by
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md):
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md):
 a matrix, a data frame or a formula, factors encoded as
 treatment-contrast indicators. The model is the Gaussian one, so the
 response must be numeric; a response or a `control` that selects another
@@ -153,7 +153,7 @@ Statistics* 34(3), 859-871.
 ## See also
 
 [`xaddivortes_params()`](https://l-thomson.github.io/thiessen/r/reference/xaddivortes_params.md),
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md),
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md),
 [`predict.xaddivortes()`](https://l-thomson.github.io/thiessen/r/reference/predict.xaddivortes.md),
 [`summary.xaddivortes()`](https://l-thomson.github.io/thiessen/r/reference/summary.xaddivortes.md)
 

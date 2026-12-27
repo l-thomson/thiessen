@@ -2,7 +2,7 @@
 
 ## Fitting
 
-- [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+- [`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
   : Fit an AddiVortes model
 - [`thiessen_control()`](https://l-thomson.github.io/thiessen/r/reference/thiessen_control.md)
   : Configuration of a fit
@@ -157,5 +157,6 @@ Values of the parameter groups compiled only into a core built with its
   : Version of the core crate
 - [`core_experimental()`](https://l-thomson.github.io/thiessen/r/reference/core_experimental.md)
   : Whether the core was built with its experimental feature
-- [`thiessen-package`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
+- [`thiessen`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
+  [`thiessen-package`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
   : thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)

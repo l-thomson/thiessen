@@ -169,7 +169,7 @@ these on <code>mean_params</code> and they apply to
 <code>burn_in</code>, <code>draws</code>, <code>thinning</code>, and
 <code>prior_only</code>, which switches the likelihood off so the chain
 draws from the prior. The chains and threads of a fit are arguments of
-<code><a href="../reference/thiessen.html">thiessen()</a></code> rather than of the schedule, since they change
+<code><a href="../reference/addivortes.html">addivortes()</a></code> rather than of the schedule, since they change
 nothing about the model.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/general_params.html">general_params</a></span><span class="op">(</span>burn_in <span class="op">=</span> <span class="fl">500</span>, draws <span class="op">=</span> <span class="fl">2000</span>, thinning <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
@@ -216,7 +216,7 @@ here.</p>
 <span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span></span>
 <span></span>
-<span><span class="va">resolved</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
+<span><span class="va">resolved</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
 <span>  general_params <span class="op">=</span> <span class="fu"><a href="../reference/general_params.html">general_params</a></span><span class="op">(</span>burn_in <span class="op">=</span> <span class="fl">1</span>, draws <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span>, chains <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">control</span></span>
 <span><span class="va">mean_params</span> <span class="op">&lt;-</span> <span class="va">resolved</span><span class="op">$</span><span class="va">mean_params</span></span>

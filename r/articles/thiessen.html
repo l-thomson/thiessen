@@ -105,7 +105,7 @@ MCMC; the two papers above are the only background it draws on.</p>
 <div class="section level2">
 <h2 id="a-first-fit">A first fit<a class="anchor" aria-label="anchor" href="#a-first-fit"></a>
 </h2>
-<p><code><a href="../reference/thiessen.html">thiessen()</a></code> takes a formula and a data frame, a data
+<p><code><a href="../reference/addivortes.html">addivortes()</a></code> takes a formula and a data frame, a data
 frame and a response, or a numeric matrix and a response. The data below
 have two numeric covariates and a factor, and a response that is smooth
 in <code>a</code>, linear in <code>b</code>, shifted for one level of
@@ -124,10 +124,10 @@ in <code>a</code>, linear in <code>b</code>, shifted for one level of
 <span><span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">3</span> <span class="op">*</span> <span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">a</span> <span class="op">-</span> <span class="fl">0.4</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">b</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">g</span> <span class="op">==</span> <span class="st">"high"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">d</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">d</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; AddiVortes fit</span></span>
-<span><span class="co">#&gt; Call: thiessen(formula = y ~ ., data = d, seed = 1)</span></span>
+<span><span class="co">#&gt; Call: addivortes(formula = y ~ ., data = d, seed = 1)</span></span>
 <span><span class="co">#&gt; gaussian model, 200 observations, 4 covariates</span></span>
 <span><span class="co">#&gt; 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1</span></span>
 <span><span class="co">#&gt; In-sample RMSE 0.06568, seed 1</span></span>
@@ -199,7 +199,7 @@ replaced.</p>
 <span><span class="co">#&gt; 200.00000000   0.09101508   0.06568429</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; AddiVortes fit</span></span>
-<span><span class="co">#&gt; Call: thiessen(formula = y ~ ., data = d, seed = 1)</span></span>
+<span><span class="co">#&gt; Call: addivortes(formula = y ~ ., data = d, seed = 1)</span></span>
 <span><span class="co">#&gt; gaussian model, 200 observations, 4 covariates</span></span>
 <span><span class="co">#&gt; 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -249,7 +249,7 @@ R’s stream, so <code><a href="https://rdrr.io/r/base/Random.html" class="exter
 reproduces the same draws for a given package version and platform. The
 resolved seed is on the fit.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">again</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">d</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">again</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">d</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">d</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">again</span>, <span class="va">d</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -274,7 +274,7 @@ handler once and it applies to every fit afterwards.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">progressr</span><span class="fu">::</span><span class="fu"><a href="https://progressr.futureverse.org/reference/handlers.html" class="external-link">handlers</a></span><span class="op">(</span>global <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu">progressr</span><span class="fu">::</span><span class="fu"><a href="https://progressr.futureverse.org/reference/handlers.html" class="external-link">handlers</a></span><span class="op">(</span><span class="st">"txtprogressbar"</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">d</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, <span class="va">d</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p>The chunk is not evaluated because progressr renders nothing into a
 static document. Reporting does not change the draws.</p>
 </div>

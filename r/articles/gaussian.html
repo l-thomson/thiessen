@@ -95,9 +95,9 @@
 <p>The Gaussian model is AddiVortes as Stone and Gosling (2025) state
 it: a continuous response, a mean function that is a sum of Voronoi
 tessellations, and one residual variance. It is the model
-<code><a href="../reference/thiessen.html">thiessen()</a></code> fits to a numeric response when nothing else is
-named, and the default configuration is the published one. Reach for it
-where you would reach for BART’s <code>wbart</code>: a nonlinear
+<code><a href="../reference/addivortes.html">addivortes()</a></code> fits to a numeric response when nothing else
+is named, and the default configuration is the published one. Reach for
+it where you would reach for BART’s <code>wbart</code>: a nonlinear
 regression with interactions you do not want to specify, on tens to
 thousands of rows.</p>
 </div>
@@ -174,10 +174,10 @@ per chain clear it, so that is the one setting changed from the
 defaults.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">control</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span>general_params <span class="op">=</span> <span class="fu"><a href="../reference/general_params.html">general_params</a></span><span class="op">(</span>draws <span class="op">=</span> <span class="fl">3000</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; AddiVortes fit</span></span>
-<span><span class="co">#&gt; Call: thiessen(x = train$x, y = train$y, control = control, seed = 1)</span></span>
+<span><span class="co">#&gt; Call: addivortes(x = train$x, y = train$y, control = control, seed = 1)</span></span>
 <span><span class="co">#&gt; gaussian model, 200 observations, 10 covariates</span></span>
 <span><span class="co">#&gt; 200 tessellations, 12000 draws kept after 200 burn-in, thinning 1</span></span>
 <span><span class="co">#&gt; In-sample RMSE 0.3409, seed 1</span></span>

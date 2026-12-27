@@ -66,10 +66,10 @@ each.
 
 ``` r
 
-fit <- thiessen(y ~ ., data = train, seed = 1)
+fit <- addivortes(y ~ ., data = train, seed = 1)
 fit
 #> AddiVortes fit
-#> Call: thiessen(formula = y ~ ., data = train, seed = 1)
+#> Call: addivortes(formula = y ~ ., data = train, seed = 1)
 #> gaussian model, 332 observations, 10 covariates
 #> 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1
 #> In-sample RMSE 46.78, seed 1

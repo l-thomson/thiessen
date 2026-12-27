@@ -159,10 +159,10 @@ a boundary oblique to both axes; labels are drawn from it.</p>
 <span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="fl">300</span><span class="op">)</span></span>
 <span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">label</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">label</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; AddiVortes fit</span></span>
-<span><span class="co">#&gt; Call: thiessen(x = train$x, y = train$label, seed = 1)</span></span>
+<span><span class="co">#&gt; Call: addivortes(x = train$x, y = train$label, seed = 1)</span></span>
 <span><span class="co">#&gt; probit model, 300 observations, 2 covariates</span></span>
 <span><span class="co">#&gt; 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1</span></span>
 <span><span class="co">#&gt; In-sample RMSE 0.3421, seed 1</span></span>

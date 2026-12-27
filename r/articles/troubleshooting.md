@@ -55,7 +55,7 @@ convergence](https://l-thomson.github.io/thiessen/r/articles/convergence.html)
 page shows a fit that warns beside one that does not.
 
 A fit that warned can be continued rather than rerun:
-`thiessen(x, y, control, init = fit)` with the same number of chains
+`addivortes(x, y, control, init = fit)` with the same number of chains
 continues each chain from the last draw of its counterpart in `fit`
 instead of the cold start, and only the starting state differs from a
 cold-started fit. The continued chains start where the warned fit’s
@@ -70,7 +70,7 @@ chosen a short schedule silences it by class rather than by message:
 ``` r
 
 withCallingHandlers(
-  quiet <- thiessen(x, y, control, seed = 1),
+  quiet <- addivortes(x, y, control, seed = 1),
   thiessen_warning = function(condition) invokeRestart("muffleWarning")
 )
 quiet$convergence$rhat
@@ -87,8 +87,8 @@ a factor needs the same levels.
 ``` r
 
 d <- data.frame(a = x[, "a"], b = x[, "b"], y = y)
-fit <- thiessen(y ~ a + b, d, control, seed = 1)
-#> Warning in thiessen(y ~ a + b, d, control, seed = 1): The chains may not have
+fit <- addivortes(y ~ a + b, d, control, seed = 1)
+#> Warning in addivortes(y ~ a + b, d, control, seed = 1): The chains may not have
 #> converged: largest R-hat 1.646 (threshold 1.01), smallest effective sample size
 #> 8 (threshold 400). Run more draws or more chains.
 predict(fit, d["a"])

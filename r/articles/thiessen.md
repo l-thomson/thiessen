@@ -18,7 +18,7 @@ MCMC; the two papers above are the only background it draws on.
 
 ## A first fit
 
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
 takes a formula and a data frame, a data frame and a response, or a
 numeric matrix and a response. The data below have two numeric
 covariates and a factor, and a response that is smooth in `a`, linear in
@@ -39,10 +39,10 @@ d <- data.frame(
 d$y <- 3 * (d$a - 0.4)^2 + 0.5 * d$b + 0.3 * (d$g == "high") +
   rnorm(n, sd = 0.1)
 
-fit <- thiessen(y ~ ., d, seed = 1)
+fit <- addivortes(y ~ ., d, seed = 1)
 fit
 #> AddiVortes fit
-#> Call: thiessen(formula = y ~ ., data = d, seed = 1)
+#> Call: addivortes(formula = y ~ ., data = d, seed = 1)
 #> gaussian model, 200 observations, 4 covariates
 #> 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1
 #> In-sample RMSE 0.06568, seed 1
@@ -133,7 +133,7 @@ c(nobs = nobs(fit), sigma = sigma(fit),
 #> 200.00000000   0.09101508   0.06568429
 summary(fit)
 #> AddiVortes fit
-#> Call: thiessen(formula = y ~ ., data = d, seed = 1)
+#> Call: addivortes(formula = y ~ ., data = d, seed = 1)
 #> gaussian model, 200 observations, 4 covariates
 #> 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1
 #> 
@@ -198,7 +198,7 @@ platform. The resolved seed is on the fit.
 
 ``` r
 
-again <- thiessen(y ~ ., d, seed = 1)
+again <- addivortes(y ~ ., d, seed = 1)
 identical(predict(fit, d), predict(again, d))
 #> [1] TRUE
 ```
@@ -227,7 +227,7 @@ handler once and it applies to every fit afterwards.
 
 progressr::handlers(global = TRUE)
 progressr::handlers("txtprogressbar")
-fit <- thiessen(y ~ ., d, seed = 1)
+fit <- addivortes(y ~ ., d, seed = 1)
 ```
 
 The chunk is not evaluated because progressr renders nothing into a

@@ -161,17 +161,17 @@ prediction by a quantile of the absolute residuals on the other.</p>
 <div class="section level2">
 <h2 id="fast-starts">Fast starts<a class="anchor" aria-label="anchor" href="#fast-starts"></a>
 </h2>
-<p><code>thiessen(start = "fast")</code> starts every chain from its own
-fast fit, after which the configured burn-in and draws run. A fast start
-and a warm start from a previous fit (<code>init</code>) cannot be
+<p><code>addivortes(start = "fast")</code> starts every chain from its
+own fast fit, after which the configured burn-in and draws run. A fast
+start and a warm start from a previous fit (<code>init</code>) cannot be
 combined.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">control</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
 <span>  general_params <span class="op">=</span> <span class="fu"><a href="../reference/general_params.html">general_params</a></span><span class="op">(</span>burn_in <span class="op">=</span> <span class="fl">50</span>, draws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">started</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span>, chains <span class="op">=</span> <span class="fl">2</span>,</span>
+<span><span class="va">started</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span>, chains <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>                    start <span class="op">=</span> <span class="st">"fast"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in thiessen(train$x, train$y, control, seed = 1, chains = 2, start =</span></span>
+<span><span class="co">#&gt; Warning in addivortes(train$x, train$y, control, seed = 1, chains = 2, start =</span></span>
 <span><span class="co">#&gt; "fast"): The chains may not have converged: largest R-hat 1.225 (threshold</span></span>
 <span><span class="co">#&gt; 1.01), smallest effective sample size 7 (threshold 400). Run more draws or more</span></span>
 <span><span class="co">#&gt; chains.</span></span>

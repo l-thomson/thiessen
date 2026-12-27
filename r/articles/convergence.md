@@ -49,10 +49,10 @@ chains to agree:
 
 ``` r
 
-short <- thiessen(x, y, thiessen_control(
+short <- addivortes(x, y, thiessen_control(
   general_params = general_params(burn_in = 50, draws = 100)
 ), seed = 1)
-#> Warning in thiessen(x, y, thiessen_control(general_params =
+#> Warning in addivortes(x, y, thiessen_control(general_params =
 #> general_params(burn_in = 50, : The chains may not have converged: largest R-hat
 #> 1.056 (threshold 1.01), smallest effective sample size 80 (threshold 400). Run
 #> more draws or more chains.
@@ -63,7 +63,7 @@ passes on these data:
 
 ``` r
 
-long <- thiessen(x, y, seed = 1)
+long <- addivortes(x, y, seed = 1)
 long$convergence[c("rhat", "ess_bulk", "ess_tail")]
 #> $rhat
 #> [1] 1.00809
@@ -137,8 +137,8 @@ friedman <- function(n, p = 10, sd = 1) {
   list(x = x, y = f + rnorm(n, sd = sd))
 }
 hard <- friedman(200)
-hard_fit <- thiessen(hard$x, hard$y, seed = 1)
-#> Warning in thiessen(hard$x, hard$y, seed = 1): The chains may not have
+hard_fit <- addivortes(hard$x, hard$y, seed = 1)
+#> Warning in addivortes(hard$x, hard$y, seed = 1): The chains may not have
 #> converged: largest R-hat 1.062 (threshold 1.01), smallest effective sample size
 #> 66 (threshold 400). Run more draws or more chains.
 worst(hard_fit)
@@ -155,10 +155,10 @@ A fit of one chain carries no diagnostics and says so:
 
 ``` r
 
-one <- thiessen(x, y, seed = 1, chains = 1)
+one <- addivortes(x, y, seed = 1, chains = 1)
 one
 #> AddiVortes fit
-#> Call: thiessen(x = x, y = y, seed = 1, chains = 1)
+#> Call: addivortes(x = x, y = y, seed = 1, chains = 1)
 #> gaussian model, 200 observations, 2 covariates
 #> 200 tessellations, 1000 draws kept after 200 burn-in, thinning 1
 #> In-sample RMSE 0.07918, seed 1
@@ -183,7 +183,7 @@ and four threads:
 
 seconds <- function(threads) {
   elapsed <- system.time(
-    fit <- thiessen(x, y, seed = 1, threads = threads)
+    fit <- addivortes(x, y, seed = 1, threads = threads)
   )[["elapsed"]]
   c(threads = threads, seconds = round(elapsed, 1),
     min_ess = round(fit$convergence$ess_bulk),
@@ -191,9 +191,9 @@ seconds <- function(threads) {
 }
 rbind(seconds(1), seconds(2), seconds(4))
 #>      threads seconds min_ess ess_per_second
-#> [1,]       1     2.5     899            356
-#> [2,]       2     1.5     899            595
-#> [3,]       4     1.3     899            681
+#> [1,]       1     3.4     899            267
+#> [2,]       2     2.0     899            448
+#> [3,]       4     1.6     899            550
 ```
 
 Pooling the draws and the diagnostics run on one thread after the

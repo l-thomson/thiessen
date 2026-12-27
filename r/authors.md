@@ -3,6 +3,7 @@
 ## Authors
 
 - **Leo Thomson**. Author, maintainer.
+  [](https://orcid.org/0009-0004-8353-547X)
 
 - **The authors of the vendored Rust crates**. Copyright holder.  
   listed in inst/AUTHORS
@@ -12,12 +13,12 @@
 Source:
 [`inst/CITATION`](https://github.com/l-thomson/thiessen/blob/dev/inst/CITATION)
 
-Thomson L (2026). *thiessen: Bayesian Additive Voronoi Tessellations
-(AddiVortes)*. R package version 0.4.0,
+Thomson L (2026). *thiessen: AddiVortes and Related Bayesian
+Tessellation Models*. R package version 0.4.0,
 <https://github.com/l-thomson/thiessen>.
 
     @Manual{,
-      title = {thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})},
+      title = {thiessen: {AddiVortes} and Related Bayesian Tessellation Models},
       author = {Leo Thomson},
       year = {2026},
       note = {R package version 0.4.0},
@@ -65,6 +66,19 @@ arXiv:2503.21792.
       year = {2025},
       note = {arXiv:2503.21792},
       doi = {10.48550/arXiv.2503.21792},
+    }
+
+Iskauskas A, Stone A, Thomson L, Maltby L, Gosling J (2026).
+“AddiVortes: (Bayesian) Additive Voronoi Tessellations Package.”
+[doi:10.48550/arXiv.2612.18478](https://doi.org/10.48550/arXiv.2612.18478).
+arXiv:2612.18478.
+
+    @Misc{,
+      title = {{AddiVortes}: (Bayesian) Additive Voronoi Tessellations Package},
+      author = {Andrew Iskauskas and Adam J. Stone and Leo Thomson and Lewis Maltby and John Paul Gosling},
+      year = {2026},
+      note = {arXiv:2612.18478},
+      doi = {10.48550/arXiv.2612.18478},
     }
 
 ## Additional details

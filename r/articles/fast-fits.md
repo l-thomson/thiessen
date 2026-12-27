@@ -84,7 +84,7 @@ mean(abs(y_test - predict(proper, test$x)) <= width)
 
 ## Fast starts
 
-`thiessen(start = "fast")` starts every chain from its own fast fit,
+`addivortes(start = "fast")` starts every chain from its own fast fit,
 after which the configured burn-in and draws run. A fast start and a
 warm start from a previous fit (`init`) cannot be combined.
 
@@ -93,9 +93,9 @@ warm start from a previous fit (`init`) cannot be combined.
 control <- thiessen_control(
   general_params = general_params(burn_in = 50, draws = 100)
 )
-started <- thiessen(train$x, train$y, control, seed = 1, chains = 2,
+started <- addivortes(train$x, train$y, control, seed = 1, chains = 2,
                     start = "fast")
-#> Warning in thiessen(train$x, train$y, control, seed = 1, chains = 2, start =
+#> Warning in addivortes(train$x, train$y, control, seed = 1, chains = 2, start =
 #> "fast"): The chains may not have converged: largest R-hat 1.225 (threshold
 #> 1.01), smallest effective sample size 7 (threshold 400). Run more draws or more
 #> chains.

@@ -8,7 +8,7 @@ replaces the share with the smallest log Bayes factor under the model's
 prior by fresh tessellations and refits every cell value, and a final
 refit chooses the damping by generalised cross-validation. The result is
 a single point estimate, not a posterior sample. Starting the sampler
-from the fit, thiessen(start = &quot;fast&quot;), gives posterior draws after
+from the fit, addivortes(start = &quot;fast&quot;), gives posterior draws after
 the burn-in."><meta property="og:description" content="XAddiVortes is a fast point fit of the additive ensemble of Voronoi
 tessellations of AddiVortes (Stone and Gosling, 2025), in place of
 Markov chain Monte Carlo. The columns are screened by binned mutual
@@ -18,7 +18,7 @@ replaces the share with the smallest log Bayes factor under the model's
 prior by fresh tessellations and refits every cell value, and a final
 refit chooses the damping by generalised cross-validation. The result is
 a single point estimate, not a posterior sample. Starting the sampler
-from the fit, thiessen(start = &quot;fast&quot;), gives posterior draws after
+from the fit, addivortes(start = &quot;fast&quot;), gives posterior draws after
 the burn-in."><meta name="robots" content="noindex, nofollow"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -91,7 +91,7 @@ replaces the share with the smallest log Bayes factor under the model's
 prior by fresh tessellations and refits every cell value, and a final
 refit chooses the damping by generalised cross-validation. The result is
 a single point estimate, not a posterior sample. Starting the sampler
-from the fit, <code>thiessen(start = "fast")</code>, gives posterior draws after
+from the fit, <code>addivortes(start = "fast")</code>, gives posterior draws after
 the burn-in.</p>
     </div>
 
@@ -161,7 +161,7 @@ The sweep schedule is not used.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>The seed, as for <code><a href="thiessen.html">thiessen()</a></code>.</p></dd>
+<dd><p>The seed, as for <code><a href="addivortes.html">addivortes()</a></code>.</p></dd>
 
 
 <dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
@@ -178,9 +178,9 @@ The sweep schedule is not used.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An object of class <code>c("xaddivortes", "thiessen")</code>: a
-<code><a href="thiessen.html">thiessen()</a></code> fit with one draw, the fast fit, whose noise draw is the
-fit's sigma, so every method of the fit uses that value. Its <code>fast</code>
+    <p>An object of class <code>c("xaddivortes", "addivortes", "thiessen")</code>:
+an <code><a href="addivortes.html">addivortes()</a></code> fit with one draw, the fast fit, whose noise draw is
+the fit's sigma, so every method of the fit uses that value. Its <code>fast</code>
 element is a list of <code>sigma</code>, the noise estimate on the response's
 scale; <code>column_scores</code>, the screening scores named by column;
 <code>train_score</code>, the training residual root mean square after the build,
@@ -202,7 +202,7 @@ absolute residuals on the other part.</p>
 <p>The fit holds one draw, so it has no posterior to compare models by:
 <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>, and with it <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> and <code><a href="https://mc-stan.org/loo/reference/waic.html" class="external-link">loo::waic()</a></code>, refuse it with
 an error of class <code>thiessen_error</code>.</p>
-<p>The design and response are handled as by <code><a href="thiessen.html">thiessen()</a></code>: a matrix, a data
+<p>The design and response are handled as by <code><a href="addivortes.html">addivortes()</a></code>: a matrix, a data
 frame or a formula, factors encoded as treatment-contrast indicators.
 The model is the Gaussian one, so the response must be numeric; a
 response or a <code>control</code> that selects another family is an error.</p>
@@ -222,7 +222,7 @@ Statistics</em> 34(3), 859-871. <a href="https://doi.org/10.1080/10618600.2024.2
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="xaddivortes_params.html">xaddivortes_params()</a></code>, <code><a href="thiessen.html">thiessen()</a></code>, <code><a href="predict.xaddivortes.html">predict.xaddivortes()</a></code>,
+    <div class="dont-index"><p><code><a href="xaddivortes_params.html">xaddivortes_params()</a></code>, <code><a href="addivortes.html">addivortes()</a></code>, <code><a href="predict.xaddivortes.html">predict.xaddivortes()</a></code>,
 <code><a href="summary.xaddivortes.html">summary.xaddivortes()</a></code></p></div>
     </div>
 

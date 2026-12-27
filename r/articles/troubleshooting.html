@@ -139,8 +139,8 @@ effective sample size. The <a href="https://l-thomson.github.io/thiessen/r/artic
 and convergence</a> page shows a fit that warns beside one that does
 not.</p>
 <p>A fit that warned can be continued rather than rerun:
-<code>thiessen(x, y, control, init = fit)</code> with the same number of
-chains continues each chain from the last draw of its counterpart in
+<code>addivortes(x, y, control, init = fit)</code> with the same number
+of chains continues each chain from the last draw of its counterpart in
 <code>fit</code> instead of the cold start, and only the starting state
 differs from a cold-started fit. The continued chains start where the
 warned fit’s chains ended, so a clean R-hat on the continued fit checks
@@ -153,7 +153,7 @@ that has chosen a short schedule silences it by class rather than by
 message:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">withCallingHandlers</a></span><span class="op">(</span></span>
-<span>  <span class="va">quiet</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  <span class="va">quiet</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  thiessen_warning <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">condition</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">invokeRestart</a></span><span class="op">(</span><span class="st">"muffleWarning"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">quiet</span><span class="op">$</span><span class="va">convergence</span><span class="op">$</span><span class="va">rhat</span></span>
@@ -169,8 +169,8 @@ naming it. Supply every covariate the fit used, with the same names and
 types; a factor needs the same levels.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>a <span class="op">=</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"a"</span><span class="op">]</span>, b <span class="op">=</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"b"</span><span class="op">]</span>, y <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/thiessen.html">thiessen</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">a</span> <span class="op">+</span> <span class="va">b</span>, <span class="va">d</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in thiessen(y ~ a + b, d, control, seed = 1): The chains may not have</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">a</span> <span class="op">+</span> <span class="va">b</span>, <span class="va">d</span>, <span class="va">control</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in addivortes(y ~ a + b, d, control, seed = 1): The chains may not have</span></span>
 <span><span class="co">#&gt; converged: largest R-hat 1.646 (threshold 1.01), smallest effective sample size</span></span>
 <span><span class="co">#&gt; 8 (threshold 400). Run more draws or more chains.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">d</span><span class="op">[</span><span class="st">"a"</span><span class="op">]</span><span class="op">)</span></span>

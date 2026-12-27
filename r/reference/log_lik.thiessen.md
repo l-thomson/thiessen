@@ -25,7 +25,7 @@ log_lik(object, newdata = NULL, y = NULL, ...)
 - y:
 
   The response at `newdata`, in the shape
-  [`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+  [`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
   took: a `Surv` under the AFT and interval-censored families. Taken
   from `newdata` where the fit came from a formula and `newdata` carries
   the response column.
@@ -49,7 +49,7 @@ if (requireNamespace("loo", quietly = TRUE)) {
     tessellations = 10,
     general_params = general_params(burn_in = 20, draws = 40)
   )
-  fit <- thiessen(x, y, control, seed = 1)
+  fit <- addivortes(x, y, control, seed = 1)
   loo::loo(log_lik(fit))
 }
 #> Warning: The chains may not have converged: largest R-hat 1.777 (threshold 1.01), smallest effective sample size 7 (threshold 400). Run more draws or more chains.

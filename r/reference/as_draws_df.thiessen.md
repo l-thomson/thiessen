@@ -55,7 +55,7 @@ control <- thiessen_control(
   tessellations = 10,
   general_params = general_params(burn_in = 20, draws = 40)
 )
-fit <- thiessen(x, y, control, seed = 1, chains = 2)
+fit <- addivortes(x, y, control, seed = 1, chains = 2)
 #> Warning: The chains may not have converged: largest R-hat 1.739 (threshold 1.01), smallest effective sample size 4 (threshold 400). Run more draws or more chains.
 posterior::summarise_draws(posterior::as_draws_df(fit), "mean", "sd")
 #> # A tibble: 63 × 3

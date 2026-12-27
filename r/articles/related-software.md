@@ -15,9 +15,9 @@ what each fits that this one does not.
 | burn-in sweeps | `general_params(burn_in = )` | `mcmcBurnIn` | `nskip` | `nskip` | `num_burnin` |
 | kept draws | `general_params(draws = )` | `totalMCMCIter - mcmcBurnIn` | `ndpost` | `ndpost` | `num_mcmc` |
 | thinning | `general_params(thinning = )` |  | `keepevery` | `keepevery` |  |
-| chains | `thiessen(chains = )` |  | `mc.wbart(mc.cores = )` | `nchain` | `num_chains` |
-| threads | `thiessen(threads = )`, `mc.cores` |  | `mc.cores` | `nthread` | `num_threads` |
-| seed | `thiessen(seed = )` | [`set.seed()`](https://rdrr.io/r/base/Random.html) | `seed` | `seed` | `random_seed` |
+| chains | `addivortes(chains = )` |  | `mc.wbart(mc.cores = )` | `nchain` | `num_chains` |
+| threads | `addivortes(threads = )`, `mc.cores` |  | `mc.cores` | `nthread` | `num_threads` |
+| seed | `addivortes(seed = )` | [`set.seed()`](https://rdrr.io/r/base/Random.html) | `seed` | `seed` | `random_seed` |
 
 The three rows with no counterpart in the tree packages are the
 tessellation’s own: `sigma_c`, the centre-coordinate scale (`sd` in

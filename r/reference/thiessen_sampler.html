@@ -81,7 +81,7 @@ numeric vector is taken as one column.</p></dd>
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
 <dd><p>The response, one value per row of <code>x</code>, in the shapes
-<code><a href="thiessen.html">thiessen()</a></code> takes: a numeric vector (labels in {0, 1} under the
+<code><a href="addivortes.html">addivortes()</a></code> takes: a numeric vector (labels in {0, 1} under the
 probit family), a two-level or ordered factor, or a
 <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv()</a></code>. It selects the family where <code>control</code> names
 none.</p></dd>
@@ -95,7 +95,7 @@ none.</p></dd>
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>The seed. <code>NULL</code>, the default, draws one from R's stream,
 so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> governs; a whole number in <code>[0, 2^53]</code> gives the
-chain that <code><a href="thiessen.html">thiessen()</a></code> would run first.</p></dd>
+chain that <code><a href="addivortes.html">addivortes()</a></code> would run first.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -125,7 +125,7 @@ family in R and checks it against the built-in one.</p>
 <p>The response is on the caller's scale through an affine map frozen at
 construction, so a response outside the training range is legitimate.
 The sampler owns its RNG, seeded at construction with the chain-0 seed
-of <code><a href="thiessen.html">thiessen()</a></code>; driving the configured schedule by hand reproduces a
+of <code><a href="addivortes.html">addivortes()</a></code>; driving the configured schedule by hand reproduces a
 one-chain fit bit for bit. The loop cannot rewire tessellation
 membership or cell internals. The <code>burn_in</code>, <code>draws</code> and <code>thinning</code>
 settings of the control play no part here.</p>
@@ -141,7 +141,7 @@ settings of the control play no part here.</p>
 <dt><code>$set_response(y)</code></dt>
 <dd><p>Replace the response, keeping the
 tessellations, the cell values and sigma^2; the next sweep
-conditions on it. Takes the shapes <code><a href="thiessen.html">thiessen()</a></code> takes, checked
+conditions on it. Takes the shapes <code><a href="addivortes.html">addivortes()</a></code> takes, checked
 against the sampler's family: labels in {0, 1} or a two-level
 factor under the probit family, an ordered factor under the
 ordinal family, a <code>Surv</code> under the AFT and interval-censored
@@ -159,14 +159,14 @@ family (the latent scale), s^2(x_i) under the heteroscedastic
 model.</p></dd>
 
 <dt><code>$finish()</code></dt>
-<dd><p>The fit of the kept draws, as <code><a href="thiessen.html">thiessen()</a></code> returns
+<dd><p>The fit of the kept draws, as <code><a href="addivortes.html">addivortes()</a></code> returns
 one. Consumes the sampler: every later call on it errors.</p></dd>
 
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="thiessen.html">thiessen()</a></code>, whose loop this is.</p></div>
+    <div class="dont-index"><p><code><a href="addivortes.html">addivortes()</a></code>, whose loop this is.</p></div>
     </div>
 
     <div class="section level2">

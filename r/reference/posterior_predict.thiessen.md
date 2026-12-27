@@ -9,7 +9,7 @@ a time, the exponential of the log-time draw, under the AFT model; the
 value clipped to the censoring limits under the tobit model; the working
 value under the interval-censored model; and a Student-t or Laplace
 error at the drawn scale under those models. The residuals are drawn
-from R's stream, so [set.seed()](https://rdrr.io/r/base/Random.html)
+from R's stream, so [`set.seed()`](https://rdrr.io/r/base/Random.html)
 governs them; they are not part of the chain the core draws.
 
 ## Usage
@@ -50,7 +50,7 @@ control <- thiessen_control(
   tessellations = 10,
   general_params = general_params(burn_in = 20, draws = 40)
 )
-fit <- thiessen(x, y, control, seed = 1)
+fit <- addivortes(x, y, control, seed = 1)
 #> Warning: The chains may not have converged: largest R-hat 1.777 (threshold 1.01), smallest effective sample size 7 (threshold 400). Run more draws or more chains.
 dim(posterior_predict(fit))
 #> [1] 160  60

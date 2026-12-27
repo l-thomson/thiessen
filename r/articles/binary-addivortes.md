@@ -67,10 +67,10 @@ draw <- function(n) {
 train <- draw(300)
 test <- draw(500)
 
-fit <- thiessen(train$x, train$label, seed = 1)
+fit <- addivortes(train$x, train$label, seed = 1)
 fit
 #> AddiVortes fit
-#> Call: thiessen(x = train$x, y = train$label, seed = 1)
+#> Call: addivortes(x = train$x, y = train$label, seed = 1)
 #> probit model, 300 observations, 2 covariates
 #> 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1
 #> In-sample RMSE 0.3421, seed 1

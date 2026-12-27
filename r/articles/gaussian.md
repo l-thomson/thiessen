@@ -5,7 +5,7 @@
 The Gaussian model is AddiVortes as Stone and Gosling (2025) state it: a
 continuous response, a mean function that is a sum of Voronoi
 tessellations, and one residual variance. It is the model
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
 fits to a numeric response when nothing else is named, and the default
 configuration is the published one. Reach for it where you would reach
 for BART’s `wbart`: a nonlinear regression with interactions you do not
@@ -86,10 +86,10 @@ clear it, so that is the one setting changed from the defaults.
 ``` r
 
 control <- thiessen_control(general_params = general_params(draws = 3000))
-fit <- thiessen(train$x, train$y, control, seed = 1)
+fit <- addivortes(train$x, train$y, control, seed = 1)
 fit
 #> AddiVortes fit
-#> Call: thiessen(x = train$x, y = train$y, control = control, seed = 1)
+#> Call: addivortes(x = train$x, y = train$y, control = control, seed = 1)
 #> gaussian model, 200 observations, 10 covariates
 #> 200 tessellations, 12000 draws kept after 200 burn-in, thinning 1
 #> In-sample RMSE 0.3409, seed 1

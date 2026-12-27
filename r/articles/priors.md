@@ -33,7 +33,7 @@ prior_draws <- function(...) {
                                     prior_only = TRUE),
     ...
   )
-  thiessen(x, y, control, seed = 1, chains = 1)
+  addivortes(x, y, control, seed = 1, chains = 1)
 }
 ```
 
@@ -122,7 +122,7 @@ dimensions <- function(omega) {
                                     prior_only = TRUE),
     mean_params = term_params(structure = structure_params(omega = omega))
   )
-  fit <- thiessen(x8, y, control, seed = 1, chains = 1)
+  fit <- addivortes(x8, y, control, seed = 1, chains = 1)
   data.frame(omega = paste("omega =", omega),
              dimension_count = thiessen_diagnostics(fit)$dimension_count)
 }

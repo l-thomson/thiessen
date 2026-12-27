@@ -2,7 +2,7 @@
 
 The settings of
 [`xaddivortes()`](https://l-thomson.github.io/thiessen/r/reference/xaddivortes.md),
-and of the fast start of `thiessen(start = "fast")`. The defaults are
+and of the fast start of `addivortes(start = "fast")`. The defaults are
 the core's, which
 [`xaddivortes_defaults()`](https://l-thomson.github.io/thiessen/r/reference/xaddivortes_defaults.md)
 returns.

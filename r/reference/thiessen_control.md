@@ -83,7 +83,7 @@ family, an ordered factor the ordinal family, and a
 [`survival::Surv()`](https://rdrr.io/pkg/survival/man/Surv.html) the AFT
 or the interval-censored family by its type. A named family is checked
 against the response and a mismatch is an error naming both; see
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md).
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md).
 
 The models reachable with
 [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md)

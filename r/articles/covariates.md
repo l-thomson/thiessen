@@ -32,9 +32,9 @@ missing one; the matrix method takes a matrix with the fitted columns.
 
 ``` r
 
-by_formula <- thiessen(y ~ a + b + g, d, control, seed = 1)
-by_frame <- thiessen(d[c("a", "b", "g")], d$y, control, seed = 1)
-by_matrix <- thiessen(model.matrix(~ a + b + g, d)[, -1], d$y, control,
+by_formula <- addivortes(y ~ a + b + g, d, control, seed = 1)
+by_frame <- addivortes(d[c("a", "b", "g")], d$y, control, seed = 1)
+by_matrix <- addivortes(model.matrix(~ a + b + g, d)[, -1], d$y, control,
                       seed = 1)
 
 identical(predict(by_formula, d), predict(by_frame, d))
@@ -92,7 +92,7 @@ categorical <- thiessen_control(
                                              "categorical"))
   )
 )
-by_code <- thiessen(y ~ a + b + g, d, categorical, seed = 1)
+by_code <- addivortes(y ~ a + b + g, d, categorical, seed = 1)
 c(indicators = ncol(by_formula$x), codes = ncol(by_code$x))
 #> indicators      codes 
 #>          4          3
@@ -113,7 +113,7 @@ invariant to the units the covariates arrive in.
 
 rescaled <- d
 rescaled$a <- 1000 * rescaled$a
-all.equal(predict(thiessen(y ~ a + b + g, rescaled, control, seed = 1),
+all.equal(predict(addivortes(y ~ a + b + g, rescaled, control, seed = 1),
                   rescaled),
           predict(by_formula, d))
 #> [1] TRUE
@@ -145,7 +145,7 @@ spherical <- thiessen_control(
     ))
   )
 )
-on_sphere <- thiessen(cbind(latitude, longitude), z, spherical, seed = 1)
+on_sphere <- addivortes(cbind(latitude, longitude), z, spherical, seed = 1)
 sqrt(mean(residuals(on_sphere)^2))
 #> [1] 0.03596107
 ```
@@ -167,10 +167,10 @@ hundred such partitions averaged over the draws, and is smooth.
 grid <- as.matrix(expand.grid(a = seq(0, 1, length.out = 80),
                               b = seq(0, 1, length.out = 80)))
 xy <- as.matrix(d[c("a", "b")])
-one <- thiessen(xy, d$y, thiessen_control(
+one <- addivortes(xy, d$y, thiessen_control(
   tessellations = 1, general_params = general_params(burn_in = 100, draws = 1)
 ), seed = 1, chains = 1)
-ensemble <- thiessen(xy, d$y, seed = 1)
+ensemble <- addivortes(xy, d$y, seed = 1)
 
 surfaces <- rbind(
   data.frame(grid, f = predict(one, grid, type = "draws")[1, ],

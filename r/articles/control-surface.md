@@ -94,7 +94,7 @@ term_params(
 carries the run lengths: `burn_in`, `draws`, `thinning`, and
 `prior_only`, which switches the likelihood off so the chain draws from
 the prior. The chains and threads of a fit are arguments of
-[`thiessen()`](https://l-thomson.github.io/thiessen/r/reference/thiessen.md)
+[`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
 rather than of the schedule, since they change nothing about the model.
 
 ``` r
@@ -151,7 +151,7 @@ x <- cbind(
 )
 y <- 2 * (x[, 1] - 0.5)^2 + 0.5 * x[, 2]
 
-resolved <- thiessen(x, y, thiessen_control(
+resolved <- addivortes(x, y, thiessen_control(
   general_params = general_params(burn_in = 1, draws = 1)
 ), seed = 1, chains = 1)$control
 mean_params <- resolved$mean_params
