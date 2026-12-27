@@ -4,8 +4,9 @@
 
 bibentry(
   bibtype = "Manual",
-  title = "thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})",
-  author = person("Leo", "Thomson"),
+  title = "thiessen: {AddiVortes} and Related Bayesian Tessellation Models",
+  author = person("Leo", "Thomson",
+                  comment = c(ORCID = "0009-0004-8353-547X")),
   year = "2026",
   note = sprintf("R package version %s", meta$Version),
   url = "https://github.com/l-thomson/thiessen",
@@ -57,4 +58,20 @@ bibentry(
   note = "arXiv:2503.21792",
   doi = "10.48550/arXiv.2503.21792",
   header = "For the binary probit model:"
+)
+
+bibentry(
+  bibtype = "Misc",
+  title = "{AddiVortes}: (Bayesian) Additive Voronoi Tessellations Package",
+  author = c(
+    person("Andrew", "Iskauskas"),
+    person("Adam J.", "Stone"),
+    person("Leo", "Thomson"),
+    person("Lewis", "Maltby"),
+    person("John Paul", "Gosling")
+  ),
+  year = "2026",
+  note = "arXiv:2612.18478",
+  doi = "10.48550/arXiv.2612.18478",
+  header = "For the authors' R package, the reference implementation:"
 )

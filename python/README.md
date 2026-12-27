@@ -1,9 +1,12 @@
 # thiessen (Python)
 
-Python bindings to the `thiessen` Rust crate, an implementation of
-AddiVortes: Bayesian regression on a sum of Voronoi tessellations (Stone and
+AddiVortes and related Bayesian tessellation models. The package fits
+AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and
 Gosling, 2025, *Journal of Computational and Graphical Statistics* 34(3),
-859-871, [doi:10.1080/10618600.2024.2414104](https://doi.org/10.1080/10618600.2024.2414104)).
+859-871, [doi:10.1080/10618600.2024.2414104](https://doi.org/10.1080/10618600.2024.2414104)),
+through bindings to the `thiessen` Rust crate. The authors' R package,
+[AddiVortes](https://CRAN.R-project.org/package=AddiVortes), is the reference
+implementation.
 The documentation, with the API reference, is at
 <https://l-thomson.github.io/thiessen/python/>.
 
@@ -204,7 +207,7 @@ Cite the software and the works that describe the models you fit.
 ```bibtex
 @software{thomson_thiessen_2026,
   author  = {Thomson, Leo},
-  title   = {thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})},
+  title   = {thiessen: {AddiVortes} and Related Bayesian Tessellation Models},
   year    = {2026},
   version = {0.4.0},
   url     = {https://github.com/l-thomson/thiessen}
@@ -224,7 +227,9 @@ Cite the software and the works that describe the models you fit.
 
 The heteroscedastic model is described in Stone and Gosling (2025,
 arXiv:2503.13037) and the binary probit model in Stone, Ogundimu and
-Gosling (2025, arXiv:2503.21792).
+Gosling (2025, arXiv:2503.21792). The authors' R package, the reference
+implementation, is described in Iskauskas, Stone, Thomson, Maltby and
+Gosling (2026, arXiv:2612.18478).
 
 ## Licence
 

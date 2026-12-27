@@ -228,9 +228,7 @@ the Python documentation join with their packages.
 At each tag, `main` is fast-forwarded to the tagged commit on `dev`
 with `git push origin <tag>^{commit}:main`; `main` carries releases
 only. `CHANGELOG.md` is keepachangelog; the R package keeps `NEWS.md`;
-Python release notes come from the changelog. The first tag of every
-component is gated on the final name; the working name is never
-published.
+Python release notes come from the changelog.
 
 ## Triage
 
