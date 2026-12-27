@@ -36,7 +36,7 @@ An object of class \code{"xaddivortes_params"}.
 }
 \description{
 The settings of \code{\link[=xaddivortes]{xaddivortes()}}, and of the fast start of
-\code{thiessen(start = "fast")}. The defaults are the core's, which
+\code{addivortes(start = "fast")}. The defaults are the core's, which
 \code{\link[=xaddivortes_defaults]{xaddivortes_defaults()}} returns.
 }
 \examples{

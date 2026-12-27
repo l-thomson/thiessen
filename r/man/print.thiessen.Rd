@@ -26,5 +26,5 @@ control <- thiessen_control(
   tessellations = 10,
   general_params = general_params(burn_in = 20, draws = 40)
 )
-print(thiessen(x, y, control, seed = 1))
+print(addivortes(x, y, control, seed = 1))
 }

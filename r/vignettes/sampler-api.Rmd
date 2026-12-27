@@ -37,7 +37,7 @@ caller's loop.
 The response is on the caller's scale through an affine map frozen at
 construction, so a response outside the training range is legitimate;
 that is what makes censoring and imputation work. The sampler owns its
-RNG, seeded at construction with the chain that `thiessen()` would run
+RNG, seeded at construction with the chain that `addivortes()` would run
 first, so driving the configured schedule by hand reproduces a one-chain
 fit bit for bit. The loop cannot rewire tessellation membership or cell
 internals.
@@ -87,7 +87,7 @@ for (draw in seq_len(100)) {
 }
 driven <- sampler$finish()
 
-fit <- thiessen(x, y, control, seed = 1, chains = 1)
+fit <- addivortes(x, y, control, seed = 1, chains = 1)
 identical(predict(driven, x), predict(fit, x))
 ```
 
@@ -131,7 +131,7 @@ The censored fit recovers the upper tail that a fit to the clamped
 response flattens at the limit:
 
 ```{r, fig.alt = "Fitted curves along the first covariate for the imputed and the clamped fits over the observed points, with the dashed true line and the dotted censoring limit."}
-clamped <- thiessen(x, y_observed, control, seed = 1, chains = 1)
+clamped <- addivortes(x, y_observed, control, seed = 1, chains = 1)
 grid <- cbind(a = seq(0, 1, length.out = 100), b = 0.5)
 curves <- rbind(
   data.frame(a = grid[, "a"], f = predict(fit_censored, grid),
@@ -182,7 +182,7 @@ for (draw in seq_len(100)) {
 }
 latent_mean <- latent_mean / 100
 
-family <- thiessen(x, labels, thiessen_control(
+family <- addivortes(x, labels, thiessen_control(
   outcome = probit_outcome(),
   tessellations = 10,
   general_params = general_params(burn_in = 50, draws = 100)
@@ -203,7 +203,7 @@ summaries within Monte Carlo error, never bitwise against the family.
 draw; `$n_kept()` counts them; `$set_response(y)` replaces the response,
 keeping the tessellations, the cell values and sigma^2; `$fitted_values()`
 and `$noise_variances()` read the current state at the training rows;
-`$finish()` returns the fit `thiessen()` returns and consumes the
+`$finish()` returns the fit `addivortes()` returns and consumes the
 sampler. Every later call on a finished sampler errors.
 
 ## References

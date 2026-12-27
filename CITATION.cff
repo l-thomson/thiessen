@@ -4,18 +4,20 @@ message: >-
   file, and cite the works that describe the models you fit, listed under
   references.
 type: software
-title: thiessen
+title: "thiessen: AddiVortes and Related Bayesian Tessellation Models"
 abstract: >-
   thiessen fits AddiVortes, Bayesian additive Voronoi tessellations
-  (Stone and Gosling, 2025): a regression model on a sum of Voronoi
-  tessellations, a variant of BART in which a cell is a region of the
-  covariate space rather than a box. It provides the Gaussian, binary
-  probit and heteroscedastic models through a Rust core with R and Python
-  packages.
+  (Stone and Gosling, 2025), and related Bayesian tessellation models: a
+  regression model on a sum of Voronoi tessellations, a variant of BART in
+  which a cell is a region of the covariate space rather than a box. It
+  provides the Gaussian, binary probit and heteroscedastic models through
+  a Rust core with R and Python packages. The authors' R package
+  AddiVortes is the reference implementation.
 authors:
   - family-names: Thomson
     given-names: Leo
     email: hello@leothomson.dev
+    orcid: "https://orcid.org/0009-0004-8353-547X"
 version: 0.4.0
 date-released: "2026-12-09"
 repository-code: "https://github.com/l-thomson/thiessen"
@@ -93,3 +95,20 @@ references:
     doi: 10.32614/CRAN.package.AddiVortes
     url: "https://CRAN.R-project.org/package=AddiVortes"
     license: GPL-3.0-or-later
+  - type: article
+    title: "AddiVortes: (Bayesian) Additive Voronoi Tessellations Package"
+    authors:
+      - family-names: Iskauskas
+        given-names: Andrew
+      - family-names: Stone
+        given-names: Adam J.
+      - family-names: Thomson
+        given-names: Leo
+      - family-names: Maltby
+        given-names: Lewis
+      - family-names: Gosling
+        given-names: John Paul
+    journal: arXiv preprint
+    year: 2026
+    doi: 10.48550/arXiv.2612.18478
+    url: "https://arxiv.org/abs/2612.18478"

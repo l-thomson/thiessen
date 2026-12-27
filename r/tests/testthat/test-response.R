@@ -6,9 +6,9 @@ test_that("the response selects the family where the control names none", {
   fixture <- small_fixture()
   labels <- factor(fixture$x[, 2] > 0.3)
 
-  gaussian <- thiessen(fixture$x, fixture$y, small_control(), seed = 1,
+  gaussian <- addivortes(fixture$x, fixture$y, small_control(), seed = 1,
                        chains = 1)
-  probit <- thiessen(fixture$x, labels, small_control(), seed = 1, chains = 1)
+  probit <- addivortes(fixture$x, labels, small_control(), seed = 1, chains = 1)
 
   expect_null(small_control()$outcome)
   expect_identical(attr(gaussian$control$outcome, "kind"), "gaussian")
@@ -22,7 +22,7 @@ test_that("a named family that disagrees with the response is an error", {
   ordered <- factor(c("a", "b")[(seq_len(n) %% 2) + 1], ordered = TRUE)
 
   condition <- rlang::catch_cnd(
-    thiessen(
+    addivortes(
       fixture$x, ordered, small_control(outcome = gaussian_outcome()),
       seed = 1, chains = 1
     )
@@ -32,7 +32,7 @@ test_that("a named family that disagrees with the response is an error", {
   expect_match(conditionMessage(condition), "ordinal")
   expect_match(conditionMessage(condition), "gaussian")
   expect_error(
-    thiessen(
+    addivortes(
       fixture$x, fixture$y, small_control(outcome = probit_outcome()),
       seed = 1, chains = 1
     ),
@@ -47,7 +47,7 @@ test_that("a Surv of another type is rejected by name", {
   y <- survival::Surv(rep(0, n), exp(fixture$y), rep(1, n), type = "counting")
 
   expect_error(
-    thiessen(fixture$x, y, small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, y, small_control(), seed = 1, chains = 1),
     "counting",
     class = "thiessen_error"
   )
@@ -59,7 +59,7 @@ test_that("a factor of more than two unordered levels is rejected", {
   y <- factor(c("a", "b", "c")[(seq_len(n) %% 3) + 1])
 
   expect_error(
-    thiessen(fixture$x, y, small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, y, small_control(), seed = 1, chains = 1),
     "ordered",
     class = "thiessen_error"
   )
@@ -69,7 +69,7 @@ test_that("the control prints an unnamed family as taken from the response", {
   expect_output(print(thiessen_control()), "from the response")
 })
 
-test_that("the sampler resolves the family as thiessen() does", {
+test_that("the sampler resolves the family as addivortes() does", {
   fixture <- small_fixture()
   labels <- factor(fixture$x[, 2] > 0.3)
 

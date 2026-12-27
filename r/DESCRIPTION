@@ -1,22 +1,24 @@
 Package: thiessen
-Title: Bayesian Additive Voronoi Tessellations (AddiVortes)
+Title: AddiVortes and Related Bayesian Tessellation Models
 Version: 0.4.0
 Date: 2026-12-09
 Authors@R: c(
-    person("Leo", "Thomson", , "hello@leothomson.dev", role = c("aut", "cre")),
+    person("Leo", "Thomson", , "hello@leothomson.dev", role = c("aut", "cre"),
+           comment = c(ORCID = "0009-0004-8353-547X")),
     person("The authors of the vendored Rust crates", role = "cph",
            comment = "listed in inst/AUTHORS"))
-Description: Bayesian regression on a sum of Voronoi tessellations
-    (AddiVortes; Stone and Gosling, 2025,
+Description: Fits AddiVortes, Bayesian regression on a sum of Voronoi
+    tessellations (Stone and Gosling, 2025,
     <doi:10.1080/10618600.2024.2414104>), a variant of BART (Chipman,
     George and McCulloch, 2010, <doi:10.1214/09-AOAS285>) in which a cell
-    is a region of the covariate space rather than a box. Provides the
-    Gaussian, binary probit and heteroscedastic models, with methods for
-    prediction, posterior intervals and summaries. Further outcome
-    families are experimental and reach a fit only in a source build made
-    with the environment variable 'THIESSEN_EXPERIMENTAL' set to 1. The
-    sampler is the 'thiessen' Rust crate, built and linked from vendored
-    sources.
+    is a region of the covariate space rather than a box. addivortes()
+    provides the Gaussian, binary probit and heteroscedastic models, with
+    methods for prediction, posterior intervals and summaries. The
+    authors' R package 'AddiVortes' is the reference implementation.
+    Further outcome families are experimental and reach a fit only in a
+    source build made with the environment variable
+    'THIESSEN_EXPERIMENTAL' set to 1. The sampler is the 'thiessen'
+    'Rust' crate, built and linked from vendored sources.
 License: MIT + file LICENSE
 URL: https://l-thomson.github.io/thiessen/r/,
     https://github.com/l-thomson/thiessen

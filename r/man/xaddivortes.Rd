@@ -53,7 +53,7 @@ defaults.}
 \code{mean_params} set the number of tessellations and the covariate space.
 The sweep schedule is not used.}
 
-\item{seed}{The seed, as for \code{\link[=thiessen]{thiessen()}}.}
+\item{seed}{The seed, as for \code{\link[=addivortes]{addivortes()}}.}
 
 \item{threads}{Threads for prediction.}
 
@@ -62,9 +62,9 @@ The sweep schedule is not used.}
 \item{data}{A data frame holding the variables of \code{formula}.}
 }
 \value{
-An object of class \code{c("xaddivortes", "thiessen")}: a
-\code{\link[=thiessen]{thiessen()}} fit with one draw, the fast fit, whose noise draw is the
-fit's sigma, so every method of the fit uses that value. Its \code{fast}
+An object of class \code{c("xaddivortes", "addivortes", "thiessen")}:
+an \code{\link[=addivortes]{addivortes()}} fit with one draw, the fast fit, whose noise draw is
+the fit's sigma, so every method of the fit uses that value. Its \code{fast}
 element is a list of \code{sigma}, the noise estimate on the response's
 scale; \code{column_scores}, the screening scores named by column;
 \code{train_score}, the training residual root mean square after the build,
@@ -81,7 +81,7 @@ replaces the share with the smallest log Bayes factor under the model's
 prior by fresh tessellations and refits every cell value, and a final
 refit chooses the damping by generalised cross-validation. The result is
 a single point estimate, not a posterior sample. Starting the sampler
-from the fit, \code{thiessen(start = "fast")}, gives posterior draws after
+from the fit, \code{addivortes(start = "fast")}, gives posterior draws after
 the burn-in.
 }
 \details{
@@ -100,7 +100,7 @@ The fit holds one draw, so it has no posterior to compare models by:
 \code{log_lik()}, and with it \code{loo::loo()} and \code{loo::waic()}, refuse it with
 an error of class \code{thiessen_error}.
 
-The design and response are handled as by \code{\link[=thiessen]{thiessen()}}: a matrix, a data
+The design and response are handled as by \code{\link[=addivortes]{addivortes()}}: a matrix, a data
 frame or a formula, factors encoded as treatment-contrast indicators.
 The model is the Gaussian one, so the response must be numeric; a
 response or a \code{control} that selects another family is an error.
@@ -134,6 +134,6 @@ Voronoi tessellations. \emph{Journal of Computational and Graphical
 Statistics} 34(3), 859-871. \doi{10.1080/10618600.2024.2414104}
 }
 \seealso{
-\code{\link[=xaddivortes_params]{xaddivortes_params()}}, \code{\link[=thiessen]{thiessen()}}, \code{\link[=predict.xaddivortes]{predict.xaddivortes()}},
+\code{\link[=xaddivortes_params]{xaddivortes_params()}}, \code{\link[=addivortes]{addivortes()}}, \code{\link[=predict.xaddivortes]{predict.xaddivortes()}},
 \code{\link[=summary.xaddivortes]{summary.xaddivortes()}}
 }

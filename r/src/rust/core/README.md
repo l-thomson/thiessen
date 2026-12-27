@@ -4,20 +4,31 @@
 [![coverage](https://codecov.io/gh/l-thomson/thiessen/branch/dev/graph/badge.svg)](https://codecov.io/gh/l-thomson/thiessen)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/l-thomson/thiessen/badge)](https://scorecard.dev/viewer/?uri=github.com/l-thomson/thiessen)
 
-Bayesian additive Voronoi tessellation regression (AddiVortes): a Rust
-core with Python and R packages.
+AddiVortes and related Bayesian tessellation models: a Rust core with R
+and Python packages.
 
 > Status: releases are on GitHub, from 0.4.0. Nothing is published to
-> crates.io, PyPI or CRAN. The name `thiessen` is a working name.
+> crates.io, PyPI or CRAN.
 
 ## About
 
-`thiessen` implements the AddiVortes method (Stone and Gosling 2025,
-JCGS 34(3):859-871, doi:10.1080/10618600.2024.2414104) and its published
-variants, Binary AddiVortes (probit classification) and H-AddiVortes
-(heteroscedastic variance). All credit for the method belongs to its
-authors; the original R package is
-[`AddiVortes`](https://github.com/johnpaulgosling/AddiVortes).
+`thiessen` fits AddiVortes, the Bayesian additive Voronoi tessellations
+of Stone and Gosling (2025), and its published variants. The method
+belongs to its authors. Their R package,
+[`AddiVortes`](https://CRAN.R-project.org/package=AddiVortes), is the
+reference implementation and is described by Iskauskas, Stone, Thomson,
+Maltby and Gosling (2026). `thiessen` is a separate implementation of
+the same models; its test suite compares posterior summaries against
+that package.
+
+| Model | Reference | R | Python |
+|---|---|---|---|
+| AddiVortes | Stone and Gosling (2025) | `addivortes()` | `AddiVortesRegressor` |
+| Binary AddiVortes | Stone, Ogundimu and Gosling (2025) | `addivortes()`, two-level factor response | `AddiVortesClassifier` |
+| H-AddiVortes | Stone and Gosling (2025, arXiv:2503.13037) | `addivortes()`, `variance_params` in `thiessen_control()` | `AddiVortesRegressor(variance_params=)` |
+
+Models and options beyond these are experimental; see
+[docs/experimental.md](docs/experimental.md).
 
 The model is `Y = sum_{j=1..m} g(x | T_j, M_j) + e` with
 `e ~ N(0, sigma^2)`: a sum of `m` Voronoi tessellations, each
@@ -130,7 +141,7 @@ same entries.
 ```bibtex
 @software{thomson_thiessen_2026,
   author  = {Thomson, Leo},
-  title   = {thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})},
+  title   = {thiessen: {AddiVortes} and Related Bayesian Tessellation Models},
   year    = {2026},
   version = {0.4.0},
   url     = {https://github.com/l-thomson/thiessen}
@@ -150,7 +161,9 @@ same entries.
 
 The heteroscedastic model is described in Stone and Gosling (2025,
 arXiv:2503.13037) and the binary probit model in Stone, Ogundimu and
-Gosling (2025, arXiv:2503.21792); `CITATION.cff` lists both.
+Gosling (2025, arXiv:2503.21792). The authors' R package is described in
+Iskauskas, Stone, Thomson, Maltby and Gosling (2026, arXiv:2612.18478).
+`CITATION.cff` lists all three.
 
 ## Licence
 

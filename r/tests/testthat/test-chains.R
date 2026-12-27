@@ -4,7 +4,7 @@ chain_fit <- function(seed = 1, chains = 2, control = small_control(),
                       threads = 1) {
   fixture <- small_fixture()
   suppressWarnings(
-    thiessen(fixture$x, fixture$y, control, seed = seed, chains = chains,
+    addivortes(fixture$x, fixture$y, control, seed = seed, chains = chains,
              threads = threads)
   )
 }
@@ -67,7 +67,7 @@ test_that("chains must be a whole number of at least one", {
 
   for (chains in list(0, -1, 1.5, "two", NA)) {
     expect_error(
-      thiessen(fixture$x, fixture$y, small_control(), seed = 1,
+      addivortes(fixture$x, fixture$y, small_control(), seed = 1,
                chains = chains),
       class = "thiessen_error"
     )
@@ -147,7 +147,7 @@ test_that("threads must be a whole number of at least one", {
 
   for (threads in list(0, -1, 1.5, "two", NA)) {
     expect_error(
-      thiessen(fixture$x, fixture$y, small_control(), seed = 1,
+      addivortes(fixture$x, fixture$y, small_control(), seed = 1,
                threads = threads, chains = 1),
       class = "thiessen_error"
     )
@@ -159,7 +159,7 @@ test_that("a fit defaults to four chains on one thread", {
   withr::local_options(mc.cores = NULL)
 
   fit <- suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1)
   )
 
   expect_identical(fit$n_chains, 4L)
@@ -173,7 +173,7 @@ test_that("mc.cores sets the default threads and leaves the draws alone", {
   withr::local_options(mc.cores = 2)
 
   threaded <- suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 5)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 5)
   )
 
   expect_identical(threaded$threads, 2L)

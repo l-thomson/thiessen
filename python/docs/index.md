@@ -1,8 +1,11 @@
 # thiessen
 
-Python bindings to the `thiessen` Rust crate, an implementation of AddiVortes:
-Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025,
-*Journal of Computational and Graphical Statistics* 34(3), 859-871).
+AddiVortes and related Bayesian tessellation models. The package fits
+AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and
+Gosling, 2025, *Journal of Computational and Graphical Statistics* 34(3),
+859-871), through bindings to the `thiessen` Rust crate. The authors' R
+package, [AddiVortes](https://CRAN.R-project.org/package=AddiVortes), is the
+reference implementation.
 
 AddiVortes replaces the decision trees of BART (Chipman, George and McCulloch,
 2010) with Voronoi tessellations, so a cell is a region of the covariate space

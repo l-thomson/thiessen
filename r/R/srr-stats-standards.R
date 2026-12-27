@@ -7,7 +7,7 @@
 #'
 #' @srrstatsVerbose FALSE
 #'
-#' @srrstats {G1.0} DESCRIPTION, `thiessen()` and README cite Stone and
+#' @srrstats {G1.0} DESCRIPTION, `addivortes()` and README cite Stone and
 #'   Gosling (2025, \doi{10.1080/10618600.2024.2414104}) as the primary
 #'   reference, and Chipman, George and McCulloch (2010) for the BART
 #'   framework the method extends.
@@ -22,7 +22,7 @@
 #'   lifecycle badge.
 #' @srrstats {G1.3} Statistical terms (tessellation, cell, burn-in,
 #'   thinning, kept draw, R-hat, effective sample size) are defined where
-#'   first used in `thiessen()`, `thiessen_control()` and the vignettes.
+#'   first used in `addivortes()`, `thiessen_control()` and the vignettes.
 #' @srrstats {G1.4} Every exported function is documented with roxygen2.
 #' @srrstats {G1.4a} Every internal function is documented with roxygen2
 #'   and `@noRd`.
@@ -30,7 +30,7 @@
 #'   and its siblings for every scalar option, the design and response row
 #'   check in `new_fit()`, and the per-column length check on `metric` in
 #'   the core.
-#' @srrstats {G2.0a} The documented types in `thiessen()`,
+#' @srrstats {G2.0a} The documented types in `addivortes()`,
 #'   `thiessen_control()` and the parameter groups state the expected
 #'   lengths, for example `y` as a vector of `nrow(x)` values.
 #' @srrstats {G2.1} Types are asserted at the boundary: `as_design()`,
@@ -54,8 +54,8 @@
 #' @srrstats {G2.4b} Designs and responses are converted to double with
 #'   `storage.mode()` and `as.double()`.
 #' @srrstats {G2.4e} A factor covariate or response is decoded with
-#'   `as.integer()` on its levels, as documented in `thiessen()`.
-#' @srrstats {G2.5} `thiessen()` documents that a factor is encoded by its
+#'   `as.integer()` on its levels, as documented in `addivortes()`.
+#' @srrstats {G2.5} `addivortes()` documents that a factor is encoded by its
 #'   level codes or treatment contrasts and that an ordered factor is
 #'   treated as unordered.
 #' @srrstats {G2.6} A one-dimensional input is taken as a one-column
@@ -69,7 +69,7 @@
 #'   double vector before the core is called (`encode_predictors()`,
 #'   `encode_response()`, `as_design()`, `as_response()`).
 #' @srrstats {G2.9} No conversion loses information silently: the factor
-#'   encoding is documented in `thiessen()` and asserted in test-frame.R,
+#'   encoding is documented in `addivortes()` and asserted in test-frame.R,
 #'   column names are kept, and no names are invented for unnamed input
 #'   (`variable_inclusion()` returns unnamed values in that case).
 #' @srrstats {G2.10} Columns are extracted with `[[` on molded frames and
@@ -84,7 +84,7 @@
 #' @srrstats {G2.14} The package takes one documented position on missing
 #'   data, as itemised below.
 #' @srrstats {G2.14a} Missing data errors, with the condition class
-#'   `thiessen_error`; `thiessen()` documents that no row is dropped
+#'   `thiessen_error`; `addivortes()` documents that no row is dropped
 #'   silently.
 #' @srrstats {G2.15} No internal computation touches user data before the
 #'   missingness and finiteness checks above, so `na.rm`-style defaults
@@ -155,7 +155,7 @@
 #'   suite locally).
 #' @srrstats {G5.12} docs/testing.md states the sizes, levels and runtime
 #'   expectations of the extended suite and how to run it.
-#' @srrstats {BS1.1} `thiessen()` documents entry of the design and the
+#' @srrstats {BS1.1} `addivortes()` documents entry of the design and the
 #'   response for the matrix, data frame and formula interfaces, each with
 #'   an executable example; the vignette thiessen.Rmd walks a fit.
 #' @srrstats {BS1.2} Prior specification is described at the three levels
@@ -168,11 +168,11 @@
 #'   `term_params()`, `geometry_params()` and `structure_params()` document
 #'   each parameter, with examples.
 #' @srrstats {BS1.3} `general_params()` documents burn-in, draw count and
-#'   thinning; `thiessen()` documents `chains` and `seed`.
+#'   thinning; `addivortes()` documents `chains` and `seed`.
 #' @srrstats {BS1.3a} The vignette sampler-api.Rmd shows a run continued
 #'   one sweep at a time and finished into an ordinary fit, which is how a
 #'   previous simulation seeds further sampling.
-#' @srrstats {BS1.4} `thiessen()` documents and its examples show a fit
+#' @srrstats {BS1.4} `addivortes()` documents and its examples show a fit
 #'   with the convergence diagnostics (`chains = 2`) and without (one
 #'   chain); the vignette thiessen.Rmd repeats this.
 #' @srrstats {BS2.1} The design and response row counts must agree
@@ -213,10 +213,10 @@
 #'   error naming the core's `experimental` feature carries
 #'   `thiessen_requires_feature` before it; tested in
 #'   test-experimental.R.
-#' @srrstats {BS3.0} `thiessen()` documents that missing and non-finite
+#' @srrstats {BS3.0} `addivortes()` documents that missing and non-finite
 #'   values are rejected and that no row is dropped silently.
 #' @srrstats {BS4.0} The Gibbs backfitting sampler with
-#'   Metropolis-Hastings moves is documented in `thiessen()` with the
+#'   Metropolis-Hastings moves is documented in `addivortes()` with the
 #'   citation of Stone and Gosling (2025), and in docs/models.md next to
 #'   the vendored core.
 #' @srrstats {BS4.1} The test suite compares posterior summaries against
@@ -228,7 +228,7 @@
 #'   Calibration and Tests of tests).
 #' @srrstats {BS4.3} Rank-normalised split R-hat and bulk and tail
 #'   effective sample sizes are computed with posterior for two or more
-#'   chains, with Vehtari and others (2021) cited in `thiessen()`.
+#'   chains, with Vehtari and others (2021) cited in `addivortes()`.
 #' @srrstats {BS4.4} `thiessen_sampler()` lets the caller step, inspect
 #'   and stop on any criterion, including a convergence check on the kept
 #'   draws so far.
@@ -239,7 +239,7 @@
 #'   not alter the draws: test-chains.R shows the first chain of a
 #'   two-chain fit equals the single-chain fit bit for bit.
 #' @srrstats {BS5.0} The fit stores `seed` and `n_chains`; per-chain seeds
-#'   are derived from them as `thiessen()` documents. Tested in
+#'   are derived from them as `addivortes()` documents. Tested in
 #'   test-determinism.R ("the seed used is stored").
 #' @srrstats {BS5.1} The fit stores the design, the response, the column
 #'   count and the hardhat blueprint where one applies; `nobs()` reports
@@ -305,7 +305,7 @@ NULL
 #'   sampled, not estimated from `stats::cov()`.
 #' @srrstatsNA {G3.1a} As G3.1: no covariance method exists to document.
 #' @srrstatsNA {G4.0} No function writes local files; persistence is the
-#'   user's `saveRDS()` on the fit, as documented in `thiessen()`.
+#'   user's `saveRDS()` on the fit, as documented in `addivortes()`.
 #' @srrstatsNA {G5.0} No standard reference data set exercises a Bayesian
 #'   tessellation sampler; tests simulate from stated generative models
 #'   and compare against the reference implementation instead.
@@ -332,7 +332,7 @@ NULL
 #'   sampling algorithm is unchanged by collinearity.
 #' @srrstatsNA {BS4.7} The checker takes no user parameters; the R-hat and
 #'   effective sample size thresholds are the published defaults of
-#'   Vehtari and others (2021), stated in `thiessen()`.
+#'   Vehtari and others (2021), stated in `addivortes()`.
 #' @srrstatsNA {BS5.4} Only one convergence checker exists, so no
 #'   choice-of-checker detail is returned.
 #' @srrstatsNA {BS7.3} The package claims no efficiency scaling, and

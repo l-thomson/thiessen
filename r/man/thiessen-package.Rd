@@ -2,6 +2,7 @@
 % Please edit documentation in R/thiessen-package.R
 \docType{package}
 \name{thiessen-package}
+\alias{thiessen}
 \alias{thiessen-package}
 \title{thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)}
 \description{

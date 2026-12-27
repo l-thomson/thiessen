@@ -55,7 +55,7 @@ tessellations, and four chains of 200 burn-in sweeps and 1000 kept
 draws each.
 
 ```{r fit}
-fit <- thiessen(y ~ ., data = train, seed = 1)
+fit <- addivortes(y ~ ., data = train, seed = 1)
 fit
 ```
 

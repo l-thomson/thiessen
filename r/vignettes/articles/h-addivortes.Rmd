@@ -73,7 +73,7 @@ control <- thiessen_control(
   variance_params = term_params(tessellations = 40),
   general_params = general_params(draws = 2000)
 )
-fit <- thiessen(x, y, control, seed = 1)
+fit <- addivortes(x, y, control, seed = 1)
 fit
 ```
 

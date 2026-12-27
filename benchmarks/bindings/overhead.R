@@ -58,10 +58,10 @@ for (i in seq_len(nrow(sizes))) {
   y <- train[, p + 1L]
   new_x <- read_design(file.path(dir, sprintf("predict-p%d.csv", p)))
 
-  fit <- thiessen(x, y, control, seed = 1)
+  fit <- addivortes(x, y, control, seed = 1)
 
   timed <- bench::mark(
-    fit = thiessen(x, y, control, seed = 1),
+    fit = addivortes(x, y, control, seed = 1),
     check = FALSE, min_iterations = 3, filter_gc = FALSE
   )
   rows[[length(rows) + 1L]] <- data.frame(
@@ -109,7 +109,7 @@ for (i in seq_len(nrow(sizes))) {
   # `handlers("void")` still raises one progression per report, so this
   # measures the reporting machinery rather than a terminal write.
   timed <- bench::mark(
-    progress = with_progress(thiessen(x, y, control, seed = 1),
+    progress = with_progress(addivortes(x, y, control, seed = 1),
                              handlers = handlers("void", append = FALSE)),
     check = FALSE, min_iterations = 3, filter_gc = FALSE
   )

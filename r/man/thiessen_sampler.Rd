@@ -11,7 +11,7 @@ thiessen_sampler(x, y, control = thiessen_control(), seed = NULL)
 numeric vector is taken as one column.}
 
 \item{y}{The response, one value per row of \code{x}, in the shapes
-\code{\link[=thiessen]{thiessen()}} takes: a numeric vector (labels in \{0, 1\} under the
+\code{\link[=addivortes]{addivortes()}} takes: a numeric vector (labels in \{0, 1\} under the
 probit family), a two-level or ordered factor, or a
 \code{\link[survival:Surv]{survival::Surv()}}. It selects the family where \code{control} names
 none.}
@@ -21,7 +21,7 @@ none.}
 
 \item{seed}{The seed. \code{NULL}, the default, draws one from R's stream,
 so \code{\link[=set.seed]{set.seed()}} governs; a whole number in \verb{[0, 2^53]} gives the
-chain that \code{thiessen()} would run first.}
+chain that \code{addivortes()} would run first.}
 }
 \value{
 An object of class \code{"thiessen_sampler"}: an environment holding
@@ -53,7 +53,7 @@ family in R and checks it against the built-in one.
 The response is on the caller's scale through an affine map frozen at
 construction, so a response outside the training range is legitimate.
 The sampler owns its RNG, seeded at construction with the chain-0 seed
-of \code{\link[=thiessen]{thiessen()}}; driving the configured schedule by hand reproduces a
+of \code{\link[=addivortes]{addivortes()}}; driving the configured schedule by hand reproduces a
 one-chain fit bit for bit. The loop cannot rewire tessellation
 membership or cell internals. The \code{burn_in}, \code{draws} and \code{thinning}
 settings of the control play no part here.
@@ -65,7 +65,7 @@ The returned object holds the loop's verbs:
 \item{\verb{$n_kept()}}{The number of draws kept so far.}
 \item{\verb{$set_response(y)}}{Replace the response, keeping the
 tessellations, the cell values and sigma^2; the next sweep
-conditions on it. Takes the shapes \code{\link[=thiessen]{thiessen()}} takes, checked
+conditions on it. Takes the shapes \code{\link[=addivortes]{addivortes()}} takes, checked
 against the sampler's family: labels in \{0, 1\} or a two-level
 factor under the probit family, an ordered factor under the
 ordinal family, a \code{Surv} under the AFT and interval-censored
@@ -77,7 +77,7 @@ rows: f(x_i), or c + f(x_i) under the probit family.}
 training row: sigma^2 under the Gaussian model, 1 under the probit
 family (the latent scale), s^2(x_i) under the heteroscedastic
 model.}
-\item{\verb{$finish()}}{The fit of the kept draws, as \code{\link[=thiessen]{thiessen()}} returns
+\item{\verb{$finish()}}{The fit of the kept draws, as \code{\link[=addivortes]{addivortes()}} returns
 one. Consumes the sampler: every later call on it errors.}
 }
 }
@@ -97,5 +97,5 @@ fit <- sampler$finish()
 fit$n_draws
 }
 \seealso{
-\code{\link[=thiessen]{thiessen()}}, whose loop this is.
+\code{\link[=addivortes]{addivortes()}}, whose loop this is.
 }

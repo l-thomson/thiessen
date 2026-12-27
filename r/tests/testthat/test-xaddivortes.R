@@ -21,7 +21,7 @@ test_that("the fast fit needs the experimental feature", {
     class = "thiessen_requires_feature"
   )
   expect_error(
-    thiessen(f$x, f$y, control = small_control(), start = "fast", seed = 1),
+    addivortes(f$x, f$y, control = small_control(), start = "fast", seed = 1),
     class = "thiessen_requires_feature"
   )
 })
@@ -86,12 +86,12 @@ test_that("a response outside the Gaussian family is refused up front", {
                paste("`xaddivortes\\(\\)`", only, "probit"),
                class = "thiessen_error")
   expect_error(
-    thiessen(f$x, binary, control = small_control(), start = "fast"),
+    addivortes(f$x, binary, control = small_control(), start = "fast"),
     paste("`start = \"fast\"`", only, "probit"),
     class = "thiessen_error"
   )
   expect_error(
-    thiessen(f$x, ordered, control = small_control(), start = "fast"),
+    addivortes(f$x, ordered, control = small_control(), start = "fast"),
     paste("`start = \"fast\"`", only, "ordinal"),
     class = "thiessen_error"
   )
@@ -105,7 +105,7 @@ test_that("a list in place of the settings names the argument", {
     class = "thiessen_error"
   )
   expect_error(
-    thiessen(f$x, f$y, control = small_control(), start = "fast",
+    addivortes(f$x, f$y, control = small_control(), start = "fast",
              fast = list(rounds = 5)),
     "`fast`",
     class = "thiessen_error"
@@ -183,7 +183,7 @@ test_that("chains start from their own fast fits", {
   skip_if_not(core_experimental())
   f <- core_fixture()
   run <- function(start, threads = 1, fast = working()) {
-    suppressWarnings(thiessen(f$x, f$y, control = small_control(), seed = 4,
+    suppressWarnings(addivortes(f$x, f$y, control = small_control(), seed = 4,
                               chains = 2, threads = threads, start = start,
                               fast = fast))
   }
@@ -198,18 +198,18 @@ test_that("chains start from their own fast fits", {
 
 test_that("the fast start's arguments are checked", {
   f <- core_fixture()
-  expect_error(thiessen(f$x, f$y, start = "lukewarm"),
+  expect_error(addivortes(f$x, f$y, start = "lukewarm"),
                "`start` must be one of", class = "thiessen_error")
   expect_error(
-    thiessen(f$x, f$y, control = small_control(),
+    addivortes(f$x, f$y, control = small_control(),
              fast = xaddivortes_params(rounds = 5)),
     "needs `start = \"fast\"`",
     class = "thiessen_error"
   )
-  previous <- thiessen(f$x, f$y, control = small_control(), seed = 1,
+  previous <- addivortes(f$x, f$y, control = small_control(), seed = 1,
                        chains = 1)
   expect_error(
-    thiessen(f$x, f$y, control = small_control(), start = "fast",
+    addivortes(f$x, f$y, control = small_control(), start = "fast",
              init = previous),
     "give one",
     class = "thiessen_error"

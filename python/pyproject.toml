@@ -5,13 +5,13 @@ build-backend = "maturin"
 [project]
 name = "thiessen"
 version = "0.4.0"
-description = "Bayesian additive Voronoi tessellations (AddiVortes)"
+description = "AddiVortes and related Bayesian tessellation models"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 authors = [{ name = "Leo Thomson", email = "hello@leothomson.dev" }]
-keywords = ["bayesian", "mcmc", "regression", "voronoi", "nonparametric"]
+keywords = ["addivortes", "bayesian", "mcmc", "regression", "voronoi", "nonparametric"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",

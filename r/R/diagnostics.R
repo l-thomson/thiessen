@@ -22,7 +22,7 @@
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' head(thiessen_diagnostics(fit))
 #' @export
 thiessen_diagnostics <- function(object) {
@@ -76,7 +76,7 @@ thiessen_diagnostics <- function(object) {
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' variable_inclusion(fit)
 #' @export
 variable_inclusion <- function(object) {
@@ -93,7 +93,7 @@ variable_inclusion <- function(object) {
 #' @noRd
 check_fit <- function(object, call = rlang::caller_env()) {
   if (!inherits(object, "thiessen")) {
-    thiessen_abort("`object` must come from `thiessen()`.", call = call)
+    thiessen_abort("`object` must come from `addivortes()`.", call = call)
   }
   invisible(object)
 }

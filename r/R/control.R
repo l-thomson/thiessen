@@ -24,7 +24,7 @@
 #' family, an ordered factor the ordinal family, and a [survival::Surv()]
 #' the AFT or the interval-censored family by its type. A named family is
 #' checked against the response and a mismatch is an error naming both;
-#' see [thiessen()].
+#' see [addivortes()].
 #'
 #' The models reachable with [gaussian_outcome()] and [probit_outcome()]
 #' are the published method and follow semantic versioning. Everything

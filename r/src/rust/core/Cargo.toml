@@ -29,15 +29,15 @@ autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Bayesian additive Voronoi tessellations (AddiVortes): Gibbs sampler, fit and predict"
+description = "AddiVortes and related Bayesian tessellation models: Gibbs sampler, fit and predict"
 documentation = "https://docs.rs/thiessen"
 readme = "README.md"
 keywords = [
+    "addivortes",
     "bayesian",
     "mcmc",
     "regression",
     "voronoi",
-    "nonparametric",
 ]
 categories = [
     "science",

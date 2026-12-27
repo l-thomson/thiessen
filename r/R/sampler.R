@@ -26,7 +26,7 @@
 #' The response is on the caller's scale through an affine map frozen at
 #' construction, so a response outside the training range is legitimate.
 #' The sampler owns its RNG, seeded at construction with the chain-0 seed
-#' of [thiessen()]; driving the configured schedule by hand reproduces a
+#' of [addivortes()]; driving the configured schedule by hand reproduces a
 #' one-chain fit bit for bit. The loop cannot rewire tessellation
 #' membership or cell internals. The `burn_in`, `draws` and `thinning`
 #' settings of the control play no part here.
@@ -38,7 +38,7 @@
 #'   \item{`$n_kept()`}{The number of draws kept so far.}
 #'   \item{`$set_response(y)`}{Replace the response, keeping the
 #'     tessellations, the cell values and sigma^2; the next sweep
-#'     conditions on it. Takes the shapes [thiessen()] takes, checked
+#'     conditions on it. Takes the shapes [addivortes()] takes, checked
 #'     against the sampler's family: labels in \{0, 1\} or a two-level
 #'     factor under the probit family, an ordered factor under the
 #'     ordinal family, a `Surv` under the AFT and interval-censored
@@ -50,14 +50,14 @@
 #'     training row: sigma^2 under the Gaussian model, 1 under the probit
 #'     family (the latent scale), s^2(x_i) under the heteroscedastic
 #'     model.}
-#'   \item{`$finish()`}{The fit of the kept draws, as [thiessen()] returns
+#'   \item{`$finish()`}{The fit of the kept draws, as [addivortes()] returns
 #'     one. Consumes the sampler: every later call on it errors.}
 #' }
 #'
 #' @param x A numeric matrix of covariates, one row per observation. A
 #'   numeric vector is taken as one column.
 #' @param y The response, one value per row of `x`, in the shapes
-#'   [thiessen()] takes: a numeric vector (labels in \{0, 1\} under the
+#'   [addivortes()] takes: a numeric vector (labels in \{0, 1\} under the
 #'   probit family), a two-level or ordered factor, or a
 #'   [survival::Surv()]. It selects the family where `control` names
 #'   none.
@@ -65,12 +65,12 @@
 #'   [thiessen_control()].
 #' @param seed The seed. `NULL`, the default, draws one from R's stream,
 #'   so [set.seed()] governs; a whole number in `[0, 2^53]` gives the
-#'   chain that `thiessen()` would run first.
+#'   chain that `addivortes()` would run first.
 #'
 #' @return An object of class `"thiessen_sampler"`: an environment holding
 #'   the verbs above.
 #'
-#' @seealso [thiessen()], whose loop this is.
+#' @seealso [addivortes()], whose loop this is.
 #'
 #' @examples
 #' fixture <- matrix(seq(0, 1, length.out = 40), ncol = 1)

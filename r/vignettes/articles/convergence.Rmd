@@ -46,7 +46,7 @@ A schedule of 50 burn-in sweeps and 100 draws is too short for the
 chains to agree:
 
 ```{r short}
-short <- thiessen(x, y, thiessen_control(
+short <- addivortes(x, y, thiessen_control(
   general_params = general_params(burn_in = 50, draws = 100)
 ), seed = 1)
 ```
@@ -55,7 +55,7 @@ The default schedule of 200 burn-in sweeps and 1000 draws per chain
 passes on these data:
 
 ```{r long}
-long <- thiessen(x, y, seed = 1)
+long <- addivortes(x, y, seed = 1)
 long$convergence[c("rhat", "ess_bulk", "ess_tail")]
 ```
 
@@ -105,7 +105,7 @@ friedman <- function(n, p = 10, sd = 1) {
   list(x = x, y = f + rnorm(n, sd = sd))
 }
 hard <- friedman(200)
-hard_fit <- thiessen(hard$x, hard$y, seed = 1)
+hard_fit <- addivortes(hard$x, hard$y, seed = 1)
 worst(hard_fit)
 ```
 
@@ -115,7 +115,7 @@ chain on the same function, which clears both thresholds.
 A fit of one chain carries no diagnostics and says so:
 
 ```{r one-chain}
-one <- thiessen(x, y, seed = 1, chains = 1)
+one <- addivortes(x, y, seed = 1, chains = 1)
 one
 ```
 
@@ -136,7 +136,7 @@ one, two and four threads:
 ```{r timing}
 seconds <- function(threads) {
   elapsed <- system.time(
-    fit <- thiessen(x, y, seed = 1, threads = threads)
+    fit <- addivortes(x, y, seed = 1, threads = threads)
   )[["elapsed"]]
   c(threads = threads, seconds = round(elapsed, 1),
     min_ess = round(fit$convergence$ess_bulk),

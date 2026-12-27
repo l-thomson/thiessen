@@ -1,7 +1,7 @@
 # thiessen 0.4.0
 
 First release, built against the core crate 0.4.0 without its
-`experimental` feature. `thiessen()` fits the published method:
+`experimental` feature. `addivortes()` fits the published method:
 
 * the Gaussian model of Stone and Gosling (2025);
 * the binary probit model of Stone, Ogundimu and Gosling (2025), fitted
@@ -21,6 +21,11 @@ Student-t and Laplace outcomes; the warm start from a previous fit;
 and the XAddiVortes fast fit.
 
 ## Changes before the first release
+
+* The fit function is `addivortes()`, renamed from `thiessen()`, so the
+  function names the model and the package keeps its name. A fit has
+  class `c("addivortes", "thiessen")`; the entries below use the old
+  name.
 
 * `diabetes`, the data of Efron, Hastie, Johnstone and Tibshirani (2004),
   and a worked example on it: the convergence check, a posterior

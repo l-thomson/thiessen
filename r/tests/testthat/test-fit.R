@@ -1,9 +1,9 @@
 test_that("a fit reports its dimensions and schedule", {
   fixture <- small_fixture()
 
-  fit <- thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+  fit <- addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
 
-  expect_s3_class(fit, "thiessen")
+  expect_s3_class(fit, c("addivortes", "thiessen"), exact = TRUE)
   expect_identical(fit$model, "gaussian")
   expect_identical(fit$n_draws, 20L)
   expect_identical(nobs(fit), 40L)
@@ -15,7 +15,7 @@ test_that("a fit reports its dimensions and schedule", {
 test_that("the resolved configuration is on the fit", {
   fixture <- small_fixture()
 
-  fit <- thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+  fit <- addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
 
   expect_s3_class(fit$control, "thiessen_control")
   expect_identical(fit$control$mean_params$tessellations, 8L)
@@ -26,7 +26,7 @@ test_that("the resolved configuration is on the fit", {
 test_that("a vector design is one column", {
   fixture <- small_fixture()
 
-  fit <- thiessen(fixture$x[, 1], fixture$y, small_control(), seed = 1,
+  fit <- addivortes(fixture$x[, 1], fixture$y, small_control(), seed = 1,
                   chains = 1)
 
   expect_identical(fit$n_features, 1L)
@@ -35,8 +35,10 @@ test_that("a vector design is one column", {
 test_that("the same seed gives the same fit", {
   fixture <- small_fixture()
 
-  first <- thiessen(fixture$x, fixture$y, small_control(), seed = 3, chains = 1)
-  again <- thiessen(fixture$x, fixture$y, small_control(), seed = 3, chains = 1)
+  first <- addivortes(fixture$x, fixture$y, small_control(), seed = 3,
+                      chains = 1)
+  again <- addivortes(fixture$x, fixture$y, small_control(), seed = 3,
+                      chains = 1)
 
   expect_identical(fitted(again), fitted(first))
 })
@@ -44,8 +46,10 @@ test_that("the same seed gives the same fit", {
 test_that("a different seed gives a different fit", {
   fixture <- small_fixture()
 
-  first <- thiessen(fixture$x, fixture$y, small_control(), seed = 3, chains = 1)
-  other <- thiessen(fixture$x, fixture$y, small_control(), seed = 4, chains = 1)
+  first <- addivortes(fixture$x, fixture$y, small_control(), seed = 3,
+                      chains = 1)
+  other <- addivortes(fixture$x, fixture$y, small_control(), seed = 4,
+                      chains = 1)
 
   expect_false(identical(fitted(other), fitted(first)))
 })
@@ -54,9 +58,9 @@ test_that("set.seed governs when the seed is left unset", {
   fixture <- small_fixture()
 
   set.seed(11)
-  first <- thiessen(fixture$x, fixture$y, small_control(), chains = 1)
+  first <- addivortes(fixture$x, fixture$y, small_control(), chains = 1)
   set.seed(11)
-  again <- thiessen(fixture$x, fixture$y, small_control(), chains = 1)
+  again <- addivortes(fixture$x, fixture$y, small_control(), chains = 1)
 
   expect_identical(again$seed, first$seed)
   expect_identical(fitted(again), fitted(first))
@@ -65,7 +69,7 @@ test_that("set.seed governs when the seed is left unset", {
 test_that("the seed used is stored", {
   fixture <- small_fixture()
 
-  fit <- thiessen(fixture$x, fixture$y, small_control(), seed = 12345,
+  fit <- addivortes(fixture$x, fixture$y, small_control(), seed = 12345,
                   chains = 1)
 
   expect_identical(fit$seed, 12345)
@@ -75,15 +79,16 @@ test_that("an invalid seed is rejected", {
   fixture <- small_fixture()
 
   expect_error(
-    thiessen(fixture$x, fixture$y, small_control(), seed = -1, chains = 1),
+    addivortes(fixture$x, fixture$y, small_control(), seed = -1, chains = 1),
     class = "thiessen_error"
   )
   expect_error(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1.5, chains = 1),
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1.5, chains = 1),
     class = "thiessen_error"
   )
   expect_error(
-    thiessen(fixture$x, fixture$y, small_control(), seed = c(1, 2), chains = 1),
+    addivortes(fixture$x, fixture$y, small_control(), seed = c(1, 2),
+               chains = 1),
     class = "thiessen_error"
   )
 })
@@ -92,7 +97,7 @@ test_that("the design and the response must agree", {
   fixture <- small_fixture()
 
   expect_error(
-    thiessen(fixture$x, fixture$y[-1], small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, fixture$y[-1], small_control(), seed = 1, chains = 1),
     class = "thiessen_error"
   )
 })
@@ -105,18 +110,18 @@ test_that("a missing value is rejected", {
   y[1] <- NA
 
   expect_error(
-    thiessen(x, fixture$y, small_control(), seed = 1, chains = 1),
+    addivortes(x, fixture$y, small_control(), seed = 1, chains = 1),
     class = "thiessen_error"
   )
   expect_error(
-    thiessen(fixture$x, y, small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, y, small_control(), seed = 1, chains = 1),
     class = "thiessen_error"
   )
 })
 
 test_that("a matrix fit refuses a data frame at predict", {
   fixture <- small_fixture()
-  fit <- thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+  fit <- addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
 
   expect_error(
     predict(fit, as.data.frame(fixture$x)),
@@ -128,7 +133,7 @@ test_that("a response the model does not admit is refused by the core", {
   fixture <- small_fixture()
 
   expect_error(
-    thiessen(
+    addivortes(
       fixture$x, fixture$y, small_control(outcome = probit_outcome()),
       seed = 1, chains = 1
     ),
@@ -141,7 +146,7 @@ test_that("more features than observations warns", {
   y <- c(0.1, 0.2, 0.3, 0.4)
 
   expect_warning(
-    thiessen(x, y, small_control(), seed = 1, chains = 1),
+    addivortes(x, y, small_control(), seed = 1, chains = 1),
     class = "thiessen_warning"
   )
 })
@@ -150,7 +155,7 @@ test_that("the probit model fits a binary response", {
   fixture <- small_fixture()
   labels <- as.double(fixture$y >= stats::median(fixture$y))
 
-  fit <- thiessen(
+  fit <- addivortes(
     fixture$x, labels, small_control(outcome = probit_outcome()), seed = 1,
     chains = 1
   )
@@ -162,7 +167,7 @@ test_that("the probit model fits a binary response", {
 test_that("the heteroscedastic model fits", {
   fixture <- small_fixture()
 
-  fit <- thiessen(
+  fit <- addivortes(
     fixture$x, fixture$y,
     small_control(variance_params = term_params(tessellations = 4)),
     seed = 1, chains = 1
@@ -177,14 +182,14 @@ test_that("a non-finite value is rejected, naming its position", {
   x[3, 1] <- Inf
 
   expect_error(
-    thiessen(x, fixture$y, small_control(), seed = 1, chains = 1),
+    addivortes(x, fixture$y, small_control(), seed = 1, chains = 1),
     "not finite",
     class = "thiessen_error"
   )
   y <- fixture$y
   y[3] <- -Inf
   expect_error(
-    thiessen(fixture$x, y, small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, y, small_control(), seed = 1, chains = 1),
     "not finite",
     class = "thiessen_error"
   )
@@ -192,7 +197,7 @@ test_that("a non-finite value is rejected, naming its position", {
 
 test_that("zero-length data is rejected", {
   expect_error(
-    thiessen(matrix(numeric(0), ncol = 1L), numeric(0), small_control(),
+    addivortes(matrix(numeric(0), ncol = 1L), numeric(0), small_control(),
              seed = 1, chains = 1),
     "observations",
     class = "thiessen_error"
@@ -204,7 +209,7 @@ test_that("a constant column is rejected, naming the column", {
   x <- cbind(fixture$x[, 1], 1)
 
   expect_error(
-    thiessen(x, fixture$y, small_control(), seed = 1, chains = 1),
+    addivortes(x, fixture$y, small_control(), seed = 1, chains = 1),
     "constant",
     class = "thiessen_error"
   )
@@ -215,7 +220,7 @@ test_that("a list column is refused", {
   frame <- data.frame(y = fixture$y, a = fixture$x[, 1])
   frame$b <- I(as.list(seq_len(nrow(frame))))
 
-  expect_error(thiessen(y ~ ., frame, small_control(), seed = 1,
+  expect_error(addivortes(y ~ ., frame, small_control(), seed = 1,
                         chains = 1), "list")
 })
 
@@ -226,9 +231,9 @@ test_that("a numeric column with foreign attributes fits as its values", {
   frame <- data.frame(y = fixture$y, a = decorated, b = fixture$x[, 2])
   plain <- data.frame(y = fixture$y, a = fixture$x[, 1], b = fixture$x[, 2])
 
-  with_attributes <- thiessen(y ~ ., frame, small_control(), seed = 1,
+  with_attributes <- addivortes(y ~ ., frame, small_control(), seed = 1,
                               chains = 1)
-  without <- thiessen(y ~ ., plain, small_control(), seed = 1, chains = 1)
+  without <- addivortes(y ~ ., plain, small_control(), seed = 1, chains = 1)
 
   expect_identical(fitted(with_attributes), fitted(without))
 })
