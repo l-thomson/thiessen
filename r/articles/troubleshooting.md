@@ -168,7 +168,7 @@ reports the setting of the build in use.
 
 c(core = core_version(), experimental = core_experimental())
 #>         core experimental 
-#>      "0.3.0"       "TRUE"
+#>      "0.4.0"       "TRUE"
 ```
 
 ## A saved fit will not load

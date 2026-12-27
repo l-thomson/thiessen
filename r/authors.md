@@ -13,13 +13,13 @@ Source:
 [`inst/CITATION`](https://github.com/l-thomson/thiessen/blob/dev/inst/CITATION)
 
 Thomson L (2026). *thiessen: Bayesian Additive Voronoi Tessellations*. R
-package version 0.0.0.9000, <https://github.com/l-thomson/thiessen>.
+package version 0.4.0, <https://github.com/l-thomson/thiessen>.
 
     @Manual{,
       title = {thiessen: Bayesian Additive Voronoi Tessellations},
       author = {Leo Thomson},
       year = {2026},
-      note = {R package version 0.0.0.9000},
+      note = {R package version 0.4.0},
       url = {https://github.com/l-thomson/thiessen},
     }
 

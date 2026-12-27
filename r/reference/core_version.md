@@ -18,5 +18,5 @@ package `DESCRIPTION`.
 
 ``` r
 core_version()
-#> [1] "0.3.0"
+#> [1] "0.4.0"
 ```
