@@ -8,6 +8,31 @@ the core crate version the package builds against, which
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+First release, built against the core crate 0.4.0 without its
+`experimental` feature. `Model` and the scikit-learn estimators fit the
+published method:
+
+- the Gaussian model of Stone and Gosling (2025);
+- the binary probit model of Stone, Ogundimu and Gosling (2025), fitted
+  with the latent-variable augmentation of Albert and Chib (1993);
+- the heteroscedastic model of Stone and Gosling (2025, H-AddiVortes),
+  a product of variance tessellations with the structure of HBART
+  (Pratola, Chipman, George and McCulloch, 2020);
+- Euclidean, categorical and spherical covariate metrics.
+
+These follow semantic versioning. The core's experimental items reach
+the package only in a source build with the feature:
+the Minkowski, Manhattan, cosine, Gower and Mahalanobis distances
+and per-column composites of them; the weighted and DART (Linero,
+2018) inclusion priors; the linear cell basis and soft membership;
+the tobit, accelerated failure time, interval-censored, ordinal,
+Student-t and Laplace outcomes; the warm start from a previous fit;
+and the XAddiVortes fast fit.
+
+The entries below are the changes made before the first release.
+
 ### Fixed
 
 - The `posterior_predictive` replicates of `to_inference_data` under the
@@ -198,3 +223,6 @@ the core crate version the package builds against, which
   is caught apart from an invalid configuration.
 - `thiessen.families.Outcome`, the base of the family objects, which
   `Model` and `Sampler` take in place of the two published classes.
+
+[Unreleased]: https://github.com/l-thomson/thiessen/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/l-thomson/thiessen/releases/tag/v0.4.0
