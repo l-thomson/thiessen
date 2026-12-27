@@ -45,9 +45,8 @@ reproducible sampler underneath both.
 
 ## Install
 
-Each GitHub release carries Python wheels for Linux, macOS and Windows,
-and R-universe builds R binaries from it, so neither needs a Rust
-toolchain.
+PyPI carries Python wheels for Linux, macOS and Windows, and R-universe
+builds R binaries of each release, so neither needs a Rust toolchain.
 
 R:
 
@@ -58,15 +57,13 @@ install.packages("thiessen", repos = c(
 ))
 ```
 
-Python: download the wheel for your platform from the assets of the
-[latest release](https://github.com/l-thomson/thiessen/releases/latest),
-then
+Python:
 
-    pip install ./thiessen-<version>-<tags>.whl
+    pip install thiessen
 
-Rust, at a release tag:
+Rust:
 
-    cargo add thiessen --git https://github.com/l-thomson/thiessen --tag v0.4.0
+    cargo add thiessen
 
 Building from source needs Cargo and rustc: 1.74 or later for the crate
 and the R package, 1.83 or later for the Python package. The

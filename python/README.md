@@ -28,14 +28,11 @@ regression, binary probit and the heteroscedastic variant.
 
 ## Installation
 
-Each GitHub release carries wheels for Linux, macOS and Windows, which
-need no Rust toolchain. Download the wheel for your platform from the
-assets of the
-[latest release](https://github.com/l-thomson/thiessen/releases/latest),
-then
+PyPI carries wheels for Linux, macOS and Windows, which need no Rust
+toolchain:
 
 ```sh
-pip install ./thiessen-<version>-<tags>.whl
+pip install thiessen
 ```
 
 A source build compiles the core crate, so it needs a Rust toolchain
