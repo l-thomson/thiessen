@@ -21,4 +21,41 @@ case "$platform" in
 esac
 
 echo "Rust target $target"
-sed "s|@TARGET@|$target|" src/Makevars.win.in > src/Makevars.win
+
+# From Rust 1.101 the gnu targets use native thread-local storage, which
+# needs GNU ld 2.44 or later: older ld leaves the TLS directory without
+# its alignment, and the DLL crashes on its first call (rust-lang/rust
+# issues 135719 and 159021). Rtools45 ships ld 2.43, so such a build is
+# linked with the rust-lld that ships with rustc.
+link_flags=""
+if [ "$target" = x86_64-pc-windows-gnu ]; then
+  PATH="$PATH:$HOME/.cargo/bin"
+  rustc_minor=$(rustc --version | sed -n 's/^rustc 1\.\([0-9]*\).*/\1/p')
+  cc=$("${R_HOME}/bin${R_ARCH_BIN}/R.exe" CMD config CC | cut -d' ' -f1)
+  ld=$("$cc" -print-prog-name=ld)
+  ld_version=$("$ld" --version | sed -n '1s/.* \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
+  ld_major=${ld_version%%.*}
+  ld_minor=${ld_version#*.}
+  if [ "${rustc_minor:-0}" -ge 101 ] &&
+    { [ "${ld_major:-0}" -lt 2 ] ||
+      { [ "${ld_major:-0}" -eq 2 ] && [ "${ld_minor:-0}" -lt 44 ]; }; }; then
+    host=$(rustc -vV | sed -n 's/^host: //p')
+    gcc_ld="$(rustc --print sysroot)/lib/rustlib/$host/bin/gcc-ld"
+    if [ ! -f "$gcc_ld/ld.lld.exe" ]; then
+      echo "------------------------ [LINKER TOO OLD] ------------------------"
+      echo "rustc 1.$rustc_minor needs GNU ld 2.44 or later on $target;"
+      echo "this toolchain has ld $ld_version, and rust-lld was not found in"
+      echo "$gcc_ld. Install Rust with rustup, or use Rust 1.100."
+      echo "--------------------------------------------------------------------"
+      exit 1
+    fi
+    if command -v cygpath >/dev/null 2>&1; then
+      gcc_ld=$(cygpath -m "$gcc_ld")
+    fi
+    link_flags="-fuse-ld=lld \"-B$gcc_ld\""
+    echo "GNU ld $ld_version is older than 2.44; linking with rust-lld"
+  fi
+fi
+
+sed -e "s|@TARGET@|$target|" -e "s|@LINK_FLAGS@|$link_flags|" \
+  src/Makevars.win.in > src/Makevars.win
