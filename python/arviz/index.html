@@ -690,7 +690,7 @@ directly.</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>chains: 4
       ess_bulk ess_tail r_hat mcse_mean  mcse_sd
-sigma       29       50  1.09    0.0016  0.00052
+sigma       29      110  1.09    0.0016  0.00052
 </code></pre></div>
 <p><code>fit(n_chains=k)</code> runs k chains, each with a seed the core derives from the
 resolved seed, and pools their draws; the default is four, the number
@@ -715,8 +715,8 @@ and Buerkner, 2021). The check needs arviz; a fit without it says so.</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">az</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">var_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"sigma"</span><span class="p">,</span> <span class="s2">"cell_count"</span><span class="p">]))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>             mean      sd eti89_lb eti89_ub ess_bulk ess_tail r_hat mcse_mean  mcse_sd
-sigma       0.098  0.0084    0.085     0.11       29       68  1.11    0.0016  0.00039
-cell_count    3.2     0.2      2.9      3.5       14       29  1.22     0.054    0.025
+sigma       0.098  0.0084    0.085     0.11       29       86  1.11    0.0016  0.00039
+cell_count    3.2     0.2      2.9      3.5       14       26  1.22     0.054    0.025
 </code></pre></div>
 <p><code>sigma</code> appears under the Gaussian model alone: the probit model's latent
 variance is one and the heteroscedastic model's varies with x, so neither has a
