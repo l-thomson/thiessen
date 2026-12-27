@@ -1,12 +1,25 @@
 cff-version: 1.2.0
-message: If you use this software, cite both the software and the paper.
-title: thiessen
+message: >-
+  If you use this software, please cite it using the metadata from this
+  file, and cite the works that describe the models you fit, listed under
+  references.
 type: software
+title: thiessen
+abstract: >-
+  thiessen fits AddiVortes, Bayesian additive Voronoi tessellations
+  (Stone and Gosling, 2025): a regression model on a sum of Voronoi
+  tessellations, a variant of BART in which a cell is a region of the
+  covariate space rather than a box. It provides the Gaussian, binary
+  probit and heteroscedastic models through a Rust core with R and Python
+  packages.
 authors:
   - family-names: Thomson
     given-names: Leo
     email: hello@leothomson.dev
+version: 0.4.0
+date-released: "2026-12-09"
 repository-code: "https://github.com/l-thomson/thiessen"
+url: "https://l-thomson.github.io/thiessen/"
 license:
   - MIT
   - Apache-2.0
@@ -15,18 +28,68 @@ keywords:
   - MCMC
   - regression
   - Voronoi tessellation
-preferred-citation:
-  type: article
-  title: "AddiVortes: (Bayesian) Additive Voronoi Tessellations"
-  authors:
-    - family-names: Stone
-      given-names: Adam J.
-    - family-names: Gosling
-      given-names: John Paul
-  journal: Journal of Computational and Graphical Statistics
-  year: 2025
-  volume: 34
-  issue: 3
-  start: 859
-  end: 871
-  doi: 10.1080/10618600.2024.2414104
+  - AddiVortes
+references:
+  - type: article
+    title: "AddiVortes: (Bayesian) Additive Voronoi Tessellations"
+    authors:
+      - family-names: Stone
+        given-names: Adam J.
+      - family-names: Gosling
+        given-names: John Paul
+    journal: Journal of Computational and Graphical Statistics
+    year: 2025
+    volume: 34
+    issue: 3
+    start: 859
+    end: 871
+    doi: 10.1080/10618600.2024.2414104
+  - type: article
+    title: "H-AddiVortes: Heteroscedastic (Bayesian) Additive Voronoi Tessellations"
+    authors:
+      - family-names: Stone
+        given-names: Adam J.
+      - family-names: Gosling
+        given-names: John Paul
+    journal: arXiv preprint
+    year: 2025
+    doi: 10.48550/arXiv.2503.13037
+    url: "https://arxiv.org/abs/2503.13037"
+  - type: article
+    title: >-
+      Binary AddiVortes: (Bayesian) Additive Voronoi Tessellations for
+      Binary Classification with an application to Predicting Home
+      Mortgage Application Outcomes
+    authors:
+      - family-names: Stone
+        given-names: Adam J.
+      - family-names: Ogundimu
+        given-names: Emmanuel
+      - family-names: Gosling
+        given-names: John Paul
+    journal: arXiv preprint
+    year: 2025
+    doi: 10.48550/arXiv.2503.21792
+    url: "https://arxiv.org/abs/2503.21792"
+  - type: thesis
+    title: "Classification and Regression using AddiVortes: (Bayesian) Additive Voronoi Tessellations"
+    authors:
+      - family-names: Stone
+        given-names: Adam J.
+    thesis-type: PhD thesis
+    institution:
+      name: Durham University
+    year: 2026
+    url: "https://etheses.durham.ac.uk/id/eprint/16710/"
+  - type: software
+    title: "AddiVortes: (Bayesian) Additive Voronoi Tessellations"
+    authors:
+      - family-names: Stone
+        given-names: Adam J.
+      - family-names: Gosling
+        given-names: John Paul
+      - family-names: Iskauskas
+        given-names: Andrew
+    doi: 10.32614/CRAN.package.AddiVortes
+    url: "https://CRAN.R-project.org/package=AddiVortes"
+    license: GPL-3.0-or-later

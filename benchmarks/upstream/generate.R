@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# f_draws_at() adapts the prediction loop of predict.AddiVortes from
+# AddiVortes (Stone, Gosling and Iskauskas), licensed GPL (>= 3). See
+# NOTICE at the repository root and COPYING in this directory.
+#
 # Regenerates the upstream comparison fixtures under
 # crates/thiessen/tests/fixtures/upstream from upstream AddiVortes at the
 # GitHub commit renv.lock pins. Fixtures change only through this script;

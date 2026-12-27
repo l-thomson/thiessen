@@ -7,9 +7,8 @@
 Bayesian additive Voronoi tessellation regression (AddiVortes): a Rust
 core with Python and R packages.
 
-> Status: pre-release. Nothing is published to crates.io, PyPI or
-> CRAN yet. The name `thiessen` is a working name; crates.io, docs.rs,
-> PyPI, CRAN and DOI badges join at first publication.
+> Status: releases are on GitHub, from 0.4.0. Nothing is published to
+> crates.io, PyPI or CRAN. The name `thiessen` is a working name.
 
 ## About
 
@@ -35,23 +34,38 @@ reproducible sampler underneath both.
 
 ## Install
 
-Until the first release, each package installs from this repository
-and compiles the Rust core, so each needs Cargo and rustc: 1.74 or later
-for the crate and the R package, 1.83 or later for the Python package.
+Each GitHub release carries Python wheels for Linux, macOS and Windows,
+and R-universe builds R binaries from it, so neither needs a Rust
+toolchain.
 
-Rust:
+R:
 
-    cargo add thiessen --git https://github.com/l-thomson/thiessen
+```r
+install.packages("thiessen", repos = c(
+  "https://l-thomson.r-universe.dev",
+  "https://cloud.r-project.org"
+))
+```
 
-R (the [R package documentation](https://l-thomson.github.io/thiessen/r/)
-lists the platform prerequisites):
+Python: download the wheel for your platform from the assets of the
+[latest release](https://github.com/l-thomson/thiessen/releases/latest),
+then
+
+    pip install ./thiessen-<version>-<tags>.whl
+
+Rust, at a release tag:
+
+    cargo add thiessen --git https://github.com/l-thomson/thiessen --tag v0.4.0
+
+Building from source needs Cargo and rustc: 1.74 or later for the crate
+and the R package, 1.83 or later for the Python package. The
+[R package documentation](https://l-thomson.github.io/thiessen/r/) lists
+the platform prerequisites.
 
 ```r
 install.packages("remotes")
 remotes::install_github("l-thomson/thiessen", subdir = "r")
 ```
-
-Python ([documentation](https://l-thomson.github.io/thiessen/python/)):
 
     pip install "thiessen @ git+https://github.com/l-thomson/thiessen#subdirectory=python"
 
@@ -108,7 +122,35 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Conduct is governed by
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff); cite the software and the paper.
+Cite the software and the works that describe the models you fit.
+[CITATION.cff](CITATION.cff) carries the metadata, which GitHub shows
+under "Cite this repository"; in R, `citation("thiessen")` gives the
+same entries.
+
+```bibtex
+@software{thomson_thiessen_2026,
+  author  = {Thomson, Leo},
+  title   = {thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})},
+  year    = {2026},
+  version = {0.4.0},
+  url     = {https://github.com/l-thomson/thiessen}
+}
+
+@article{stone_gosling_2025,
+  author  = {Stone, Adam J. and Gosling, John Paul},
+  title   = {{AddiVortes}: (Bayesian) Additive Voronoi Tessellations},
+  journal = {Journal of Computational and Graphical Statistics},
+  year    = {2025},
+  volume  = {34},
+  number  = {3},
+  pages   = {859--871},
+  doi     = {10.1080/10618600.2024.2414104}
+}
+```
+
+The heteroscedastic model is described in Stone and Gosling (2025,
+arXiv:2503.13037) and the binary probit model in Stone, Ogundimu and
+Gosling (2025, arXiv:2503.21792); `CITATION.cff` lists both.
 
 ## Licence
 

@@ -1,10 +1,10 @@
 # Consistent with CITATION.cff at the repository root: cite the software
-# and the method's paper. The version is read from the installed
-# DESCRIPTION so the software entry cannot drift.
+# and the works that describe the models. The version is read from the
+# installed DESCRIPTION so the software entry cannot drift.
 
 bibentry(
   bibtype = "Manual",
-  title = "thiessen: Bayesian Additive Voronoi Tessellations",
+  title = "thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})",
   author = person("Leo", "Thomson"),
   year = "2026",
   note = sprintf("R package version %s", meta$Version),
@@ -14,7 +14,7 @@ bibentry(
 
 bibentry(
   bibtype = "Article",
-  title = "AddiVortes: (Bayesian) Additive Voronoi Tessellations",
+  title = "{AddiVortes}: (Bayesian) Additive Voronoi Tessellations",
   author = c(
     person("Adam J.", "Stone"),
     person("John Paul", "Gosling")
@@ -26,4 +26,35 @@ bibentry(
   pages = "859--871",
   doi = "10.1080/10618600.2024.2414104",
   header = "To cite the method:"
+)
+
+bibentry(
+  bibtype = "Misc",
+  title = "{H-AddiVortes}: Heteroscedastic (Bayesian) Additive Voronoi Tessellations",
+  author = c(
+    person("Adam J.", "Stone"),
+    person("John Paul", "Gosling")
+  ),
+  year = "2025",
+  note = "arXiv:2503.13037",
+  doi = "10.48550/arXiv.2503.13037",
+  header = "For the heteroscedastic model:"
+)
+
+bibentry(
+  bibtype = "Misc",
+  title = paste(
+    "Binary {AddiVortes}: (Bayesian) Additive Voronoi Tessellations for",
+    "Binary Classification with an application to Predicting Home",
+    "Mortgage Application Outcomes"
+  ),
+  author = c(
+    person("Adam J.", "Stone"),
+    person("Emmanuel", "Ogundimu"),
+    person("John Paul", "Gosling")
+  ),
+  year = "2025",
+  note = "arXiv:2503.21792",
+  doi = "10.48550/arXiv.2503.21792",
+  header = "For the binary probit model:"
 )
