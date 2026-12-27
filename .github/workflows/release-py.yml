@@ -1,7 +1,7 @@
 name: release-py
 
-# Build only. Nothing is uploaded to a package index; release.yml calls
-# this workflow and attaches the wheels and sdist to the GitHub release.
+# Build only. release.yml calls this workflow, attaches the wheels and
+# sdist to the GitHub release and uploads them to PyPI.
 on:
   workflow_call:
   pull_request:
