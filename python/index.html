@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Bayesian additive Voronoi tessellations (AddiVortes)">
+        <meta name="description" content="AddiVortes and related Bayesian tessellation models">
       
       
       
@@ -778,9 +778,12 @@
 
 
 <h1 id="thiessen">thiessen<a class="headerlink" href="#thiessen" title="Permanent link">&para;</a></h1>
-<p>Python bindings to the <code>thiessen</code> Rust crate, an implementation of AddiVortes:
-Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025,
-<em>Journal of Computational and Graphical Statistics</em> 34(3), 859-871).</p>
+<p>AddiVortes and related Bayesian tessellation models. The package fits
+AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and
+Gosling, 2025, <em>Journal of Computational and Graphical Statistics</em> 34(3),
+859-871), through bindings to the <code>thiessen</code> Rust crate. The authors' R
+package, <a href="https://CRAN.R-project.org/package=AddiVortes">AddiVortes</a>, is the
+reference implementation.</p>
 <p>AddiVortes replaces the decision trees of BART (Chipman, George and McCulloch,
 2010) with Voronoi tessellations, so a cell is a region of the covariate space
 rather than a box. The sampler is the Gibbs sampler of the paper.</p>
