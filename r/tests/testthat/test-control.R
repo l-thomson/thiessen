@@ -169,7 +169,7 @@ test_that("a control object is required", {
   fixture <- small_fixture()
 
   expect_error(
-    thiessen(fixture$x, fixture$y, control = list(tessellations = 5),
+    addivortes(fixture$x, fixture$y, control = list(tessellations = 5),
              chains = 1),
     class = "thiessen_error"
   )
@@ -179,7 +179,7 @@ test_that("a fit resolves every default the control-surface article prints", {
   # The article reads these from the core at knit time rather than stating
   # them, so a renamed or moved field must fail here.
   fixture <- small_fixture()
-  resolved <- thiessen(
+  resolved <- addivortes(
     fixture$x, fixture$y,
     thiessen_control(general_params = general_params(burn_in = 1, draws = 1)),
     seed = 1, chains = 1

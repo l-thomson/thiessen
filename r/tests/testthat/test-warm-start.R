@@ -1,15 +1,15 @@
-# Warm starts from a previous fit: `thiessen(init = , init_draw = )`.
+# Warm starts from a previous fit: `addivortes(init = , init_draw = )`.
 
 quiet_fit <- function(...) {
-  suppressWarnings(thiessen(...))
+  suppressWarnings(addivortes(...))
 }
 
 test_that("a warm start needs the feature", {
   skip_if(core_experimental())
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   expect_error(
-    thiessen(data$x, data$y, small_control(), seed = 2, chains = 1,
+    addivortes(data$x, data$y, small_control(), seed = 2, chains = 1,
              init = previous),
     class = "thiessen_requires_feature"
   )
@@ -18,7 +18,7 @@ test_that("a warm start needs the feature", {
 test_that("a warm start reproduces and differs from the cold start", {
   skip_if_not(core_experimental())
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   a <- quiet_fit(data$x, data$y, small_control(), seed = 2, chains = 2,
                  init = previous)
   b <- quiet_fit(data$x, data$y, small_control(), seed = 2, chains = 2,
@@ -35,13 +35,13 @@ test_that("a warm start reproduces and differs from the cold start", {
 test_that("a saved previous fit warm-starts after readRDS", {
   skip_if_not(core_experimental())
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   path <- withr::local_tempfile(fileext = ".rds")
   saveRDS(previous, path)
   loaded <- readRDS(path)
-  a <- thiessen(data$x, data$y, small_control(), seed = 2, chains = 1,
+  a <- addivortes(data$x, data$y, small_control(), seed = 2, chains = 1,
                 init = previous)
-  b <- thiessen(data$x, data$y, small_control(), seed = 2, chains = 1,
+  b <- addivortes(data$x, data$y, small_control(), seed = 2, chains = 1,
                 init = loaded)
   expect_identical(predict(a, data$x, type = "draws"),
                    predict(b, data$x, type = "draws"))
@@ -50,13 +50,13 @@ test_that("a saved previous fit warm-starts after readRDS", {
 test_that("too few draws warn that the chains share a start", {
   skip_if_not(core_experimental())
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   expect_no_warning(
-    thiessen(data$x, data$y, small_control(), seed = 2, chains = 1,
+    addivortes(data$x, data$y, small_control(), seed = 2, chains = 1,
              init = previous, init_draw = 20)
   )
   messages <- capture_warnings(
-    thiessen(data$x, data$y, small_control(), seed = 2, chains = 3,
+    addivortes(data$x, data$y, small_control(), seed = 2, chains = 3,
              init = previous, init_draw = 2)
   )
   expect_true(any(grepl("every chain starts from the same draw", messages)))
@@ -66,9 +66,9 @@ test_that("too few draws warn that the chains share a start", {
 test_that("the previous fit must be of this model and data", {
   skip_if_not(core_experimental())
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   expect_error(
-    thiessen(data$x, data$y + 1, small_control(), seed = 2, chains = 1,
+    addivortes(data$x, data$y + 1, small_control(), seed = 2, chains = 1,
              init = previous),
     "differ from this data",
     class = "thiessen_error"
@@ -78,9 +78,9 @@ test_that("the previous fit must be of this model and data", {
 test_that("reusing the seed of init warns", {
   skip_if_not(core_experimental())
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   expect_warning(
-    thiessen(data$x, data$y, small_control(), seed = 1, chains = 1,
+    addivortes(data$x, data$y, small_control(), seed = 1, chains = 1,
              init = previous),
     "replay its random numbers",
     class = "thiessen_warning"
@@ -89,17 +89,17 @@ test_that("reusing the seed of init warns", {
 
 test_that("the init arguments are checked", {
   data <- small_fixture()
-  previous <- thiessen(data$x, data$y, small_control(), seed = 1, chains = 1)
+  previous <- addivortes(data$x, data$y, small_control(), seed = 1, chains = 1)
   expect_error(
-    thiessen(data$x, data$y, small_control(), chains = 1, init = "previous"),
+    addivortes(data$x, data$y, small_control(), chains = 1, init = "previous"),
     "must be a fit"
   )
   expect_error(
-    thiessen(data$x, data$y, small_control(), chains = 1, init_draw = 2),
+    addivortes(data$x, data$y, small_control(), chains = 1, init_draw = 2),
     "needs `init`"
   )
   expect_error(
-    thiessen(data$x, data$y, small_control(), chains = 1, init = previous,
+    addivortes(data$x, data$y, small_control(), chains = 1, init = previous,
              init_draw = 21),
     "holds 20 draws"
   )

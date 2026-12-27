@@ -44,7 +44,7 @@
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' head(predict(fit))
 #' head(predict(fit, interval = "credible"))
 #' @importFrom stats predict
@@ -107,7 +107,7 @@ predict.thiessen <- function(object, newdata = NULL,
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' sigma(thiessen(x, y, control, seed = 1))
+#' sigma(addivortes(x, y, control, seed = 1))
 #' @importFrom stats sigma
 #' @export
 sigma.thiessen <- function(object, ...) {
@@ -168,7 +168,7 @@ residual_scale.thiessen_ordinal <- function(outcome, object) {
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' nobs(fit)
 #' head(residuals(fit))
 #' @importFrom stats fitted
@@ -207,7 +207,7 @@ nobs.thiessen <- function(object, ...) {
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' print(thiessen(x, y, control, seed = 1))
+#' print(addivortes(x, y, control, seed = 1))
 #' @export
 print.thiessen <- function(x, ...) {
   cat("AddiVortes fit\n")
@@ -252,7 +252,7 @@ print.thiessen <- function(x, ...) {
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' summary(thiessen(x, y, control, seed = 1))
+#' summary(addivortes(x, y, control, seed = 1))
 #' @importFrom stats quantile
 #' @export
 summary.thiessen <- function(object, ...) {

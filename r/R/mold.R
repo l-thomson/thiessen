@@ -98,7 +98,7 @@ encode_predictors <- function(predictors, indicators, metric = NULL,
 #' Parse a molded response
 #'
 #' hardhat carries a `Surv` object and an ordered factor through the mold
-#' as one outcome column, so the column is parsed as `thiessen()` parses
+#' as one outcome column, so the column is parsed as `addivortes()` parses
 #' `y`.
 #'
 #' @param outcomes The `outcomes` element of a mold or a forge.

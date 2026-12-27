@@ -52,7 +52,7 @@ test_that("a fit signals every progression it requests", {
   )
 
   expect_identical(progress_updates(control), 100L)
-  seen <- progressions(thiessen(fixture$x, fixture$y, control, seed = 1,
+  seen <- progressions(addivortes(fixture$x, fixture$y, control, seed = 1,
                                 chains = 1))
   expect_identical(sweep_updates(seen), 100L)
   expect_identical(
@@ -65,7 +65,7 @@ test_that("a fit shorter than a hundred sweeps signals one per sweep", {
 
   expect_identical(progress_updates(small_control()), 30L)
   seen <- progressions(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
   )
   expect_identical(sweep_updates(seen), 30L)
 })
@@ -74,7 +74,7 @@ test_that("the sweeps of every chain are reported", {
   fixture <- small_fixture()
 
   seen <- progressions(suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), chains = 2, seed = 1)
+    addivortes(fixture$x, fixture$y, small_control(), chains = 2, seed = 1)
   ))
 
   expect_identical(sweep_updates(seen), progress_updates(small_control(), 2L))
@@ -92,7 +92,7 @@ test_that("the sweeps leave the budget the phases after them need", {
   sweeps <- progress_updates(small_control())
 
   seen <- progressions(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
   )
 
   expect_identical(sweep_updates(seen), sweeps)
@@ -146,7 +146,7 @@ test_that("the bar completes at the last phase and not before", {
   fixture <- small_fixture()
 
   seen <- progressions(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
   )
   updates <- updates_of(seen)
   total <- progress_steps(small_control(), nrow(fixture$x))
@@ -161,7 +161,7 @@ test_that("every phase names itself in a sticky progression", {
   fixture <- small_fixture()
 
   seen <- progressions(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
   )
   named <- seen[nzchar(seen$message), ]
 
@@ -179,7 +179,7 @@ test_that("the chains of a fit are named as they are sampled", {
   fixture <- small_fixture()
 
   seen <- progressions(suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), chains = 2, seed = 1)
+    addivortes(fixture$x, fixture$y, small_control(), chains = 2, seed = 1)
   ))
 
   expect_identical(
@@ -191,7 +191,7 @@ test_that("the chains of a fit are named as they are sampled", {
   )
 
   seen <- progressions(suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), chains = 2, seed = 1,
+    addivortes(fixture$x, fixture$y, small_control(), chains = 2, seed = 1,
              threads = 2)
   ))
 
@@ -208,7 +208,7 @@ test_that("the sweeps of threaded chains are reported", {
   fixture <- small_fixture()
 
   seen <- progressions(suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), chains = 3, seed = 1,
+    addivortes(fixture$x, fixture$y, small_control(), chains = 3, seed = 1,
              threads = 2)
   ))
 
@@ -251,7 +251,7 @@ test_that("a fit runs under a handler", {
   fixture <- small_fixture()
 
   fit <- progressr::with_progress(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1),
     handlers = progressr::handler_void()
   )
 
@@ -261,7 +261,7 @@ test_that("a fit runs under a handler", {
 test_that("nothing is printed without a handler", {
   fixture <- small_fixture()
 
-  expect_silent(thiessen(fixture$x, fixture$y, small_control(), seed = 1,
+  expect_silent(addivortes(fixture$x, fixture$y, small_control(), seed = 1,
                          chains = 1))
 })
 
@@ -278,9 +278,10 @@ test_that("a sampler assembles a fit without a progressor", {
 test_that("reporting progress does not change the draws", {
   fixture <- small_fixture()
 
-  plain <- thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+  plain <- addivortes(fixture$x, fixture$y, small_control(), seed = 1,
+                      chains = 1)
   reported <- progressr::with_progress(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1),
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1),
     handlers = progressr::handler_void()
   )
 

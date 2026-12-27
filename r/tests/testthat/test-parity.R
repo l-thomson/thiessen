@@ -86,7 +86,7 @@ test_that("the factor encoding is the shared fixture", {
   frame <- data.frame(y = continuous + 0.5 * (as.integer(level) - 1),
                       a = continuous, g = level)
 
-  fit <- thiessen(
+  fit <- addivortes(
     y ~ a + g, frame,
     thiessen_control(
       tessellations = 4,

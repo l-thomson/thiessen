@@ -29,6 +29,6 @@ control <- thiessen_control(
   tessellations = 10,
   general_params = general_params(burn_in = 20, draws = 40)
 )
-fit <- thiessen(x, y, control, seed = 1)
+fit <- addivortes(x, y, control, seed = 1)
 head(thiessen_diagnostics(fit))
 }

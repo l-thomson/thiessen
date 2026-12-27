@@ -94,7 +94,7 @@
 #'
 #' ```
 #' withCallingHandlers(
-#'   fit <- thiessen(x, y, control),
+#'   fit <- addivortes(x, y, control),
 #'   thiessen_warning = function(condition) {
 #'     invokeRestart("muffleWarning")
 #'   }
@@ -126,7 +126,7 @@
 #'   a session that sets nothing runs on one thread, where a default fit
 #'   is four chains long.
 #' @param init `NULL`, the default, for the cold start; or a previous
-#'   fit of the same model to the same data, from `thiessen()`. Each chain
+#'   fit of the same model to the same data, from `addivortes()`. Each chain
 #'   then starts from one of its kept draws instead of the cold start;
 #'   only the starting state changes, not the posterior. Without
 #'   `init_draw` and with as many chains as `init`, chain k continues from
@@ -157,9 +157,9 @@
 #'   draws for a given package version and platform.
 #' @param ... Passed to the method.
 #'
-#' @return An object of class `"thiessen"`: a list with the fitted state,
-#'   the resolved configuration, the number of chains, the thread count,
-#'   the number of kept draws, the
+#' @return An object of class `c("addivortes", "thiessen")`: a list with
+#'   the fitted state, the resolved configuration, the number of chains,
+#'   the thread count, the number of kept draws, the
 #'   convergence diagnostics where two or more chains ran, the seed used,
 #'   the design, the response the in-sample fit is measured against (the
 #'   numeric response, the factor codes, or under a censored family the
@@ -189,27 +189,27 @@
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' fit
 #'
 #' # The default four chains carry the convergence diagnostics, and warn on
 #' # a schedule this short; one chain reports none.
-#' thiessen(x, y, control, seed = 1, chains = 1)
+#' addivortes(x, y, control, seed = 1, chains = 1)
 #'
 #' frame <- data.frame(y = y, a = x[, 1], b = factor(x[, 2] > 0))
-#' thiessen(y ~ a + b, frame, control, seed = 1)
+#' addivortes(y ~ a + b, frame, control, seed = 1)
 #' @export
-thiessen <- function(x, ...) {
-  UseMethod("thiessen")
+addivortes <- function(x, ...) {
+  UseMethod("addivortes")
 }
 
-#' @rdname thiessen
+#' @rdname addivortes
 #' @export
-thiessen.default <- function(x, y, control = thiessen_control(), seed = NULL,
-                             chains = 4,
-                             threads = getOption("mc.cores", 1L),
-                             init = NULL, init_draw = NULL,
-                             start = c("cold", "fast"), fast = NULL, ...) {
+addivortes.default <- function(x, y, control = thiessen_control(), seed = NULL,
+                               chains = 4,
+                               threads = getOption("mc.cores", 1L),
+                               init = NULL, init_draw = NULL,
+                               start = c("cold", "fast"), fast = NULL, ...) {
   rlang::check_dots_empty()
   design <- as_design(x)
   response <- as_response(y)
@@ -218,14 +218,14 @@ thiessen.default <- function(x, y, control = thiessen_control(), seed = NULL,
           start = start, fast = fast)
 }
 
-#' @rdname thiessen
+#' @rdname addivortes
 #' @export
-thiessen.data.frame <- function(x, y, control = thiessen_control(),
-                                seed = NULL, chains = 4,
-                                threads = getOption("mc.cores", 1L),
-                                init = NULL, init_draw = NULL,
-                                start = c("cold", "fast"), fast = NULL,
-                                ...) {
+addivortes.data.frame <- function(x, y, control = thiessen_control(),
+                                  seed = NULL, chains = 4,
+                                  threads = getOption("mc.cores", 1L),
+                                  init = NULL, init_draw = NULL,
+                                  start = c("cold", "fast"), fast = NULL,
+                                  ...) {
   rlang::check_dots_empty()
   molded <- mold_design(~ ., x, control)
   response <- as_response(y)
@@ -234,13 +234,13 @@ thiessen.data.frame <- function(x, y, control = thiessen_control(),
           init = init, init_draw = init_draw, start = start, fast = fast)
 }
 
-#' @rdname thiessen
+#' @rdname addivortes
 #' @export
-thiessen.formula <- function(formula, data, control = thiessen_control(),
-                             seed = NULL, chains = 4,
-                             threads = getOption("mc.cores", 1L),
-                             init = NULL, init_draw = NULL,
-                             start = c("cold", "fast"), fast = NULL, ...) {
+addivortes.formula <- function(formula, data, control = thiessen_control(),
+                               seed = NULL, chains = 4,
+                               threads = getOption("mc.cores", 1L),
+                               init = NULL, init_draw = NULL,
+                               start = c("cold", "fast"), fast = NULL, ...) {
   rlang::check_dots_empty()
   molded <- mold_design(formula, data, control)
   response <- encode_response(molded$outcomes)
@@ -255,7 +255,7 @@ thiessen.formula <- function(formula, data, control = thiessen_control(),
 #' @param generic The generic's name.
 #' @return A call to `generic`.
 #' @noRd
-generic_call <- function(call, generic = "thiessen") {
+generic_call <- function(call, generic = "addivortes") {
   call[[1L]] <- as.name(generic)
   call
 }
@@ -271,9 +271,9 @@ generic_call <- function(call, generic = "thiessen") {
 #' @param call The call to store.
 #' @param blueprint The hardhat blueprint, or `NULL` for a matrix fit.
 #' @param call_env The calling environment to report.
-#' @param init,init_draw As [thiessen()] takes them.
+#' @param init,init_draw As [addivortes()] takes them.
 #' @param start `"cold"` or `"fast"`, or the methods' default of both.
-#' @param fast As [thiessen()] takes it.
+#' @param fast As [addivortes()] takes it.
 #' @return An object of class `"thiessen"`.
 #' @noRd
 new_fit <- function(design, response, control, seed, chains, threads, call,
@@ -423,7 +423,7 @@ run_schedule <- function(control, design, response, seed, chains, threads,
 #' @param warm_start Whether the chains started from draws of a previous
 #'   fit.
 #' @param fast_start Whether each chain started from its own fast fit.
-#' @return An object of class `"thiessen"`.
+#' @return An object of class `c("addivortes", "thiessen")`.
 #' @noRd
 assemble_fit <- function(fit, design, response, seed, call, threads = 1L,
                          blueprint = NULL, call_env = rlang::caller_env(),
@@ -471,7 +471,7 @@ assemble_fit <- function(fit, design, response, seed, call, threads = 1L,
       residuals = y - fit$fitted_values,
       call = call
     ),
-    class = "thiessen"
+    class = c("addivortes", "thiessen")
   )
   report(amount = 0, class = "sticky", message = "summarising the draws")
   fit_object$convergence <- convergence_of(fit_object)

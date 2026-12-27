@@ -499,7 +499,7 @@ resolve_init <- function(init, init_draw, seed,
     return(NULL)
   }
   if (!inherits(init, "thiessen")) {
-    thiessen_abort("`init` must be a fit from `thiessen()`.", call = call)
+    thiessen_abort("`init` must be a fit from `addivortes()`.", call = call)
   }
   if (identical(as.double(init$seed), seed)) {
     rlang::warn(

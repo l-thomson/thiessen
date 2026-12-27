@@ -62,7 +62,7 @@ numeric vector the Gaussian family, a two-level factor the probit
 family, an ordered factor the ordinal family, and a \code{\link[survival:Surv]{survival::Surv()}}
 the AFT or the interval-censored family by its type. A named family is
 checked against the response and a mismatch is an error naming both;
-see \code{\link[=thiessen]{thiessen()}}.
+see \code{\link[=addivortes]{addivortes()}}.
 
 The models reachable with \code{\link[=gaussian_outcome]{gaussian_outcome()}} and \code{\link[=probit_outcome]{probit_outcome()}}
 are the published method and follow semantic versioning. Everything

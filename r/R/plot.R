@@ -32,7 +32,7 @@
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' plot(thiessen(x, y, control, seed = 1))
+#' plot(addivortes(x, y, control, seed = 1))
 #' @importFrom graphics plot
 #' @export
 plot.thiessen <- function(x, ...) {

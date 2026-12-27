@@ -77,7 +77,7 @@ fixed-seed chains under `tests/chains/` and the fixtures under
   its dependencies, written by `tools/vendor.sh`.
 - `R/extendr-wrappers.R`: one R function per `#[extendr]` function in
   `src/rust/src/lib.rs`.
-- `R/fit.R`: `thiessen()`. `R/control.R`, `R/params.R` and
+- `R/fit.R`: `addivortes()`. `R/control.R`, `R/params.R` and
   `R/families.R`: the configuration. `R/mold.R` and `R/response.R`:
   the design and the response, through hardhat. `R/methods.R`:
   prediction and the other methods. `R/draws.R`, `R/convergence.R`,

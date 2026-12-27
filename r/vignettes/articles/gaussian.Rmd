@@ -15,7 +15,7 @@ ggplot2::theme_set(ggplot2::theme_minimal())
 The Gaussian model is AddiVortes as Stone and Gosling (2025) state it:
 a continuous response, a mean function that is a sum of Voronoi
 tessellations, and one residual variance. It is the model
-`thiessen()` fits to a numeric response when nothing else is named, and
+`addivortes()` fits to a numeric response when nothing else is named, and
 the default configuration is the published one. Reach for it where you
 would reach for BART's `wbart`: a nonlinear regression with
 interactions you do not want to specify, on tens to thousands of rows.
@@ -88,7 +88,7 @@ clear it, so that is the one setting changed from the defaults.
 
 ```{r fit}
 control <- thiessen_control(general_params = general_params(draws = 3000))
-fit <- thiessen(train$x, train$y, control, seed = 1)
+fit <- addivortes(train$x, train$y, control, seed = 1)
 fit
 ```
 

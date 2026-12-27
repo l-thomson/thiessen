@@ -35,7 +35,7 @@ test_that("the draws equal the core's committed chain", {
   fixture <- core_fixture()
   stored <- stored_chain()
 
-  fit <- thiessen(fixture$x, fixture$y, core_control(), seed = CORE_SEED,
+  fit <- addivortes(fixture$x, fixture$y, core_control(), seed = CORE_SEED,
                   chains = 1)
 
   expect_identical(fit$n_draws, nrow(stored))
@@ -55,7 +55,7 @@ test_that("the probit draws equal the core's committed chain", {
   threshold <- sort(fixture$y)[length(fixture$y) / 2 + 1]
   labels <- as.double(fixture$y >= threshold)
 
-  fit <- thiessen(fixture$x, labels, core_control(outcome = probit_outcome()),
+  fit <- addivortes(fixture$x, labels, core_control(outcome = probit_outcome()),
                   seed = CORE_SEED, chains = 1)
 
   expect_identical(fit$n_draws, nrow(stored))
@@ -73,7 +73,7 @@ test_that("the heteroscedastic draws equal the core's committed chain", {
   noise <- 0.3 * (((i * 29) %% 17) / 16 - 0.5)
   y <- fixture$y - noise + noise * (0.2 + 2 * fixture$x[, 1])
 
-  fit <- thiessen(
+  fit <- addivortes(
     fixture$x, y,
     core_control(variance_params = term_params(tessellations = 5)),
     seed = CORE_SEED, chains = 1

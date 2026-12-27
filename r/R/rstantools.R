@@ -47,7 +47,7 @@ rstantools::predictive_interval
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' dim(posterior_predict(fit))
 #' @exportS3Method rstantools::posterior_predict
 posterior_predict.thiessen <- function(object, newdata = NULL, ...) {
@@ -205,7 +205,7 @@ noise_at <- function(state, design, draws) {
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' dim(posterior_epred(fit))
 #' @exportS3Method rstantools::posterior_epred
 posterior_epred.thiessen <- function(object, newdata = NULL, ...) {
@@ -220,7 +220,7 @@ posterior_epred.thiessen <- function(object, newdata = NULL, ...) {
 #' @param object An object of class `"thiessen"`.
 #' @param newdata New covariates, as [predict.thiessen()] takes them.
 #'   `NULL`, the default, is the training rows.
-#' @param y The response at `newdata`, in the shape [thiessen()] took:
+#' @param y The response at `newdata`, in the shape [addivortes()] took:
 #'   a `Surv` under the AFT and interval-censored families. Taken from
 #'   `newdata` where the fit came from a formula and `newdata` carries the
 #'   response column.
@@ -238,7 +238,7 @@ posterior_epred.thiessen <- function(object, newdata = NULL, ...) {
 #'     tessellations = 10,
 #'     general_params = general_params(burn_in = 20, draws = 40)
 #'   )
-#'   fit <- thiessen(x, y, control, seed = 1)
+#'   fit <- addivortes(x, y, control, seed = 1)
 #'   loo::loo(log_lik(fit))
 #' }
 #' @exportS3Method rstantools::log_lik
@@ -281,7 +281,7 @@ log_lik.thiessen <- function(object, newdata = NULL, y = NULL, ...) {
 #'   tessellations = 10,
 #'   general_params = general_params(burn_in = 20, draws = 40)
 #' )
-#' fit <- thiessen(x, y, control, seed = 1)
+#' fit <- addivortes(x, y, control, seed = 1)
 #' head(predictive_interval(fit))
 #' @exportS3Method rstantools::predictive_interval
 predictive_interval.thiessen <- function(object, prob = 0.9, newdata = NULL,

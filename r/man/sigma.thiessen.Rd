@@ -31,5 +31,5 @@ control <- thiessen_control(
   tessellations = 10,
   general_params = general_params(burn_in = 20, draws = 40)
 )
-sigma(thiessen(x, y, control, seed = 1))
+sigma(addivortes(x, y, control, seed = 1))
 }

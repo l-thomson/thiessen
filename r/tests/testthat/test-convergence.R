@@ -1,7 +1,7 @@
 test_that("a one-chain fit reports no diagnostics and says so", {
   fixture <- small_fixture()
 
-  fit <- thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
+  fit <- addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 1)
 
   expect_null(fit$convergence)
   expect_output(print(fit), "1 chain")
@@ -12,7 +12,7 @@ test_that("two chains carry R-hat and the effective sample sizes", {
   fixture <- small_fixture()
 
   fit <- suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 2)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 2)
   )
 
   expect_identical(fit$convergence$n_chains, 2L)
@@ -27,7 +27,7 @@ test_that("a short chain warns and the warning is repeated", {
 
   # Twenty draws per chain cannot reach an effective sample size of 400.
   expect_warning(
-    fit <- thiessen(fixture$x, fixture$y, small_control(), seed = 1,
+    fit <- addivortes(fixture$x, fixture$y, small_control(), seed = 1,
                     chains = 2),
     class = "thiessen_warning"
   )
@@ -67,7 +67,7 @@ test_that("a user function named after a measure does not break the fit", {
   )
 
   fit <- suppressWarnings(
-    thiessen(fixture$x, fixture$y, small_control(), seed = 1, chains = 2)
+    addivortes(fixture$x, fixture$y, small_control(), seed = 1, chains = 2)
   )
 
   expect_true(is.numeric(fit$convergence$rhat))

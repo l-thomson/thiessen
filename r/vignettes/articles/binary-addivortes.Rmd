@@ -72,7 +72,7 @@ draw <- function(n) {
 train <- draw(300)
 test <- draw(500)
 
-fit <- thiessen(train$x, train$label, seed = 1)
+fit <- addivortes(train$x, train$label, seed = 1)
 fit
 ```
 

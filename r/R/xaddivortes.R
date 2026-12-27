@@ -1,7 +1,7 @@
 #' XAddiVortes settings
 #'
 #' The settings of [xaddivortes()], and of the fast start of
-#' `thiessen(start = "fast")`. The defaults are the core's, which
+#' `addivortes(start = "fast")`. The defaults are the core's, which
 #' [xaddivortes_defaults()] returns.
 #'
 #' @param rounds Replacement rounds after the build, a whole number from 0.
@@ -92,7 +92,7 @@ fast_json <- function(params, arg = "params", call = rlang::caller_env()) {
 #' prior by fresh tessellations and refits every cell value, and a final
 #' refit chooses the damping by generalised cross-validation. The result is
 #' a single point estimate, not a posterior sample. Starting the sampler
-#' from the fit, `thiessen(start = "fast")`, gives posterior draws after
+#' from the fit, `addivortes(start = "fast")`, gives posterior draws after
 #' the burn-in.
 #'
 #' The noise estimate `sigma(fit)` is the root of the training residual sum
@@ -110,7 +110,7 @@ fast_json <- function(params, arg = "params", call = rlang::caller_env()) {
 #' `log_lik()`, and with it `loo::loo()` and `loo::waic()`, refuse it with
 #' an error of class `thiessen_error`.
 #'
-#' The design and response are handled as by [thiessen()]: a matrix, a data
+#' The design and response are handled as by [addivortes()]: a matrix, a data
 #' frame or a formula, factors encoded as treatment-contrast indicators.
 #' The model is the Gaussian one, so the response must be numeric; a
 #' response or a `control` that selects another family is an error.
@@ -128,13 +128,13 @@ fast_json <- function(params, arg = "params", call = rlang::caller_env()) {
 #' @param control The model configuration, from [thiessen_control()]; its
 #'   `mean_params` set the number of tessellations and the covariate space.
 #'   The sweep schedule is not used.
-#' @param seed The seed, as for [thiessen()].
+#' @param seed The seed, as for [addivortes()].
 #' @param threads Threads for prediction.
 #' @param ... Not used; must be empty.
 #'
-#' @return An object of class `c("xaddivortes", "thiessen")`: a
-#'   [thiessen()] fit with one draw, the fast fit, whose noise draw is the
-#'   fit's sigma, so every method of the fit uses that value. Its `fast`
+#' @return An object of class `c("xaddivortes", "addivortes", "thiessen")`:
+#'   an [addivortes()] fit with one draw, the fast fit, whose noise draw is
+#'   the fit's sigma, so every method of the fit uses that value. Its `fast`
 #'   element is a list of `sigma`, the noise estimate on the response's
 #'   scale; `column_scores`, the screening scores named by column;
 #'   `train_score`, the training residual root mean square after the build,
@@ -149,7 +149,7 @@ fast_json <- function(params, arg = "params", call = rlang::caller_env()) {
 #' Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive
 #' Voronoi tessellations. *Journal of Computational and Graphical
 #' Statistics* 34(3), 859-871. \doi{10.1080/10618600.2024.2414104}
-#' @seealso [xaddivortes_params()], [thiessen()], [predict.xaddivortes()],
+#' @seealso [xaddivortes_params()], [addivortes()], [predict.xaddivortes()],
 #'   [summary.xaddivortes()]
 #' @examplesIf core_experimental()
 #' set.seed(1)
@@ -403,6 +403,6 @@ print.summary.xaddivortes <- function(x, ...) {
 log_lik.xaddivortes <- function(object, ...) {
   thiessen_abort(paste(
     "An XAddiVortes fit holds one point fit, not posterior draws, so it",
-    "has no pointwise log-likelihood; fit with `thiessen()` for one."
+    "has no pointwise log-likelihood; fit with `addivortes()` for one."
   ))
 }
