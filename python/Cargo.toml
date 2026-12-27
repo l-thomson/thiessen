@@ -1,6 +1,6 @@
 [package]
 name = "thiessen-python"
-version = "0.1.0"
+version = "0.4.0"
 edition.workspace = true
 # Above the workspace's 1.74: pyo3 0.29, the first release without the
 # RUSTSEC-2026-0176 and RUSTSEC-2026-0177 advisories, requires 1.83. The

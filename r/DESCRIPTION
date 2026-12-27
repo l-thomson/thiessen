@@ -1,6 +1,7 @@
 Package: thiessen
 Title: Bayesian Additive Voronoi Tessellations
-Version: 0.0.0.9000
+Version: 0.4.0
+Date: 2026-12-09
 Authors@R: c(
     person("Leo", "Thomson", , "hello@leothomson.dev", role = c("aut", "cre")),
     person("The authors of the vendored Rust crates", role = "cph",
@@ -52,6 +53,6 @@ VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE, load = "source",
     roclets = c("namespace", "rd", "srr::srr_stats_roclet"))
 Config/testthat/edition: 3
-Config/thiessen/core-version: 0.3.0
+Config/thiessen/core-version: 0.4.0
 SystemRequirements: Cargo (Rust's package manager), rustc >= 1.74
 Config/roxygen2/version: 8.1.0
