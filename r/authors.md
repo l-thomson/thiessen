@@ -12,11 +12,12 @@
 Source:
 [`inst/CITATION`](https://github.com/l-thomson/thiessen/blob/dev/inst/CITATION)
 
-Thomson L (2026). *thiessen: Bayesian Additive Voronoi Tessellations*. R
-package version 0.4.0, <https://github.com/l-thomson/thiessen>.
+Thomson L (2026). *thiessen: Bayesian Additive Voronoi Tessellations
+(AddiVortes)*. R package version 0.4.0,
+<https://github.com/l-thomson/thiessen>.
 
     @Manual{,
-      title = {thiessen: Bayesian Additive Voronoi Tessellations},
+      title = {thiessen: Bayesian Additive Voronoi Tessellations ({AddiVortes})},
       author = {Leo Thomson},
       year = {2026},
       note = {R package version 0.4.0},
@@ -29,7 +30,7 @@ Tessellations.” *Journal of Computational and Graphical Statistics*,
 [doi:10.1080/10618600.2024.2414104](https://doi.org/10.1080/10618600.2024.2414104).
 
     @Article{,
-      title = {AddiVortes: (Bayesian) Additive Voronoi Tessellations},
+      title = {{AddiVortes}: (Bayesian) Additive Voronoi Tessellations},
       author = {Adam J. Stone and John Paul Gosling},
       journal = {Journal of Computational and Graphical Statistics},
       year = {2025},
@@ -37,6 +38,33 @@ Tessellations.” *Journal of Computational and Graphical Statistics*,
       number = {3},
       pages = {859--871},
       doi = {10.1080/10618600.2024.2414104},
+    }
+
+Stone A, Gosling J (2025). “H-AddiVortes: Heteroscedastic (Bayesian)
+Additive Voronoi Tessellations.”
+[doi:10.48550/arXiv.2503.13037](https://doi.org/10.48550/arXiv.2503.13037).
+arXiv:2503.13037.
+
+    @Misc{,
+      title = {{H-AddiVortes}: Heteroscedastic (Bayesian) Additive Voronoi Tessellations},
+      author = {Adam J. Stone and John Paul Gosling},
+      year = {2025},
+      note = {arXiv:2503.13037},
+      doi = {10.48550/arXiv.2503.13037},
+    }
+
+Stone A, Ogundimu E, Gosling J (2025). “Binary AddiVortes: (Bayesian)
+Additive Voronoi Tessellations for Binary Classification with an
+application to Predicting Home Mortgage Application Outcomes.”
+[doi:10.48550/arXiv.2503.21792](https://doi.org/10.48550/arXiv.2503.21792).
+arXiv:2503.21792.
+
+    @Misc{,
+      title = {Binary {AddiVortes}: (Bayesian) Additive Voronoi Tessellations for Binary Classification with an application to Predicting Home Mortgage Application Outcomes},
+      author = {Adam J. Stone and Emmanuel Ogundimu and John Paul Gosling},
+      year = {2025},
+      note = {arXiv:2503.21792},
+      doi = {10.48550/arXiv.2503.21792},
     }
 
 ## Additional details

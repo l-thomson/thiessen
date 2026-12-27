@@ -1,4 +1,4 @@
-# thiessen: Bayesian Additive Voronoi Tessellations
+# thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)
 
 Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone
 and Gosling, 2025,

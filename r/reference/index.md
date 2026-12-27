@@ -158,4 +158,4 @@ Values of the parameter groups compiled only into a core built with its
 - [`core_experimental()`](https://l-thomson.github.io/thiessen/r/reference/core_experimental.md)
   : Whether the core was built with its experimental feature
 - [`thiessen-package`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
-  : thiessen: Bayesian Additive Voronoi Tessellations
+  : thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)

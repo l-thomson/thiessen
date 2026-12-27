@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Bayesian Additive Voronoi Tessellations • thiessen</title>
+<title>Bayesian Additive Voronoi Tessellations (AddiVortes) • thiessen</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Bayesian Additive Voronoi Tessellations">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Bayesian Additive Voronoi Tessellations (AddiVortes)">
 <meta name="description" content="Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, &lt;doi:10.1080/10618600.2024.2414104&gt;), a variant of BART (Chipman, George and McCulloch, 2010, &lt;doi:10.1214/09-AOAS285&gt;) in which a cell is a region of the covariate space rather than a box. Provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. Further outcome families are experimental and reach a fit only in a source build made with the environment variable THIESSEN_EXPERIMENTAL set to 1. The sampler is the thiessen Rust crate, built and linked from vendored sources.">
 <meta property="og:description" content="Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, &lt;doi:10.1080/10618600.2024.2414104&gt;), a variant of BART (Chipman, George and McCulloch, 2010, &lt;doi:10.1214/09-AOAS285&gt;) in which a cell is a region of the covariate space rather than a box. Provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. Further outcome families are experimental and reach a fit only in a source build made with the environment variable THIESSEN_EXPERIMENTAL set to 1. The sampler is the thiessen Rust crate, built and linked from vendored sources.">
 <meta name="robots" content="noindex, nofollow">
@@ -84,13 +84,19 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>The package is not yet on CRAN, and it compiles Rust, so the build needs a toolchain besides R’s own:</p>
+<p>R-universe builds binaries of each release, which need no Rust toolchain:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"thiessen"</span>, repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"https://l-thomson.r-universe.dev"</span>,</span>
+<span>  <span class="st">"https://cloud.r-project.org"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The package is not on CRAN. A source build compiles Rust, so it needs a toolchain besides R’s own:</p>
 <ul>
 <li>rustc 1.74 or later with Cargo, from <a href="https://rustup.rs" class="external-link">rustup</a>.</li>
 <li>On Windows, <a href="https://cran.r-project.org/bin/windows/Rtools/" class="external-link">Rtools</a> as well, and the Rust target the R build links against. Under the usual Rtools that is <code>x86_64-pc-windows-gnu</code>, so <code>rustup target add x86_64-pc-windows-gnu</code>; <code>configure.win</code> prints the target it selected, which differs on the clang and ARM builds.</li>
 </ul>
 <p>Install the toolchain before starting R, or restart the session afterwards: rustup puts <code>cargo</code> on the path of new sessions only, and a session older than the install fails the build as though no toolchain were there. Every crate the build needs ships with the package, so the compilation itself uses no network.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"remotes"</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"l-thomson/thiessen"</span>, subdir <span class="op">=</span> <span class="st">"r"</span><span class="op">)</span></span></code></pre></div>
 <p>The install leaves the vignettes out; the <a href="https://l-thomson.github.io/thiessen/r/">package website</a> renders every page with its output.</p>
@@ -98,7 +104,7 @@
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://l-thomson.github.io/thiessen/r/">thiessen</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -115,7 +121,7 @@
 <span><span class="co">#&gt; In-sample RMSE 0.07966, seed 1</span></span>
 <span><span class="co">#&gt; 4 chains, largest R-hat 1.008, smallest effective sample size 899</span></span></code></pre></div>
 <p>The last line is the convergence check over the four chains a fit runs by default. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives the posterior mean and, with <code>interval =</code>, a credible interval for the mean function or a predictive interval for a new observation:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>, b <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="va">band</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">grid</span>, interval <span class="op">=</span> <span class="st">"credible"</span>, level <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
 <span></span>
@@ -149,6 +155,11 @@
 <h2 id="where-to-ask">Where to ask<a class="anchor" aria-label="anchor" href="#where-to-ask"></a>
 </h2>
 <p>Bug reports and questions go to the <a href="https://github.com/l-thomson/thiessen/issues" class="external-link">issue tracker</a>. A bug report should carry <code><a href="reference/core_version.html">core_version()</a></code>, <code><a href="reference/core_experimental.html">core_experimental()</a></code>, <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code> and the call that failed, with the seed.</p>
+</div>
+<div class="section level2">
+<h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
+</h2>
+<p>Cite the software and the works that describe the models you fit; <code>citation("thiessen")</code> gives the entries.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

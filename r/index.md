@@ -18,8 +18,19 @@ compares posterior summaries against the authors’ R package,
 
 ## Installation
 
-The package is not yet on CRAN, and it compiles Rust, so the build needs
-a toolchain besides R’s own:
+R-universe builds binaries of each release, which need no Rust
+toolchain:
+
+``` r
+
+install.packages("thiessen", repos = c(
+  "https://l-thomson.r-universe.dev",
+  "https://cloud.r-project.org"
+))
+```
+
+The package is not on CRAN. A source build compiles Rust, so it needs a
+toolchain besides R’s own:
 
 - rustc 1.74 or later with Cargo, from [rustup](https://rustup.rs).
 - On Windows, [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
@@ -164,6 +175,11 @@ should carry
 [`core_experimental()`](https://l-thomson.github.io/thiessen/r/reference/core_experimental.md),
 [`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html) and the call
 that failed, with the seed.
+
+## Citation
+
+Cite the software and the works that describe the models you fit;
+`citation("thiessen")` gives the entries.
 
 ## References
 
