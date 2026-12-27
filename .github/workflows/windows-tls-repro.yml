@@ -1,0 +1,53 @@
+name: windows-tls-repro
+
+on:
+  push:
+    branches: [ci/windows-tls-repro]
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    name: repro (rust ${{ matrix.rust }}, ${{ matrix.linker }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rust: '1.100.1', linker: ld}
+          - {rust: '1.101.0', linker: ld}
+          - {rust: '1.101.0', linker: lld}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        with:
+          toolchain: ${{ matrix.rust }}
+          targets: x86_64-pc-windows-gnu
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+        with:
+          r-version: release
+      - name: versions
+        shell: bash
+        run: |
+          rustc --version
+          gcc --version | head -1
+          ld --version | head -1
+          Rscript -e 'cat(R.version.string, "\n")'
+      - name: install
+        shell: bash
+        run: |
+          if [ "${{ matrix.linker }}" = lld ]; then
+            gcc_ld=$(cygpath -m "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld")
+            export LINK_FLAGS="-fuse-ld=lld -B$gcc_ld"
+          fi
+          mkdir -p "$RUNNER_TEMP/lib"
+          R CMD INSTALL --no-test-load -l "$RUNNER_TEMP/lib" tlsrepro 2>&1 | tail -15
+      - name: probes
+        shell: bash
+        run: |
+          set +e
+          for p in const_cell lazy_string aligned; do
+            R_LIBS="$RUNNER_TEMP/lib" Rscript -e "library(tlsrepro); cat('$p', probe('$p'), probe('$p'), '\n')"
+            echo "$p: exit status $?"
+          done

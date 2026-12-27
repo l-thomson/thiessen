@@ -1,0 +1,8 @@
+Package: tlsrepro
+Title: Minimal Reproduction of a Windows Thread-Local Storage Crash
+Version: 0.0.1
+Authors@R: person("Leo", "Thomson", , "hello@leothomson.dev", role = c("aut", "cre"))
+Description: Calls Rust functions that use thread-local storage from R.
+License: MIT
+SystemRequirements: Cargo (Rust's package manager), rustc
+Encoding: UTF-8

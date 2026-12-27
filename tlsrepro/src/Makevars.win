@@ -1,0 +1,13 @@
+TARGET = x86_64-pc-windows-gnu
+LIBDIR = rust/target/$(TARGET)/release
+STATLIB = $(LIBDIR)/libtlsrepro.a
+PKG_LIBS = $(LINK_FLAGS) -L$(LIBDIR) -ltlsrepro -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
+
+all: $(SHLIB)
+
+$(SHLIB): $(STATLIB)
+
+$(STATLIB):
+	mkdir -p libgcc_mock && touch libgcc_mock/libgcc_eh.a
+	export LIBRARY_PATH="$(LIBRARY_PATH);$(CURDIR)/libgcc_mock" && \
+	cargo build --release --target=$(TARGET) --manifest-path=rust/Cargo.toml
