@@ -220,10 +220,17 @@ version the R package wraps, in `Config/thiessen/core-version`.
    `SHA256SUMS`, attaches them to a draft GitHub release, and uploads
    the wheels and the sdist to PyPI once the maintainer approves the
    `pypi` environment.
-4. The maintainer checks the draft and publishes it. Zenodo archives
-   the release and mints its DOI; R-universe builds binaries from it.
-5. The maintainer runs `cargo publish -p thiessen` from the tag.
-6. The R source tarball goes to CRAN through the submission form.
+4. The maintainer checks the draft and publishes it. R-universe builds
+   binaries from it.
+5. Once the maintainer approves the `zenodo` environment, `release.yml`
+   uploads the source archive to Zenodo as a draft, with metadata from
+   `CITATION.cff` (`tools/zenodo.py`). The maintainer checks the draft
+   on Zenodo and publishes it, which mints the DOI, then sets the
+   `ZENODO_RECORD` variable of the environment to the new record so
+   that the next release becomes its next version.
+6. The maintainer runs `cargo publish -p thiessen` from the tag.
+7. The R source tarball goes to CRAN through the submission form, with
+   `r/cran-comments.md` as the comment.
 
 Versions follow semver. Patch releases preserve sampled values for a
 fixed seed; minor releases may change them and the changelog entry says
@@ -231,9 +238,10 @@ fixed seed; minor releases may change them and the changelog entry says
 policy of rand. The same rule continues past 1.0: a sampled-value
 change is a minor bump with the same line, never silent.
 
-Every GitHub release is archived on Zenodo with a DOI once the Zenodo
-integration is enabled; the concept DOI badge joins the README at the
-first release. `CITATION.cff` carries the software and paper references
+Every release is archived on Zenodo with a DOI; the concept DOI badge
+joins the README at the first release. A manual run of `release.yml`
+on `dev` uploads a draft to the Zenodo sandbox instead, to test the
+upload. `CITATION.cff` carries the software and paper references
 and is validated in CI; the R package's `inst/CITATION` and the DOI in
 the Python documentation join with their packages.
 
