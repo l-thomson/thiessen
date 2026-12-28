@@ -90,6 +90,7 @@ test_that("sigma is the posterior mean under the Gaussian model", {
 })
 
 test_that("sigma is one under the probit model", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
   labels <- as.double(fixture$y >= stats::median(fixture$y))
 

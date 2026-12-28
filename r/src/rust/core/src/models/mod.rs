@@ -29,6 +29,8 @@ pub mod laplace;
 #[cfg(feature = "experimental")]
 #[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
 pub mod ordinal;
+#[cfg(feature = "experimental")]
+#[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
 pub mod probit;
 #[cfg(feature = "experimental")]
 pub(crate) mod scale_mixture;

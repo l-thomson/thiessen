@@ -65,6 +65,7 @@ test_that("the core rejects an invalid value at construction", {
 })
 
 test_that("a variance ensemble under the probit family is refused", {
+  skip_if_not(core_experimental())
   expect_error(
     thiessen_control(
       outcome = probit_outcome(),

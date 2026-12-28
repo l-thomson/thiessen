@@ -7,7 +7,7 @@ import pytest
 from thiessen import Model, TermParams, ThiessenError, probit
 from thiessen.sampler import Sampler
 
-from .conftest import SMALL
+from .conftest import SMALL, experimental
 
 
 def _driven(x, y, **kwargs):
@@ -115,6 +115,7 @@ def test_set_response_rejections_keep_their_reason(gaussian_fixture):
         sampler.set_response(bad)
 
 
+@experimental
 def test_probit_labels_are_validated(probit_fixture):
     x, y = probit_fixture
     sampler = Sampler(

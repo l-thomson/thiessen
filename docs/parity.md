@@ -32,7 +32,6 @@ groups them in `general_params()`.
 | --- | --- | --- |
 | `outcome.gaussian.nu` | `gaussian(nu=)` in `outcome=` | `gaussian_outcome(nu = )` in `outcome = ` |
 | `outcome.gaussian.q` | `gaussian(q=)` in `outcome=` | `gaussian_outcome(q = )` in `outcome = ` |
-| `outcome.probit.offset` | `probit(offset=)` in `outcome=` | `probit_outcome(offset = )` in `outcome = ` |
 | `mean_params.tessellations` | `TermParams(tessellations=)` in `mean_params=` | `term_params(tessellations = )` in `mean_params = ` |
 | `mean_params.k` | `TermParams(k=)` in `mean_params=` | `term_params(k = )` in `mean_params = ` |
 | `mean_params.lambda_c` | `TermParams(lambda_c=)` in `mean_params=` | `term_params(lambda_c = )` in `mean_params = ` |

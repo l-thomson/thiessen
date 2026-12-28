@@ -46,8 +46,8 @@ class Model(Params):
     Parameters
     ----------
     outcome : Outcome, optional
-        The outcome family, from `gaussian`, `probit` or one of the
-        experimental constructors of `thiessen.families`. `None`, the
+        The outcome family, from `gaussian` or one of the experimental
+        constructors of `thiessen.families`. `None`, the
         default, takes the family the response selects at `fit`: the
         Gaussian family for a numeric array, the probit family for a
         boolean array or a two-category ``Categorical``, the ordinal

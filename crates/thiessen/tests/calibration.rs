@@ -26,6 +26,7 @@ use thiessen::{Config, Data, Metric, Sampler};
 const GAUSSIAN_QUANTITIES: [&str; 7] = ["sigma_sq", "cells", "dims", "f_a", "f_b", "f_c", "y_mean"];
 /// Quantities of the probit model: no sigma^2; f is the latent mean
 /// c + f(x); y_mean is the share of ones.
+#[cfg(feature = "experimental")]
 const PROBIT_QUANTITIES: [&str; 6] = ["cells", "dims", "f_a", "f_b", "f_c", "y_mean"];
 
 /// Quantities of the ordinal model: the probit model's plus the two
@@ -104,6 +105,7 @@ const HETEROSCEDASTIC_GATES: Gates = Gates {
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
     Gaussian,
+    #[cfg(feature = "experimental")]
     Probit,
     Heteroscedastic,
     #[cfg(feature = "experimental")]
@@ -546,6 +548,7 @@ fn soft_model() -> Model {
 
 /// The probit model at the calibration size: the Gaussian model's rows
 /// and structural prior, offset c = -0.2 fixed, k = 3, no sigma^2.
+#[cfg(feature = "experimental")]
 fn probit_model() -> Model {
     let gaussian = gaussian_model();
     Model {
@@ -669,6 +672,7 @@ fn heteroscedastic_model() -> Model {
     }
 }
 
+#[cfg(feature = "experimental")]
 fn normal_cdf(z: f64) -> f64 {
     0.5 * libm::erfc(-z * std::f64::consts::FRAC_1_SQRT_2)
 }
@@ -677,6 +681,7 @@ impl Model {
     fn sigma_mu(&self) -> f64 {
         let scale = match self.kind {
             Kind::Gaussian | Kind::Heteroscedastic => 0.5,
+            #[cfg(feature = "experimental")]
             Kind::Probit => 3.0,
             #[cfg(feature = "experimental")]
             Kind::Tobit { .. } => 0.5,
@@ -827,9 +832,9 @@ impl Model {
             })
             .collect();
         let sigma_sq = match self.kind {
-            Kind::Probit | Kind::Heteroscedastic => 1.0,
+            Kind::Heteroscedastic => 1.0,
             #[cfg(feature = "experimental")]
-            Kind::Ordinal => 1.0,
+            Kind::Probit | Kind::Ordinal => 1.0,
             _ => {
                 let chi_sq = -2.0 * (rng.uniform().ln() + rng.uniform().ln() + rng.uniform().ln());
                 gaussian_prior(&self.config).0 * self.lambda / chi_sq
@@ -1065,6 +1070,7 @@ impl Model {
                     Kind::Gaussian | Kind::Heteroscedastic => {
                         f + self.variance_at(draw, i).sqrt() * rng.normal()
                     }
+                    #[cfg(feature = "experimental")]
                     Kind::Probit => f64::from(rng.uniform() < normal_cdf(self.offset() + f)),
                     #[cfg(feature = "experimental")]
                     Kind::Tobit { lower, upper } => {
@@ -1205,6 +1211,7 @@ impl Model {
         for ((slot, f), v) in y.iter_mut().zip(&fit).zip(&variances) {
             *slot = match self.kind {
                 Kind::Gaussian | Kind::Heteroscedastic => f + v.sqrt() * rng.normal(),
+                #[cfg(feature = "experimental")]
                 Kind::Probit => f64::from(rng.uniform() < normal_cdf(*f)),
                 #[cfg(feature = "experimental")]
                 Kind::Tobit { lower, upper } => (f + v.sqrt() * rng.normal()).clamp(lower, upper),
@@ -1245,7 +1252,9 @@ impl Model {
     fn samples_sigma_sq(&self) -> bool {
         match self.kind {
             Kind::Gaussian => true,
-            Kind::Probit | Kind::Heteroscedastic => false,
+            Kind::Heteroscedastic => false,
+            #[cfg(feature = "experimental")]
+            Kind::Probit => false,
             #[cfg(feature = "experimental")]
             Kind::Tobit { .. } => true,
             #[cfg(feature = "experimental")]
@@ -1404,6 +1413,7 @@ fn sbc_small_ranks_are_uniform() {
     assert_uniform(&model, &ranks, 19);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn sbc_small_ranks_are_uniform_probit() {
     let model = probit_model();
@@ -1573,6 +1583,7 @@ fn sbc_full_ranks_are_uniform() {
     sbc_full(&gaussian_model(), "sbc_ranks.csv", 401);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 #[ignore = "full size, nightly"]
 fn sbc_full_ranks_are_uniform_probit() {
@@ -1839,6 +1850,7 @@ fn geweke_small_simulators_agree() {
     assert_simulators_agree(&model, &mc, &sc);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn geweke_small_simulators_agree_probit() {
     let model = probit_model();
@@ -1961,6 +1973,7 @@ fn geweke_full_simulators_agree() {
     geweke_full(&gaussian_model(), "geweke_samples.csv", 907);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 #[ignore = "full size, nightly"]
 fn geweke_full_simulators_agree_probit() {
@@ -2075,7 +2088,7 @@ fn write_csv(name: &str, lines: &[String]) {
 fn calibrated_configuration_list_is_current() {
     let entries: [(&str, Model); 20] = [
         ("gaussian", gaussian_model()),
-        ("probit", probit_model()),
+        ("probit (experimental)", probit_model()),
         ("heteroscedastic", heteroscedastic_model()),
         ("tobit (experimental)", tobit_model()),
         ("aft (experimental)", aft_model()),

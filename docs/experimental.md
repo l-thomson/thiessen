@@ -1,12 +1,13 @@
 # Experimental items
 
 The stable surface is the method as published: the models and components
-of Stone and Gosling (2025) and of CRAN AddiVortes. Everything else the
-crate adds is compiled only with the Cargo feature `experimental`, is
-tested to the same standard, and is outside the semver promise: its
-configuration surface and sampled values may change in any release, with
-a changelog line. Enabling the feature does not change the draws of a
-configuration that uses no experimental option.
+of Stone and Gosling (2025) and of CRAN AddiVortes, less the binary
+probit model. Everything else the crate adds is compiled only with the
+Cargo feature `experimental`, is tested to the same standard, and is
+outside the semver promise: its configuration surface and sampled values
+may change in any release, with a changelog line. Enabling the feature
+does not change the draws of a configuration that uses no experimental
+option.
 
 The Python and R packages build the core without the feature by default,
 and every released artefact ships that way. The opt-in is a build-time
@@ -55,6 +56,7 @@ states the policy.
 | DART inclusion (Linero 2018; not the Dirichlet AddiVortes of Stone and Gosling) | inclusion prior (model-grade validation) | `structure.inclusion` entry `{"dart": {"a": ..., "b": ..., "rho": ...}}` | `structure_params(inclusion = dart_inclusion())` | `StructureParams(inclusion=dart_inclusion())` | 0.3.0 | SBC and Geweke, both sizes; broken-sampler fixture | experimental | [#67](https://github.com/l-thomson/thiessen/pull/67) |
 | Linear cell basis | cell basis (model-grade validation) | `mean_params.cell.basis` entry `"linear"` | `term_params(cell = cell_params(basis = "linear"))` | `TermParams(cell=CellParams(basis="linear"))` | 0.3.0 | known answer; SBC and Geweke, both sizes; broken-sampler fixture | experimental | [#68](https://github.com/l-thomson/thiessen/pull/68) |
 | Soft membership | membership rule (model-grade validation) | `mean_params.geometry.membership` entry `{"soft": {"rate": ...}}` | `geometry_params(membership = soft_membership())` | `GeometryParams(membership=soft_membership())` | 0.3.0 | known answer; SBC and Geweke, both sizes; broken-sampler fixture | experimental | [#78](https://github.com/l-thomson/thiessen/pull/78) |
+| Probit outcome (Binary AddiVortes; Stone, Ogundimu and Gosling 2025) | outcome model (model-grade validation) | `outcome` entry `{"probit": {"offset": ...}}` | `addivortes(x, factor)` with two levels, `probit_outcome()` | `AddiVortesClassifier`; `Model().fit(X, y)` with a boolean array, `probit()` | 0.4.0 | known answer (cell-mean quadrature); SBC and Geweke, both sizes; simulation recovery; stored chain | experimental | |
 | Tobit outcome | outcome model (model-grade validation) | `outcome` entry `{"tobit": {"lower": ..., "upper": ...}}` | `thiessen_control(outcome = tobit_outcome(lower = 0))` | `Model(outcome=tobit(lower=0.0))` | 0.3.0 | known answer (censored-likelihood quadrature); SBC and Geweke, both sizes | experimental | [#81](https://github.com/l-thomson/thiessen/pull/81) |
 | AFT outcome | outcome model (model-grade validation) | `outcome` entry `{"aft": {}}` with `fit_aft(x, times, events)` | `addivortes(x, Surv(time, event))`, `aft_outcome()` | `Model().fit(X, Surv.from_arrays(event, time))`, `aft()` | 0.3.0 | known answer (censored-likelihood quadrature); SBC and Geweke, both sizes; informational `abart` comparison | experimental | [#82](https://github.com/l-thomson/thiessen/pull/82) |
 | Interval-censored outcome | outcome model (model-grade validation) | `outcome` entry `{"interval_censored": {}}` with `fit_interval_censored(x, lower, upper)` | `addivortes(x, Surv(lower, upper, type = "interval2"))`, `interval_censored_outcome()` | `Model().fit(X, np.column_stack([lower, upper]))`, `interval_censored()` | 0.3.0 | known answer (interval-likelihood quadrature); SBC and Geweke, both sizes | experimental | [#83](https://github.com/l-thomson/thiessen/pull/83) |

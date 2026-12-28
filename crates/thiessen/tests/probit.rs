@@ -1,6 +1,8 @@
 //! The probit model through the public surface: the input contract,
 //! prediction semantics, and recovery of a known generating process.
 
+#![cfg(feature = "experimental")]
+
 mod common;
 use common::TestRng;
 use thiessen::{fit, Config, Data, Error, Outcome};

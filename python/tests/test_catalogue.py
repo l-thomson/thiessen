@@ -117,6 +117,7 @@ def catalogue_rows():
             y,
         ),
         "soft": (small(mean_params=geometry(membership=soft_membership())), y),
+        "probit": (Model(**SMALL), y >= np.median(y)),
         "tobit": (Model(outcome=tobit(lower=floor), **SMALL), np.maximum(y, floor)),
         "aft": (Model(**SMALL), survival(events, times)),
         "interval_censored": (Model(**SMALL), np.column_stack([lower, upper])),

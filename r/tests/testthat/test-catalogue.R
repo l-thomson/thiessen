@@ -101,6 +101,10 @@ catalogue_rows <- function() {
       },
       y = y
     ),
+    probit = list(
+      control = function() small_control(),
+      y = factor(y >= stats::median(y))
+    ),
     tobit = list(
       control = function() {
         small_control(outcome = tobit_outcome(lower = floor))

@@ -106,6 +106,7 @@ test_that("predict at the training frame is the fitted values", {
 })
 
 test_that("a two-level factor response becomes 0 and 1", {
+  skip_if_not(core_experimental())
   frame <- frame_fixture()
   frame$label <- factor(ifelse(frame$y >= stats::median(frame$y), "yes", "no"))
 

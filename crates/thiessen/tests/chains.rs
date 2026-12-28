@@ -3,7 +3,9 @@
 
 mod common;
 
-use common::{fixture, probit_fixture, SEED};
+#[cfg(feature = "experimental")]
+use common::probit_fixture;
+use common::{fixture, SEED};
 use thiessen::{chain_seed, fit, fit_chains, Config, Data, Fitted, Sampler};
 
 fn run_schedule(config: &Config, x: &Data, y: &[f64], k: usize) -> Sampler {
@@ -112,6 +114,7 @@ fn one_gaussian_chain_pools_from_its_sums_exactly() {
     one_chain_pools_exactly(&config, &x, &y);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn one_probit_chain_pools_from_its_sums_exactly() {
     let (config, x, labels) = probit_fixture();

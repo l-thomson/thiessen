@@ -2,13 +2,13 @@
 
 An outcome family is made by its constructor function, the idiom of
 ``glm(family = binomial())`` in R and of ``family=`` in statsmodels:
-`gaussian` for the Gaussian and heteroscedastic models and `probit` for
+`gaussian` for the Gaussian and heteroscedastic models, `probit` for
 binary classification. The returned object carries its parameters and
 serialises as the configuration's ``outcome`` group, so the constructor
 arguments and the stored form share one set of names.
 
-`gaussian` and `probit` are the published models of Stone and Gosling
-(2025). The families below them are experimental: the core compiles them
+`gaussian` is the published model of Stone and Gosling (2025). The
+families below it are experimental: the core compiles them
 only with its ``experimental`` Cargo feature, so their constructors exist
 in every build but a configuration naming one is rejected with
 `RequiresFeatureError` unless the extension was built with
@@ -72,7 +72,7 @@ class Gaussian(Outcome):
 
 
 class Probit(Outcome):
-    """The binary probit outcome, returned by `probit`.
+    """The binary probit outcome, returned by `probit`. Experimental.
 
     Parameters
     ----------
@@ -260,8 +260,9 @@ def gaussian(nu: float = 6.0, q: float = 0.85) -> Gaussian:
 
 
 def probit(offset: float | None = None) -> Probit:
-    """Return the binary probit outcome family.
+    """Return the binary probit outcome family. Experimental.
 
+    Binary AddiVortes (Stone, Ogundimu and Gosling, 2025):
     P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993) augmentation.
     The latent scale is fixed at 1 for identification, so a variance
     ensemble is not available under this family.

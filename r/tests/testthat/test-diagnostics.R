@@ -17,20 +17,23 @@ test_that("the diagnostics carry one row per draw", {
 
 test_that("the sigma column is absent where the model has no sigma", {
   fixture <- small_fixture()
-  y <- as.numeric(fixture$y > stats::median(fixture$y))
 
-  probit <- addivortes(
-    fixture$x, y, small_control(outcome = probit_outcome()), seed = 1,
-    chains = 1
-  )
   heteroscedastic <- addivortes(
     fixture$x, fixture$y,
     small_control(variance_params = term_params(tessellations = 4)), seed = 1,
     chains = 1
   )
 
-  expect_false("sigma" %in% names(thiessen_diagnostics(probit)))
   expect_false("sigma" %in% names(thiessen_diagnostics(heteroscedastic)))
+
+  skip_if_not(core_experimental())
+  y <- as.numeric(fixture$y > stats::median(fixture$y))
+  probit <- addivortes(
+    fixture$x, y, small_control(outcome = probit_outcome()), seed = 1,
+    chains = 1
+  )
+
+  expect_false("sigma" %in% names(thiessen_diagnostics(probit)))
 })
 
 test_that("the sigma column is the sigma draws of the draws object", {

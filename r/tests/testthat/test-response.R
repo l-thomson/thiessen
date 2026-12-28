@@ -8,10 +8,13 @@ test_that("the response selects the family where the control names none", {
 
   gaussian <- addivortes(fixture$x, fixture$y, small_control(), seed = 1,
                        chains = 1)
-  probit <- addivortes(fixture$x, labels, small_control(), seed = 1, chains = 1)
 
   expect_null(small_control()$outcome)
   expect_identical(attr(gaussian$control$outcome, "kind"), "gaussian")
+
+  skip_if_not(core_experimental())
+  probit <- addivortes(fixture$x, labels, small_control(), seed = 1, chains = 1)
+
   expect_identical(attr(probit$control$outcome, "kind"), "probit")
   expect_identical(probit$response$levels, levels(labels))
 })
@@ -31,6 +34,8 @@ test_that("a named family that disagrees with the response is an error", {
   expect_s3_class(condition, "thiessen_error")
   expect_match(conditionMessage(condition), "ordinal")
   expect_match(conditionMessage(condition), "gaussian")
+
+  skip_if_not(core_experimental())
   expect_error(
     addivortes(
       fixture$x, fixture$y, small_control(outcome = probit_outcome()),
@@ -70,6 +75,7 @@ test_that("the control prints an unnamed family as taken from the response", {
 })
 
 test_that("the sampler resolves the family as addivortes() does", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
   labels <- factor(fixture$x[, 2] > 0.3)
 

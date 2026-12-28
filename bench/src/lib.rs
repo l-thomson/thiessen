@@ -13,7 +13,9 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
-use thiessen::{Config, Data, Fitted, Metric, Outcome, Sampler};
+#[cfg(feature = "experimental")]
+use thiessen::Outcome;
+use thiessen::{Config, Data, Fitted, Metric, Sampler};
 
 /// Rows in every registry workload.
 pub const N: usize = 200;
@@ -200,12 +202,13 @@ pub const CASES: &[Case] = &[
         build: gaussian,
     },
     Case {
-        name: "probit",
-        build: probit,
-    },
-    Case {
         name: "heteroscedastic",
         build: heteroscedastic,
+    },
+    #[cfg(feature = "experimental")]
+    Case {
+        name: "probit",
+        build: probit,
     },
     #[cfg(feature = "experimental")]
     Case {
@@ -255,6 +258,7 @@ fn gaussian(n: usize, p: usize) -> Workload {
     }
 }
 
+#[cfg(feature = "experimental")]
 fn probit(n: usize, p: usize) -> Workload {
     let (x, mean, _) = friedman(n, p, SEED);
     let cut = quantile(&mean, 0.5);
@@ -564,6 +568,7 @@ fn rows_of(x: &Data, start: usize, end: usize) -> Data {
 }
 
 /// The type 7 quantile of `values`.
+#[cfg(feature = "experimental")]
 fn quantile(values: &[f64], p: f64) -> f64 {
     let mut sorted = values.to_vec();
     sorted.sort_by(f64::total_cmp);

@@ -5,10 +5,10 @@ contract, so they compose with `Pipeline`, `GridSearchCV`, `cross_val_score`
 and `sklearn.inspection`. They need the `sklearn` extra.
 
 `AddiVortesRegressor` fits the Gaussian and heteroscedastic models;
-`AddiVortesClassifier` fits the binary probit model. Both take the parameters
-of [Priors and scaling](priors.md) as explicit keyword arguments.
-`XAddiVortesRegressor`, the experimental fast fit, is described in
-[Fast fits and fast starts](fast-fits.md).
+`AddiVortesClassifier`, which is experimental, fits the binary probit model.
+Both take the parameters of [Priors and scaling](priors.md) as explicit
+keyword arguments. `XAddiVortesRegressor`, the experimental fast fit, is
+described in [Fast fits and fast starts](fast-fits.md).
 
 ```python exec="on" source="above" result="text"
 import numpy as np
@@ -34,6 +34,9 @@ precedent. `predict_interval` gives the predictive interval for a new
 observation.
 
 ## Classification
+
+`AddiVortesClassifier` needs an extension built with the core's
+`experimental` feature; [Models](models.md) gives the install command.
 
 ```python exec="on" source="above" result="text"
 import numpy as np

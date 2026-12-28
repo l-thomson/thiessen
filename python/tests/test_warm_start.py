@@ -10,11 +10,7 @@ import pytest
 from thiessen import Model, RequiresFeatureError, ThiessenError, _native
 from thiessen.estimators import AddiVortesClassifier, AddiVortesRegressor
 
-from .conftest import SMALL
-
-experimental = pytest.mark.skipif(
-    not _native.EXPERIMENTAL, reason="built without the feature"
-)
+from .conftest import SMALL, experimental
 
 
 def quiet(fit, *args, **kwargs):

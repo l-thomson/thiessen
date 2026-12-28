@@ -16,7 +16,7 @@ from thiessen import (
     probit,
 )
 
-from .conftest import SMALL
+from .conftest import SMALL, experimental
 
 
 def test_gaussian_fit_predicts_at_every_row(gaussian_fixture):
@@ -80,6 +80,7 @@ def test_log_likelihood_is_draw_major(gaussian_fixture):
     assert fitted.log_likelihood(x, y).shape == (20, 48)
 
 
+@experimental
 def test_probit_predicts_probabilities(probit_fixture):
     x, y = probit_fixture
     fitted = Model(outcome=probit(), **SMALL).fit(x, y, random_state=1, n_chains=1)
@@ -189,6 +190,7 @@ def test_validate_rejects_a_bad_hyperparameter():
         Model(mean_params=TermParams(tessellations=0)).validate()
 
 
+@experimental
 def test_validate_reports_the_probit_identification_rule():
     invalid = Model(outcome=probit(), variance_params=TermParams(tessellations=5))
     with pytest.raises(ThiessenError, match="fixed at 1 for identification"):

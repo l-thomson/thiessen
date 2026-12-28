@@ -27,6 +27,7 @@ test_that("the draws carry the mean function, sigma and the counts", {
 })
 
 test_that("the probit model exposes no sigma variable", {
+  skip_if_not(core_experimental())
   skip_if_not_installed("posterior")
 
   draws <- posterior::as_draws_df(probit_fit())
@@ -118,6 +119,7 @@ test_that("posterior_predict is governed by set.seed", {
 })
 
 test_that("the probit replicates are labels", {
+  skip_if_not(core_experimental())
   fit <- probit_fit()
   draws <- core_predict_draws(fit_state(fit), fit$x, "draws")
   set.seed(4)

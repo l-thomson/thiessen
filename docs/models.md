@@ -49,55 +49,6 @@ is sigma_d^2 per draw, constant across rows; `prediction_interval` and
 `log_likelihood` use N(f_d(x), sigma_d^2); `sigma` is sigma_d on the
 caller's scale.
 
-## Probit (`Outcome::Probit`)
-
-    y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
-
-Sampler: the data augmentation of Albert and Chib (1993). A latent
-z_i ~ N(c + f(x_i), 1) truncated to the sign of y_i is refreshed before
-each sweep (truncated normal by the Robert 1995 exponential rejection),
-and the mean ensemble is updated as in the Gaussian model with z - c as
-the response and unit variance (Chipman, George and McCulloch 2010,
-s. 4).
-
-Priors: sigma_mu = 3 / (k sqrt m) on the latent scale, so that the prior
-on f(x) puts high probability on [-3, 3] (Chipman, George and McCulloch
-2010, s. 4; BART `pbart`). The response is not scaled; the covariates are
-scaled as in the Gaussian model.
-
-Fixed: the latent variance is 1 (not identified in a probit model; no
-sigma^2 is drawn or reported). The offset c is `Config::offset`, default
-Phi^-1(ybar) (BART `binaryOffset`); the initial state is f = 0, the offset
-carrying the mean. Chipman, George and McCulloch (2010) centre at c = 0.
-
-| crate      | Binary AddiVortes script | BART `pbart`   |
-|------------|--------------------------|----------------|
-| `m`        | `m`                      | `ntree`        |
-| `k`        | `k`                      | `k`            |
-| `offset`   | none (c = 0)             | `binaryOffset` |
-| `sigma_c`  | `var`                    | none           |
-| `omega`    | `Omega`                  | none           |
-| `lambda_c` | `lambda_rate`            | none           |
-| `burn_in`  | `burn_in`                | `nskip`        |
-| `draws`    | `max_iter - burn_in`     | `ndpost`       |
-| `thinning` |                          | `keepevery`    |
-
-Defaults stay the crate's (k = 3, m = 200). `pbart` defaults to k = 2 and
-`ntree = 50`; a reader porting settings from BART should set both. The
-authors' script (Adam-Stone2/Binary_AddiVortes at `ffc914b`) uses
-sigma_mu = 3 / (k sqrt m) as here, has no offset, initialises the latent
-fit at ybar (a probability on the wrong scale), and carries the
-structural-move terms CRAN corrected in 0.6.8; its comparison is
-informational (`benchmarks/upstream/binary_variant.R`).
-
-Fitted model: `predict` is the posterior mean of P(y = 1 | x) and
-`predict_draws` its per-draw values; `predict_latent` is c + f(x) per
-draw; `credible_interval` is on the probability scale; `log_likelihood`
-is the Bernoulli log-likelihood; `prediction_interval` and
-`predict_variance` return `Error::NotApplicable`; `sigma` is empty;
-`in_sample_rmse` is the root Brier score. Input: labels in {0, 1} with
-both present; anything else is `Error::InvalidLabel`.
-
 ## Heteroscedastic (`Outcome::Gaussian` with `variance_params.tessellations` above 0)
 
 H-AddiVortes; the structure is that of HBART (Pratola, Chipman, George
@@ -329,6 +280,55 @@ no closed-form weighted conditional; the probit model composes.
 Validation: known-answer tests of the marginal and the joint draw, SBC
 and Geweke at both sizes, and a broken-sampler fixture dropping the
 determinant term.
+
+### Probit (`Outcome::Probit`, experimental)
+
+    y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
+
+Sampler: the data augmentation of Albert and Chib (1993). A latent
+z_i ~ N(c + f(x_i), 1) truncated to the sign of y_i is refreshed before
+each sweep (truncated normal by the Robert 1995 exponential rejection),
+and the mean ensemble is updated as in the Gaussian model with z - c as
+the response and unit variance (Chipman, George and McCulloch 2010,
+s. 4).
+
+Priors: sigma_mu = 3 / (k sqrt m) on the latent scale, so that the prior
+on f(x) puts high probability on [-3, 3] (Chipman, George and McCulloch
+2010, s. 4; BART `pbart`). The response is not scaled; the covariates are
+scaled as in the Gaussian model.
+
+Fixed: the latent variance is 1 (not identified in a probit model; no
+sigma^2 is drawn or reported). The offset c is `Config::offset`, default
+Phi^-1(ybar) (BART `binaryOffset`); the initial state is f = 0, the offset
+carrying the mean. Chipman, George and McCulloch (2010) centre at c = 0.
+
+| crate      | Binary AddiVortes script | BART `pbart`   |
+|------------|--------------------------|----------------|
+| `m`        | `m`                      | `ntree`        |
+| `k`        | `k`                      | `k`            |
+| `offset`   | none (c = 0)             | `binaryOffset` |
+| `sigma_c`  | `var`                    | none           |
+| `omega`    | `Omega`                  | none           |
+| `lambda_c` | `lambda_rate`            | none           |
+| `burn_in`  | `burn_in`                | `nskip`        |
+| `draws`    | `max_iter - burn_in`     | `ndpost`       |
+| `thinning` |                          | `keepevery`    |
+
+Defaults stay the crate's (k = 3, m = 200). `pbart` defaults to k = 2 and
+`ntree = 50`; a reader porting settings from BART should set both. The
+authors' script (Adam-Stone2/Binary_AddiVortes at `ffc914b`) uses
+sigma_mu = 3 / (k sqrt m) as here, has no offset, initialises the latent
+fit at ybar (a probability on the wrong scale), and carries the
+structural-move terms CRAN corrected in 0.6.8; its comparison is
+informational (`benchmarks/upstream/binary_variant.R`).
+
+Fitted model: `predict` is the posterior mean of P(y = 1 | x) and
+`predict_draws` its per-draw values; `predict_latent` is c + f(x) per
+draw; `credible_interval` is on the probability scale; `log_likelihood`
+is the Bernoulli log-likelihood; `prediction_interval` and
+`predict_variance` return `Error::NotApplicable`; `sigma` is empty;
+`in_sample_rmse` is the root Brier score. Input: labels in {0, 1} with
+both present; anything else is `Error::InvalidLabel`.
 
 ### Tobit (`Outcome::Tobit`, experimental)
 

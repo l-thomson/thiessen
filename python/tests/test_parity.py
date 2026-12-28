@@ -26,6 +26,8 @@ from thiessen import (
 )
 from thiessen.estimators import AddiVortesRegressor
 
+from .conftest import experimental
+
 ROOT = Path(__file__).resolve().parents[2]
 
 #: Serialised groups with no field on the stable surface.
@@ -68,6 +70,10 @@ def _paths(tree: dict[str, Any], prefix: str = "") -> set[str]:
 def test_every_surface_argument_is_a_core_option():
     """The core accepts the fully populated surface: no silent extras."""
     _native.validate_config(_full_model()._json())
+
+
+@experimental
+def test_the_probit_offset_is_a_core_option():
     _native.validate_config(Model(outcome=probit(offset=0.5))._json())
 
 

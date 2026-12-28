@@ -130,6 +130,7 @@ test_that("a matrix fit refuses a data frame at predict", {
 })
 
 test_that("a response the model does not admit is refused by the core", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
 
   expect_error(
@@ -152,6 +153,7 @@ test_that("more features than observations warns", {
 })
 
 test_that("the probit model fits a binary response", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
   labels <- as.double(fixture$y >= stats::median(fixture$y))
 

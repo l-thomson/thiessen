@@ -36,8 +36,14 @@ fn hyperparameters_are_validated_at_the_boundary() {
         fit(&config().with_nu(2.0), &x, &y, 1).unwrap_err(),
         Error::InvalidHyperparameter { ref name, .. } if name == "nu"
     ));
-    // The ensemble needs a sampled scale: rejected under probit, at
-    // config assembly and before data.
+    assert!(Config::new().with_m_var(0).validate().is_ok());
+}
+
+/// The ensemble needs a sampled scale: rejected under probit, at config
+/// assembly and before data.
+#[cfg(feature = "experimental")]
+#[test]
+fn a_fixed_latent_scale_rejects_the_ensemble() {
     assert!(matches!(
         thiessen::Config::new()
             .with_outcome(thiessen::Outcome::probit())
@@ -47,7 +53,6 @@ fn hyperparameters_are_validated_at_the_boundary() {
         Error::InvalidHyperparameter { ref name, .. }
             if name == "variance_params.tessellations"
     ));
-    assert!(Config::new().with_m_var(0).validate().is_ok());
 }
 
 #[test]

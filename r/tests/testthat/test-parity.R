@@ -48,6 +48,7 @@ UNEXPOSED <- c("mean_params.cell", "variance_params.cell")
 
 test_that("every surface argument is a core option", {
   expect_no_error(full_control())
+  skip_if_not(core_experimental())
   expect_no_error(thiessen_control(outcome = probit_outcome(offset = 0.5)))
 })
 
