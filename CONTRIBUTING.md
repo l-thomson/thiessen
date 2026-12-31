@@ -201,17 +201,36 @@ sampled-values change) are the whole checklist.
 
 ## Releases
 
-Component tags: `core-vX.Y.Z` for the crate, `py-vX.Y.Z` for the Python
-package, `r-vX.Y.Z` for the R package. Each binding versions
-independently and states the core version it wraps (pyproject metadata
-for Python; `Config/thiessen/core-version` in DESCRIPTION for R).
+One tag, `vX.Y.Z`, releases the crate, the Python package and the R
+package together, at one version. DESCRIPTION also states the core
+version the R package wraps, in `Config/thiessen/core-version`.
 
-Core releases run through release-plz (`release-plz.toml`, the
-release-plz workflow): a release PR carries the version bump and the
-changelog section; merging it creates the tag, publishes to crates.io
-and opens a GitHub release with the changelog section as notes. A
-Python tag triggers the wheel matrix and trusted publishing. R releases
-follow the CRAN checklist, with r-universe as the development channel.
+1. A release pull request sets the version in
+   `crates/thiessen/Cargo.toml`, `python/Cargo.toml`,
+   `python/pyproject.toml` and `r/DESCRIPTION`, and dates the release in
+   `CHANGELOG.md`, `python/CHANGELOG.md`, `r/NEWS.md`, the `Date:` field
+   of DESCRIPTION and `date-released` in `CITATION.cff`. The on-demand
+   release-plz workflow can draft the crate's version and changelog
+   section; it neither tags nor publishes.
+2. Before the tag: `R CMD check --as-cran` on the source tarball,
+   win-builder (R-devel) and mac-builder on the same tarball, and
+   `cargo publish --dry-run -p thiessen`.
+3. The maintainer tags the merged commit on `dev` and pushes the tag.
+   `release.yml` builds the wheels, the sdist, the R source tarball and
+   `SHA256SUMS`, attaches them to a draft GitHub release, and uploads
+   the wheels and the sdist to PyPI once the maintainer approves the
+   `pypi` environment.
+4. The maintainer checks the draft and publishes it. R-universe builds
+   binaries from it.
+5. Once the maintainer approves the `zenodo` environment, `release.yml`
+   uploads the source archive to Zenodo as a draft, with metadata from
+   `CITATION.cff` (`tools/zenodo.py`). The maintainer checks the draft
+   on Zenodo and publishes it, which mints the DOI, then sets the
+   `ZENODO_RECORD` variable of the environment to the new record so
+   that the next release becomes its next version.
+6. The maintainer runs `cargo publish -p thiessen` from the tag.
+7. The R source tarball goes to CRAN through the submission form, with
+   `r/cran-comments.md` as the comment.
 
 Versions follow semver. Patch releases preserve sampled values for a
 fixed seed; minor releases may change them and the changelog entry says
@@ -219,15 +238,18 @@ fixed seed; minor releases may change them and the changelog entry says
 policy of rand. The same rule continues past 1.0: a sampled-value
 change is a minor bump with the same line, never silent.
 
-Every GitHub release is archived on Zenodo with a DOI once the Zenodo
-integration is enabled; the concept DOI badge joins the README at the
-first release. `CITATION.cff` carries the software and paper references
+Every release is archived on Zenodo with a DOI; the concept DOI badge
+joins the README at the first release. A manual run of `release.yml`
+on `dev` uploads a draft to the Zenodo sandbox instead, to test the
+upload. `CITATION.cff` carries the software and paper references
 and is validated in CI; the R package's `inst/CITATION` and the DOI in
 the Python documentation join with their packages.
 
 At each tag, `main` is fast-forwarded to the tagged commit on `dev`
 with `git push origin <tag>^{commit}:main`; `main` carries releases
-only. `CHANGELOG.md` is keepachangelog; the R package keeps `NEWS.md`;
+only. A fix to a released version after `dev` has moved on is
+made on `release/X.Y`, branched from the version's tag, and tagged
+there. `CHANGELOG.md` is keepachangelog; the R package keeps `NEWS.md`;
 Python release notes come from the changelog.
 
 ## Triage
