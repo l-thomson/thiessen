@@ -114,14 +114,14 @@ kept. The message names the argument and what was passed:
 thiessen_control(outcome = gaussian_outcome(q = 1.5))
 ```
 
-Two combinations are refused by the model rather than by a bound: a
-variance ensemble under the probit family, whose latent scale is fixed,
-and a variance ensemble with `nu` at or below 2, whose prior mean would
-not exist.
+One combination is refused by the model rather than by a bound: a
+variance ensemble with `nu` at or below 2, whose prior mean would not
+exist. In an experimental build a variance ensemble under the probit
+family, whose latent scale is fixed, is refused as well.
 
 ```{r combination, error = TRUE}
 thiessen_control(
-  outcome = probit_outcome(),
+  outcome = gaussian_outcome(nu = 2),
   variance_params = term_params(tessellations = 40)
 )
 ```

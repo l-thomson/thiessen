@@ -93,6 +93,7 @@ pub(crate) fn draw_discrete(log_weights: &[f64], rng: &mut Rng) -> usize {
 /// otherwise rejection from the exponential with rate
 /// (a + sqrt(a^2 + 4)) / 2 shifted to a, whose acceptance rate does not
 /// fall as a grows.
+#[cfg(feature = "experimental")]
 pub(crate) fn truncated_standard_normal_above(a: f64, rng: &mut Rng) -> f64 {
     if a < 0.45 {
         loop {
@@ -165,6 +166,7 @@ pub(crate) fn truncated_standard_normal_between(a: f64, b: f64, rng: &mut Rng) -
 mod tests {
     use super::*;
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn truncated_normal_moments_on_both_branches() {
         // E[Z | Z >= a] = phi(a) / (1 - Phi(a)).

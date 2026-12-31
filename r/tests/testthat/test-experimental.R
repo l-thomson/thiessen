@@ -20,9 +20,6 @@ test_that("the published models are accepted in either build", {
     thiessen_control(outcome = gaussian_outcome()), "thiessen_control"
   )
   expect_s3_class(
-    thiessen_control(outcome = probit_outcome()), "thiessen_control"
-  )
-  expect_s3_class(
     thiessen_control(variance_params = term_params(tessellations = 40)),
     "thiessen_control"
   )

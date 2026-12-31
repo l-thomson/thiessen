@@ -1,15 +1,15 @@
 # Models
 
-The outcome family selects the observation model: `gaussian()` or
-`probit()`, with the heteroscedastic extension of the Gaussian family
-selected by attaching `variance_params` with a positive tessellation count.
-The three are the published method: Stone and Gosling (2025) and CRAN
-AddiVortes.
+The outcome family selects the observation model: `gaussian()`, with the
+heteroscedastic extension selected by attaching `variance_params` with a
+positive tessellation count, are the published method of Stone and Gosling
+(2025). `probit()`, Binary AddiVortes (Stone, Ogundimu and Gosling, 2025),
+is experimental.
 
 | Model | Selected by | Response | `sigma()` | `predict` returns | `predict_variance` |
 | --- | --- | --- | --- | --- | --- |
 | gaussian | `gaussian()` | continuous | one sigma per draw | E[y \| x] | sigma^2, constant in x |
-| probit | `probit()` | labels in {0, 1} | empty | P(y = 1 \| x) | not applicable |
+| probit (experimental) | `probit()` | labels in {0, 1} | empty | P(y = 1 \| x) | not applicable |
 | heteroscedastic | `gaussian()` + `variance_params` | continuous | empty | E[y \| x] | s^2(x), varying in x |
 
 ## Gaussian
@@ -33,6 +33,9 @@ print("posterior mean sigma:", round(float(fitted.sigma().mean()), 4))
 ```
 
 ## Probit
+
+Experimental: it needs an extension built with the core's `experimental`
+feature.
 
 P(y = 1 | x) = Phi(c + f(x)), with the Albert and Chib (1993) latent
 augmentation and unit latent variance. The offset c defaults to Phi^-1(ybar),
@@ -187,9 +190,9 @@ exposed here as any other option, with no separate opt-in.
 
 `Model(outcome=None)`, the default, takes the family from the shape of
 `y` at `fit`, the rule of `glm` with "not declared" representable: a
-numeric array is the Gaussian family, a boolean array or a two-category
-pandas `Categorical` the probit family, and, in an experimental build,
-an ordered `Categorical` the ordinal family (its categories the category
+numeric array is the Gaussian family, and, in an experimental build, a
+boolean array or a two-category pandas `Categorical` the probit family, an
+ordered `Categorical` the ordinal family (its categories the category
 count), a structured array of a boolean event indicator and a time, the
 layout of `sksurv.util.Surv.from_arrays`, the AFT family, and an array of
 shape `(n, 2)` of lower and upper bounds the interval-censored family, an

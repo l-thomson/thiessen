@@ -79,7 +79,6 @@ def test_a_build_without_the_feature_reports_each_gated_family():
 
 def test_the_published_models_are_accepted():
     Model().validate()
-    Model(outcome=families_module.probit()).validate()
     Model(variance_params=TermParams(tessellations=40)).validate()
 
 

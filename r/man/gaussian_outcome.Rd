@@ -28,5 +28,5 @@ with x.
 gaussian_outcome(nu = 3)
 }
 \seealso{
-\code{\link[=probit_outcome]{probit_outcome()}}, \code{\link[=thiessen_control]{thiessen_control()}}
+\code{\link[=thiessen_control]{thiessen_control()}}
 }

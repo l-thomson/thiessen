@@ -9,7 +9,7 @@ from thiessen._response import _as_response, _resolve_outcome
 from thiessen.families import Aft, Gaussian, IntervalCensored, Ordinal, Probit
 from thiessen.sampler import Sampler
 
-from .conftest import SMALL, survival
+from .conftest import SMALL, experimental, survival
 
 pd = pytest.importorskip("pandas")
 
@@ -107,6 +107,7 @@ def test_a_named_family_the_response_does_not_fit_is_an_error(outcome, y, named)
         _resolve_outcome(outcome, _as_response(y))
 
 
+@experimental
 def test_a_boolean_response_fits_the_probit_family_unnamed(probit_fixture):
     x, y = probit_fixture
 
@@ -119,6 +120,7 @@ def test_a_boolean_response_fits_the_probit_family_unnamed(probit_fixture):
     )
 
 
+@experimental
 def test_labels_in_zero_and_one_still_fit_the_named_probit_family(probit_fixture):
     x, y = probit_fixture
 
@@ -128,6 +130,7 @@ def test_labels_in_zero_and_one_still_fit_the_named_probit_family(probit_fixture
     np.testing.assert_array_equal(named.predict_draws(x), unnamed.predict_draws(x))
 
 
+@experimental
 def test_a_categorical_response_fits_the_probit_family(probit_fixture):
     x, y = probit_fixture
     labels = pd.Categorical(np.where(y > 0.5, "yes", "no"), ["no", "yes"])
@@ -147,6 +150,7 @@ def test_the_fitted_family_checks_the_response_shape(gaussian_fixture):
         fitted.to_inference_data(x, right_censored(48))
 
 
+@experimental
 def test_the_sampler_takes_the_response_shapes(probit_fixture):
     x, y = probit_fixture
 

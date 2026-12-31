@@ -26,8 +26,8 @@
 #' takes only the shape that selects it. This is `glm`'s rule, the
 #' declared family authoritative and the response validated against it,
 #' with "not declared" representable. The families beyond the Gaussian
-#' and probit ones need a build with the core's `experimental` feature;
-#' see [thiessen_control()].
+#' one need a build with the core's `experimental` feature; see
+#' [thiessen_control()].
 #'
 #' Missing (`NA`) and non-finite values in the covariates or the response
 #' are rejected with an error; no row is dropped silently.

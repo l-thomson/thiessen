@@ -1,6 +1,6 @@
 //! Bayesian additive Voronoi tessellations (AddiVortes; Stone and Gosling
-//! 2025, JCGS 34(3):859-871): the Gaussian, probit and heteroscedastic
-//! models, a Gibbs sampler with a step API, `fit` and `predict`. The model
+//! 2025, JCGS 34(3):859-871): the Gaussian and heteroscedastic models, a
+//! Gibbs sampler with a step API, `fit` and `predict`. The model
 //! is chosen by [`Config::outcome`] and the variance-ensemble count; each
 //! model's statement, priors and
 //! prediction semantics are in the [`models`] module documentation.
@@ -57,8 +57,9 @@
 //! # Stability
 //!
 //! The stable surface is the method as published: the models and
-//! components of Stone and Gosling (2025) and of CRAN AddiVortes. It
-//! follows semantic versioning. Everything else the crate adds is
+//! components of Stone and Gosling (2025) and of CRAN AddiVortes, less
+//! the binary probit model, which is experimental. It follows semantic
+//! versioning. Everything else the crate adds is
 //! experimental: compiled only with the Cargo feature `experimental`
 //! (`thiessen = { version = "...", features = ["experimental"] }`), shown
 //! on docs.rs with a feature banner, tested to the same standard, and
@@ -145,11 +146,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[cfg(feature = "experimental")]
 pub use config::{
     AftParams, Basis, DegreesOfFreedom, Inclusion, IntervalCensoredParams, LaplaceParams,
-    Membership, OrdinalParams, StudentTParams, TobitParams,
+    Membership, OrdinalParams, ProbitParams, StudentTParams, TobitParams,
 };
 pub use config::{
-    CellParams, Config, GaussianParams, GeneralParams, GeometryParams, Outcome, ProbitParams,
-    StructureParams, TermParams,
+    CellParams, Config, GaussianParams, GeneralParams, GeometryParams, Outcome, StructureParams,
+    TermParams,
 };
 pub use data::{Data, Warning};
 pub use error::{Error, Result};

@@ -24,10 +24,10 @@ that package.
 | Model | Reference | R | Python |
 |---|---|---|---|
 | AddiVortes | Stone and Gosling (2025) | `addivortes()` | `AddiVortesRegressor` |
-| Binary AddiVortes | Stone, Ogundimu and Gosling (2025) | `addivortes()`, two-level factor response | `AddiVortesClassifier` |
 | H-AddiVortes | Stone and Gosling (2025, arXiv:2503.13037) | `addivortes()`, `variance_params` in `thiessen_control()` | `AddiVortesRegressor(variance_params=)` |
 
-Models and options beyond these are experimental; see
+Models and options beyond these are experimental, Binary AddiVortes
+(Stone, Ogundimu and Gosling, 2025) among them; see
 [docs/experimental.md](docs/experimental.md).
 
 The model is `Y = sum_{j=1..m} g(x | T_j, M_j) + e` with
@@ -106,8 +106,7 @@ draws; the full contract is in the crate-root documentation
 ## Models
 
 `Config::with_outcome` selects the model: `Outcome::gaussian()` for
-AddiVortes, `Outcome::probit()` for Binary AddiVortes, and the Gaussian
-outcome with a variance ensemble (`Config::with_m_var` above 0) for
+AddiVortes, with a variance ensemble (`Config::with_m_var` above 0) for
 H-AddiVortes. Their statements, priors and parameter correspondence with CRAN
 AddiVortes and the BART family are in [docs/models.md](docs/models.md).
 Components and models beyond the published method are compiled only with

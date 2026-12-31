@@ -15,6 +15,8 @@ import numpy as np
 import pytest
 from thiessen import Model, TermParams
 
+from .conftest import experimental
+
 #: The seed of the core's fixed-seed fixture.
 SEED = 7
 
@@ -60,6 +62,7 @@ def test_draws_equal_the_core_snapshot(gaussian_fixture):
     np.testing.assert_array_equal(fitted.predict_draws(x[POINTS]), stored[:, 1:])
 
 
+@experimental
 @reference_target
 @pytest.mark.skipif(not SNAPSHOT.is_file(), reason="snapshot not in the source tree")
 def test_probit_draws_equal_the_core_snapshot(gaussian_fixture):

@@ -2,10 +2,10 @@
 
 An implementation of Stone and Gosling (2025), *Journal of Computational and
 Graphical Statistics* 34(3), 859-871: Bayesian regression on a sum of
-Voronoi tessellations, with the Gaussian, probit and heteroscedastic models.
+Voronoi tessellations, with the Gaussian and heteroscedastic models.
 
-The outcome model is a family object from `gaussian` or `probit`, or the
-one the response selects; the two ensembles are `TermParams` groups. The
+The outcome model is a family object from `gaussian`, or the one the
+response selects; the two ensembles are `TermParams` groups. The
 names are those of the stored configuration and of the R package. The
 further families of `thiessen.families` and the component options
 `soft_membership`, `weighted_inclusion`, `dart_inclusion` and

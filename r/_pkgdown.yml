@@ -21,7 +21,6 @@ articles:
     description page holds the notation the others cite.
   contents:
   - articles/gaussian
-  - articles/binary-addivortes
   - articles/h-addivortes
   - articles/diabetes
   - model-description
@@ -43,6 +42,7 @@ articles:
     Compiled only into a core built with its `experimental` feature and
     outside semantic versioning; see `experimental_outcomes`.
   contents:
+  - articles/binary-addivortes
   - articles/fast-fits
 - title: Building your own model
   navbar: Extending
@@ -76,13 +76,13 @@ reference:
 - title: Outcome families
   contents:
   - gaussian_outcome
-  - probit_outcome
   - print.thiessen_outcome
 - title: Experimental outcome families
   desc: >
     Compiled only into a core built with its `experimental` feature; see
     `experimental_outcomes`.
   contents:
+  - probit_outcome
   - tobit_outcome
   - aft_outcome
   - interval_censored_outcome

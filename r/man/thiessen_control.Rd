@@ -13,9 +13,8 @@ thiessen_control(
 )
 }
 \arguments{
-\item{outcome}{The outcome family, from \code{\link[=gaussian_outcome]{gaussian_outcome()}},
-\code{\link[=probit_outcome]{probit_outcome()}} or one of the experimental constructors listed
-under Details.
+\item{outcome}{The outcome family, from \code{\link[=gaussian_outcome]{gaussian_outcome()}} or one of
+the experimental constructors listed under Details.
 \code{NULL}, the default, takes the family the response selects.}
 
 \item{mean_params}{The ensemble describing the average, from
@@ -40,7 +39,7 @@ groups.
 The configuration of Stone and Gosling (2025), s. 2, in the shape the
 core stores it: an outcome family, one parameter group per ensemble,
 and the sweep schedule. Each part has its own constructor with its own
-documentation: \code{\link[=gaussian_outcome]{gaussian_outcome()}} and \code{\link[=probit_outcome]{probit_outcome()}} for the family,
+documentation: \code{\link[=gaussian_outcome]{gaussian_outcome()}} for the family,
 \code{\link[=term_params]{term_params()}} for an ensemble, and \code{\link[=general_params]{general_params()}} for the
 schedule. An argument left at its default gives the core's default, so
 \code{thiessen_control()} is the published configuration.
@@ -64,13 +63,13 @@ the AFT or the interval-censored family by its type. A named family is
 checked against the response and a mismatch is an error naming both;
 see \code{\link[=addivortes]{addivortes()}}.
 
-The models reachable with \code{\link[=gaussian_outcome]{gaussian_outcome()}} and \code{\link[=probit_outcome]{probit_outcome()}}
-are the published method and follow semantic versioning. Everything
-else the core crate adds sits behind its \code{experimental} Cargo feature,
+The models reachable with \code{\link[=gaussian_outcome]{gaussian_outcome()}} are the published
+method and follow semantic versioning. Everything else the core crate
+adds sits behind its \code{experimental} Cargo feature,
 which a released build does not enable, so a configuration or a saved
 fit naming such an option is rejected with the condition class
 \code{thiessen_requires_feature}. The families it gates each have a
-constructor here (\code{\link[=tobit_outcome]{tobit_outcome()}}, \code{\link[=aft_outcome]{aft_outcome()}},
+constructor here (\code{\link[=probit_outcome]{probit_outcome()}}, \code{\link[=tobit_outcome]{tobit_outcome()}}, \code{\link[=aft_outcome]{aft_outcome()}},
 \code{\link[=interval_censored_outcome]{interval_censored_outcome()}}, \code{\link[=ordinal_outcome]{ordinal_outcome()}},
 \code{\link[=student_t_outcome]{student_t_outcome()}} and \code{\link[=laplace_outcome]{laplace_outcome()}}), so naming one is
 portable, and a build accepting them is installed from source with
@@ -88,8 +87,6 @@ verified.
 }
 \examples{
 thiessen_control(tessellations = 50)
-
-thiessen_control(outcome = probit_outcome())
 
 thiessen_control(
   outcome = gaussian_outcome(nu = 10),

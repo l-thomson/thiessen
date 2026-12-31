@@ -31,6 +31,7 @@ use crate::models::interval_censored::IntervalCensoredOutcome;
 use crate::models::laplace::LaplaceOutcome;
 #[cfg(feature = "experimental")]
 use crate::models::ordinal::OrdinalOutcome;
+#[cfg(feature = "experimental")]
 use crate::models::probit::ProbitOutcome;
 #[cfg(feature = "experimental")]
 use crate::models::student_t::StudentTOutcome;
@@ -49,6 +50,7 @@ use crate::tessellation::Tessellation;
 #[derive(Debug, Clone)]
 enum Outcome {
     Gaussian(GaussianOutcome),
+    #[cfg(feature = "experimental")]
     Probit(ProbitOutcome),
     #[cfg(feature = "experimental")]
     Tobit(TobitOutcome),
@@ -69,6 +71,7 @@ macro_rules! each_outcome {
     ($self:expr, $outcome:ident => $body:expr) => {
         match $self {
             Outcome::Gaussian($outcome) => $body,
+            #[cfg(feature = "experimental")]
             Outcome::Probit($outcome) => $body,
             #[cfg(feature = "experimental")]
             Outcome::Tobit($outcome) => $body,
@@ -87,6 +90,7 @@ macro_rules! each_outcome {
 }
 
 impl Outcome {
+    #[cfg(feature = "experimental")]
     fn as_probit(&self) -> Option<&ProbitOutcome> {
         match self {
             Outcome::Probit(outcome) => Some(outcome),
@@ -94,6 +98,7 @@ impl Outcome {
         }
     }
 
+    #[cfg(feature = "experimental")]
     fn as_probit_mut(&mut self) -> Option<&mut ProbitOutcome> {
         match self {
             Outcome::Probit(outcome) => Some(outcome),
@@ -106,6 +111,7 @@ impl Outcome {
     /// working response is the observed one.
     fn observed_response(&self) -> Option<&[f64]> {
         match self {
+            #[cfg(feature = "experimental")]
             Outcome::Probit(outcome) => Some(outcome.labels()),
             #[cfg(feature = "experimental")]
             Outcome::Tobit(outcome) => Some(outcome.observed()),
@@ -675,13 +681,11 @@ impl Sampler {
             ));
         }
         #[cfg(feature = "experimental")]
-        let needs_offset = matches!(
+        if matches!(
             config.outcome,
             OutcomeConfig::Probit(_) | OutcomeConfig::Ordinal(_)
-        );
-        #[cfg(not(feature = "experimental"))]
-        let needs_offset = matches!(config.outcome, OutcomeConfig::Probit(_));
-        if needs_offset && config.offset().is_none() {
+        ) && config.offset().is_none()
+        {
             return Err(crate::error::invalid(
                 "offset",
                 "must be set under the pinned prior of a model with an offset",
@@ -736,6 +740,7 @@ impl Sampler {
             }
         }
         let laws = geometry.laws(x, config.mean_params.geometry.sigma_c)?;
+        #[cfg(feature = "experimental")]
         if config.outcome.required_data() == RequiredData::Binary {
             if let Some(row) = y.iter().position(|&v| v != 0.0 && v != 1.0) {
                 return Err(Error::InvalidLabel { row });
@@ -793,7 +798,7 @@ impl Sampler {
             )
         };
         #[cfg(not(feature = "experimental"))]
-        let latent_label = |outcome: &OutcomeConfig| matches!(outcome, OutcomeConfig::Probit(_));
+        let latent_label = |_: &OutcomeConfig| false;
         let (nu, q) = config.sigma2_prior();
         let (scaler, x_scaled, y_scaled, lambda, sigma_sq) = match (&config.outcome, pinned_lambda)
         {
@@ -828,6 +833,7 @@ impl Sampler {
         };
         let m = config.mean_tessellations();
         let half_width = match &config.outcome {
+            #[cfg(feature = "experimental")]
             OutcomeConfig::Probit(_) => ProbitOutcome::CELL_PRIOR_HALF_WIDTH,
             OutcomeConfig::Gaussian(_) => GaussianOutcome::CELL_PRIOR_HALF_WIDTH,
             #[cfg(not(feature = "experimental"))]
@@ -917,6 +923,7 @@ impl Sampler {
             }
             #[cfg(not(feature = "experimental"))]
             OutcomeConfig::Gated(gated) => gated.unreachable(),
+            #[cfg(feature = "experimental")]
             OutcomeConfig::Probit(_) => {
                 let mut outcome = ProbitOutcome::new(config.offset(), mean_y);
                 config.set_offset(outcome.offset());
@@ -1434,7 +1441,10 @@ impl Sampler {
             return;
         }
         let offset = self.offset();
+        #[cfg(feature = "experimental")]
         let probit = self.outcome.as_probit().is_some();
+        #[cfg(not(feature = "experimental"))]
+        let probit = false;
         #[cfg(feature = "experimental")]
         let ordinal = self.outcome.as_ordinal();
         #[cfg(feature = "experimental")]
@@ -1989,6 +1999,7 @@ impl Sampler {
         if let Some(row) = y.iter().position(|v| !v.is_finite()) {
             return Err(Error::NonFiniteResponse { row });
         }
+        #[cfg(feature = "experimental")]
         if let Some(outcome) = self.outcome.as_probit_mut() {
             if let Some(row) = y.iter().position(|&v| v != 0.0 && v != 1.0) {
                 return Err(Error::InvalidLabel { row });
@@ -2223,7 +2234,11 @@ impl Sampler {
         if let Some(outcome) = self.outcome.as_ordinal() {
             return outcome.offset();
         }
-        self.outcome.as_probit().map_or(0.0, ProbitOutcome::offset)
+        #[cfg(feature = "experimental")]
+        if let Some(outcome) = self.outcome.as_probit() {
+            return outcome.offset();
+        }
+        0.0
     }
 
     /// The fitted model from the kept draws, with the in-sample RMSE of
@@ -2268,7 +2283,10 @@ impl Sampler {
         // Phi(c + f) under the probit model, or the expected category
         // sum_k Phi(c + f - gamma_k) under the ordinal model.
         let offset = self.offset();
+        #[cfg(feature = "experimental")]
         let probit = self.outcome.as_probit().is_some();
+        #[cfg(not(feature = "experimental"))]
+        let probit = false;
         #[cfg(feature = "experimental")]
         let ordinal = self.outcome.as_ordinal().is_some();
         #[cfg(not(feature = "experimental"))]
@@ -2372,6 +2390,7 @@ mod tests {
         (x, y)
     }
 
+    #[cfg(feature = "experimental")]
     fn labels(n: usize) -> (Data, Vec<f64>) {
         let (x, y) = toy(n);
         let labels = y.iter().map(|&v| if v > 0.5 { 1.0 } else { 0.0 }).collect();
@@ -2496,6 +2515,7 @@ mod tests {
         ));
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn probit_boundary_and_state() {
         let (x, labels) = labels(30);

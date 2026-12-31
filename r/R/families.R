@@ -19,7 +19,7 @@
 #'
 #' @return An object of class `c("thiessen_gaussian", "thiessen_outcome")`.
 #'
-#' @seealso [probit_outcome()], [thiessen_control()]
+#' @seealso [thiessen_control()]
 #' @examples
 #' gaussian_outcome(nu = 3)
 #' @export
@@ -29,31 +29,11 @@ gaussian_outcome <- function(nu = 6, q = 0.85) {
   new_outcome("gaussian", list(nu = nu, q = q))
 }
 
-#' The binary probit outcome family
-#'
-#' P(y = 1 | x) = Phi(c + f(x)) with the Albert and Chib (1993) latent
-#' augmentation. The latent scale is fixed at 1 for identification, so a
-#' variance ensemble is not available under this family.
-#'
-#' @param offset The offset c. `NULL`, the default, resolves to
-#'   Phi^-1(ybar) at fit, the BART `binaryOffset` default.
-#'
-#' @return An object of class `c("thiessen_probit", "thiessen_outcome")`.
-#'
-#' @seealso [gaussian_outcome()], [thiessen_control()]
-#' @examples
-#' probit_outcome()
-#' @export
-probit_outcome <- function(offset = NULL) {
-  check_number(offset, allow_null = TRUE)
-  new_outcome("probit", list(offset = offset))
-}
-
 #' Outcome families behind the core's experimental feature
 #'
-#' The tobit, AFT, interval-censored, ordinal, Student-t and Laplace
-#' families are compiled only into a core built with its `experimental`
-#' feature. This page states the policy they share.
+#' The probit, tobit, AFT, interval-censored, ordinal, Student-t and
+#' Laplace families are compiled only into a core built with its
+#' `experimental` feature. This page states the policy they share.
 #'
 #' @section Experimental:
 #'
@@ -78,6 +58,38 @@ probit_outcome <- function(offset = NULL) {
 #' @name experimental_outcomes
 #' @keywords internal
 NULL
+
+#' The binary probit outcome family
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' Binary AddiVortes (Stone, Ogundimu and Gosling, 2025):
+#' P(y = 1 | x) = Phi(c + f(x)) with the Albert and Chib (1993) latent
+#' augmentation. The latent scale is fixed at 1 for identification, so a
+#' variance ensemble is not available under this family.
+#'
+#' @inheritSection experimental_outcomes Experimental
+#' @param offset The offset c. `NULL`, the default, resolves to
+#'   Phi^-1(ybar) at fit, the BART `binaryOffset` default.
+#'
+#' @return An object of class `c("thiessen_probit", "thiessen_outcome")`.
+#'
+#' @references
+#' Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary
+#' AddiVortes: (Bayesian) additive Voronoi tessellations for binary
+#' classification with an application to predicting home mortgage
+#' application outcomes. arXiv:2503.21792.
+#' \doi{10.48550/arXiv.2503.21792}
+#'
+#' @seealso [thiessen_control()], [core_experimental()]
+#' @examplesIf core_experimental()
+#' probit_outcome()
+#' @export
+probit_outcome <- function(offset = NULL) {
+  lifecycle::signal_stage("experimental", "probit_outcome()")
+  check_number(offset, allow_null = TRUE)
+  new_outcome("probit", list(offset = offset))
+}
 
 #' The tobit outcome family
 #'

@@ -502,6 +502,7 @@ impl TryFrom<FittedParts> for Fitted {
                 "draws do not hold the variance-ensemble tessellation count",
             ));
         }
+        #[cfg(feature = "experimental")]
         if matches!(config.outcome, Outcome::Probit(_)) {
             match config.offset() {
                 Some(c) if c.is_finite() => {}
@@ -806,6 +807,7 @@ impl Fitted {
         Ok((pooled, mean))
     }
 
+    #[cfg(feature = "experimental")]
     fn not_applicable(&self, method: &str) -> Error {
         Error::NotApplicable {
             method: method.into(),
@@ -835,7 +837,10 @@ impl Fitted {
     ///
     /// `FeatureCountMismatch`, `NonFiniteFeature`, `InvalidCategoryCode`.
     pub fn predict_draws(&self, x: &Data) -> Result<Vec<Vec<f64>>> {
-        let mut latent = self.predict_latent(x)?;
+        let latent = self.predict_latent(x)?;
+        #[cfg(feature = "experimental")]
+        let mut latent = latent;
+        #[cfg(feature = "experimental")]
         if matches!(self.config.outcome, Outcome::Probit(_)) {
             for draw in &mut latent {
                 for v in draw {
@@ -925,6 +930,7 @@ impl Fitted {
         data::validate_predict(x, self.scaler.n_cols())?;
         let n = x.n_rows();
         let range_sq = self.scaler.y_range() * self.scaler.y_range();
+        #[cfg(feature = "experimental")]
         if matches!(self.config.outcome, Outcome::Probit(_)) {
             return Err(self.not_applicable("predict_variance"));
         }
@@ -1094,6 +1100,7 @@ impl Fitted {
     /// `NotApplicable` under the models whose predictive has no interval on
     /// the response scale.
     fn prediction_interval_applies(&self) -> Result<()> {
+        #[cfg(feature = "experimental")]
         if matches!(self.config.outcome, Outcome::Probit(_)) {
             return Err(self.not_applicable("prediction_interval"));
         }
@@ -1283,6 +1290,7 @@ impl Fitted {
                 })
                 .collect());
         }
+        #[cfg(feature = "experimental")]
         if matches!(self.config.outcome, Outcome::Probit(_)) {
             if let Some(row) = y.iter().position(|&v| v != 0.0 && v != 1.0) {
                 return Err(Error::InvalidLabel { row });
@@ -1980,6 +1988,7 @@ mod tests {
         (fit(&small(), &x, &y, 42).unwrap(), x, y)
     }
 
+    #[cfg(feature = "experimental")]
     fn fitted_probit() -> (Fitted, Data, Vec<f64>) {
         let (x, y) = data();
         let labels: Vec<f64> = y.iter().map(|&v| if v > 0.5 { 1.0 } else { 0.0 }).collect();
@@ -2028,6 +2037,7 @@ mod tests {
         assert!(model.warnings().is_empty());
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn probit_surface() {
         let (model, x, labels) = fitted_probit();
@@ -2124,7 +2134,13 @@ mod tests {
 
     #[test]
     fn serde_round_trip_preserves_predictions() {
-        for (model, x, _) in [fitted(), fitted_probit(), fitted_heteroscedastic()] {
+        let fits = [
+            fitted(),
+            fitted_heteroscedastic(),
+            #[cfg(feature = "experimental")]
+            fitted_probit(),
+        ];
+        for (model, x, _) in fits {
             let json = serde_json::to_string(&model).unwrap();
             let loaded: Fitted = serde_json::from_str(&json).unwrap();
             assert_eq!(loaded, model);
@@ -2137,8 +2153,23 @@ mod tests {
     #[test]
     fn loading_validates_the_model_specific_parts() {
         let (gaussian, _, _) = fitted();
-        let (probit, _, _) = fitted_probit();
         let (hetero, _, _) = fitted_heteroscedastic();
+        let json = |m: &Fitted| serde_json::to_string(m).unwrap();
+        // A heteroscedastic payload with the wrong variance count.
+        let wrong = json(&hetero).replace("\"tessellations\":5", "\"tessellations\":6");
+        assert_ne!(wrong, json(&hetero));
+        assert!(serde_json::from_str::<Fitted>(&wrong).is_err());
+        // A Gaussian payload without the variance field (a pre-0.2 save).
+        let old = json(&gaussian).replace(",\"variance_tessellations\":[]", "");
+        assert_ne!(old, json(&gaussian));
+        assert_eq!(serde_json::from_str::<Fitted>(&old).unwrap(), gaussian);
+    }
+
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn loading_rejects_a_relabelled_outcome() {
+        let (gaussian, _, _) = fitted();
+        let (probit, _, _) = fitted_probit();
         let json = |m: &Fitted| serde_json::to_string(m).unwrap();
         // A Gaussian payload relabelled probit: sigma draws present, no offset.
         let gaussian_outcome = r#""outcome":{"gaussian":{"nu":6.0,"q":0.85}}"#;
@@ -2152,14 +2183,6 @@ mod tests {
         let relabelled = json(&probit).replace(&probit_outcome, gaussian_outcome);
         assert_ne!(relabelled, json(&probit));
         assert!(serde_json::from_str::<Fitted>(&relabelled).is_err());
-        // A heteroscedastic payload with the wrong variance count.
-        let wrong = json(&hetero).replace("\"tessellations\":5", "\"tessellations\":6");
-        assert_ne!(wrong, json(&hetero));
-        assert!(serde_json::from_str::<Fitted>(&wrong).is_err());
-        // A Gaussian payload without the variance field (a pre-0.2 save).
-        let old = json(&gaussian).replace(",\"variance_tessellations\":[]", "");
-        assert_ne!(old, json(&gaussian));
-        assert_eq!(serde_json::from_str::<Fitted>(&old).unwrap(), gaussian);
     }
 
     #[test]

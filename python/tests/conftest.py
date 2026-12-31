@@ -12,9 +12,13 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 import pytest
-from thiessen import TermParams
+from thiessen import TermParams, _native
 
 SEED = 7
+
+experimental = pytest.mark.skipif(
+    not _native.EXPERIMENTAL, reason="built without the feature"
+)
 
 
 def sweep(tessellations: int, burn_in: int, draws: int) -> dict[str, Any]:

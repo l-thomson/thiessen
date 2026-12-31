@@ -15,7 +15,7 @@ from sklearn.utils.validation import check_is_fitted
 from thiessen import GeometryParams, Model, TermParams, ThiessenError, gaussian, probit
 from thiessen.estimators import AddiVortesClassifier, AddiVortesRegressor
 
-from .conftest import SMALL
+from .conftest import SMALL, experimental
 
 #: The estimator parameters: the configuration groups, the run-length
 #: settings, and the settings that are not configuration fields.
@@ -106,6 +106,7 @@ def test_the_classifier_rejects_a_regression_family(probit_fixture):
         AddiVortesClassifier(outcome=gaussian(), **SMALL, n_chains=1).fit(x, y)  # type: ignore[arg-type]
 
 
+@experimental
 def test_classifier_predicts_labels_and_probabilities(probit_fixture):
     x, y = probit_fixture
     model = AddiVortesClassifier(random_state=1, **SMALL, n_chains=1).fit(x, y)
@@ -118,6 +119,7 @@ def test_classifier_predicts_labels_and_probabilities(probit_fixture):
     assert model.score(x, y) > 0.5
 
 
+@experimental
 def test_classifier_keeps_the_caller_labels(probit_fixture):
     x, y = probit_fixture
     labels = np.where(y > 0.5, "high", "low")

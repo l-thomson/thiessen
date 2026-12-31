@@ -4,7 +4,9 @@
 
 use crate::error::{invalid, Result};
 use crate::geometry::Metric;
-use crate::outcome::{RequiredData, Sigma2Mode};
+#[cfg(feature = "experimental")]
+use crate::outcome::RequiredData;
+use crate::outcome::Sigma2Mode;
 
 /// The observation model and its own parameters, including the sigma^2
 /// settings: what generated y, as opposed to the ensembles that describe
@@ -26,7 +28,8 @@ pub enum Outcome {
     Gaussian(GaussianParams),
     /// y in {0, 1} with P(y = 1 | x) = Phi(c + f(x)), fitted by Albert
     /// and Chib (1993) augmentation with unit latent variance (Binary
-    /// AddiVortes).
+    /// AddiVortes). Experimental (`docs/experimental.md`).
+    #[cfg(feature = "experimental")]
     Probit(ProbitParams),
     /// y = max(lower, min(upper, y*)) with y* = f(x) + e, e ~ N(0,
     /// sigma^2), the type-I tobit model: a response that takes a known
@@ -90,7 +93,7 @@ pub enum Outcome {
 #[serde(rename_all = "snake_case")]
 enum StableOutcome {
     Gaussian(GaussianParams),
-    Probit(ProbitParams),
+    Probit(serde::de::IgnoredAny),
     Tobit(serde::de::IgnoredAny),
     Aft(serde::de::IgnoredAny),
     IntervalCensored(serde::de::IgnoredAny),
@@ -104,7 +107,7 @@ impl From<StableOutcome> for Outcome {
     fn from(outcome: StableOutcome) -> Self {
         match outcome {
             StableOutcome::Gaussian(params) => Outcome::Gaussian(params),
-            StableOutcome::Probit(params) => Outcome::Probit(params),
+            StableOutcome::Probit(_) => Outcome::Gated(Gated::PROBIT),
             StableOutcome::Tobit(_) => Outcome::Gated(Gated::TOBIT),
             StableOutcome::Aft(_) => Outcome::Gated(Gated::AFT),
             StableOutcome::IntervalCensored(_) => Outcome::Gated(Gated::INTERVAL_CENSORED),
@@ -130,6 +133,7 @@ pub struct Gated(pub(crate) &'static str);
 
 #[cfg(not(feature = "experimental"))]
 impl Gated {
+    pub(crate) const PROBIT: Self = Gated("the `probit` outcome");
     pub(crate) const TOBIT: Self = Gated("the `tobit` outcome");
     pub(crate) const AFT: Self = Gated("the `aft` outcome");
     pub(crate) const INTERVAL_CENSORED: Self = Gated("the `interval_censored` outcome");
@@ -166,6 +170,8 @@ impl Outcome {
     }
 
     /// The probit outcome with the offset resolved from the data at fit.
+    /// Experimental.
+    #[cfg(feature = "experimental")]
     pub fn probit() -> Self {
         Outcome::Probit(ProbitParams::default())
     }
@@ -242,6 +248,7 @@ impl Outcome {
         let gated: [Self; 0] = [];
         #[cfg(feature = "experimental")]
         let gated = [
+            Outcome::probit(),
             Outcome::Tobit(TobitParams::default()),
             Outcome::Aft(AftParams::default()),
             Outcome::IntervalCensored(IntervalCensoredParams::default()),
@@ -249,10 +256,7 @@ impl Outcome {
             Outcome::StudentT(StudentTParams::default()),
             Outcome::Laplace(LaplaceParams::default()),
         ];
-        [Outcome::gaussian(), Outcome::probit()]
-            .into_iter()
-            .chain(gated)
-            .collect()
+        [Outcome::gaussian()].into_iter().chain(gated).collect()
     }
 
     /// What the outcome does with sigma^2; scale validity derives from
@@ -260,6 +264,7 @@ impl Outcome {
     pub(crate) fn sigma2_mode(&self) -> Sigma2Mode {
         match self {
             Outcome::Gaussian(_) => Sigma2Mode::Sampled,
+            #[cfg(feature = "experimental")]
             Outcome::Probit(_) => Sigma2Mode::Fixed(1.0),
             #[cfg(not(feature = "experimental"))]
             Outcome::Gated(gated) => gated.unreachable(),
@@ -279,23 +284,16 @@ impl Outcome {
     }
 
     /// The response contract the outcome imposes at fit.
+    #[cfg(feature = "experimental")]
     pub(crate) fn required_data(&self) -> RequiredData {
         match self {
             Outcome::Gaussian(_) => RequiredData::Continuous,
             Outcome::Probit(_) => RequiredData::Binary,
-            #[cfg(not(feature = "experimental"))]
-            Outcome::Gated(gated) => gated.unreachable(),
-            #[cfg(feature = "experimental")]
             Outcome::Tobit(_) => RequiredData::Continuous,
-            #[cfg(feature = "experimental")]
             Outcome::Aft(_) => RequiredData::Continuous,
-            #[cfg(feature = "experimental")]
             Outcome::IntervalCensored(_) => RequiredData::Continuous,
-            #[cfg(feature = "experimental")]
             Outcome::Ordinal(_) => RequiredData::Ordinal,
-            #[cfg(feature = "experimental")]
             Outcome::StudentT(_) => RequiredData::Continuous,
-            #[cfg(feature = "experimental")]
             Outcome::Laplace(_) => RequiredData::Continuous,
         }
     }
@@ -321,7 +319,8 @@ impl Default for GaussianParams {
     }
 }
 
-/// The probit outcome's parameters.
+/// The probit outcome's parameters. Experimental.
+#[cfg(feature = "experimental")]
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -981,7 +980,7 @@ impl Default for GeneralParams {
 /// use thiessen::{Config, Outcome};
 ///
 /// let config = Config::paper()
-///     .with_outcome(Outcome::probit())
+///     .with_outcome(Outcome::gaussian())
 ///     .with_m(50)
 ///     .with_draws(500);
 /// config.validate()?;
@@ -1081,12 +1080,12 @@ impl Config {
     }
 
     /// The offset c of an outcome with one (the probit and ordinal
-    /// models); no effect under another outcome.
+    /// models); no effect under another outcome. Experimental.
+    #[cfg(feature = "experimental")]
     #[must_use]
     pub fn with_offset(mut self, offset: f64) -> Self {
         match &mut self.outcome {
             Outcome::Probit(params) => params.offset = Some(offset),
-            #[cfg(feature = "experimental")]
             Outcome::Ordinal(params) => params.offset = Some(offset),
             _ => {}
         }
@@ -1220,6 +1219,7 @@ impl Config {
     /// reports first.
     pub fn model_name(&self) -> &'static str {
         match (&self.outcome, self.variance_tessellations()) {
+            #[cfg(feature = "experimental")]
             (Outcome::Probit(_), _) => "probit",
             (Outcome::Gaussian(_), 0) => "gaussian",
             (Outcome::Gaussian(_), _) => "heteroscedastic",
@@ -1254,6 +1254,7 @@ impl Config {
     /// models).
     pub fn offset(&self) -> Option<f64> {
         match &self.outcome {
+            #[cfg(feature = "experimental")]
             Outcome::Probit(params) => params.offset,
             #[cfg(feature = "experimental")]
             Outcome::Ordinal(params) => params.offset,
@@ -1262,10 +1263,10 @@ impl Config {
     }
 
     /// The resolved offset, written back at fit.
+    #[cfg(feature = "experimental")]
     pub(crate) fn set_offset(&mut self, offset: f64) {
         match &mut self.outcome {
             Outcome::Probit(params) => params.offset = Some(offset),
-            #[cfg(feature = "experimental")]
             Outcome::Ordinal(params) => params.offset = Some(offset),
             _ => {}
         }
@@ -1294,6 +1295,7 @@ impl Config {
                 let defaults = GaussianParams::default();
                 (defaults.nu, defaults.q)
             }
+            #[cfg(feature = "experimental")]
             Outcome::Probit(_) => {
                 let defaults = GaussianParams::default();
                 (defaults.nu, defaults.q)
@@ -1466,6 +1468,7 @@ impl Config {
                     ));
                 }
             }
+            #[cfg(feature = "experimental")]
             Outcome::Probit(params) => {
                 if let Some(c) = params.offset {
                     if !c.is_finite() {
@@ -1794,7 +1797,7 @@ mod tests {
 
         assert_eq!(unique.len(), names.len(), "{names:?}");
         #[cfg(not(feature = "experimental"))]
-        assert_eq!(names, ["gaussian", "probit"]);
+        assert_eq!(names, ["gaussian"]);
         #[cfg(feature = "experimental")]
         assert_eq!(names.len(), 8, "{names:?}");
     }
@@ -1829,6 +1832,7 @@ mod tests {
         rejects(Config::new().with_thinning(0), "thinning");
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn outcome_specific_fields_are_checked_only_under_their_outcome() {
         let probit = Config::new().with_outcome(Outcome::probit());
@@ -1845,6 +1849,13 @@ mod tests {
         assert!(hetero.validate().is_ok());
         assert_eq!(hetero.model_name(), "heteroscedastic");
         rejects(hetero.clone().with_nu(2.0), "nu");
+        // A zero-count variance slot is not validated.
+        assert!(Config::new().with_m_var(0).validate().is_ok());
+    }
+
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn a_fixed_scale_admits_no_variance_ensemble() {
         rejects(
             Config::new().with_outcome(Outcome::probit()).with_m_var(4),
             "variance_params.tessellations",
@@ -1856,7 +1867,6 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(message.contains("identification"), "{message}");
-        // A zero-count variance slot is not validated.
         assert!(Config::new()
             .with_outcome(Outcome::probit())
             .with_m_var(0)
@@ -1905,8 +1915,9 @@ mod tests {
         assert!(serde_json::from_str::<Config>(r#"{"mean_params": {"lambda_C": 5}}"#).is_err());
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
-    fn outcome_serialises_externally_tagged_in_snake_case() {
+    fn probit_serialises_with_its_offset() {
         let probit: Config =
             serde_json::from_str(r#"{"outcome": {"probit": {"offset": 0.3}}}"#).unwrap();
         assert_eq!(probit.offset(), Some(0.3));
@@ -1915,6 +1926,10 @@ mod tests {
             json.contains(r#""outcome":{"probit":{"offset":0.3}}"#),
             "{json}"
         );
+    }
+
+    #[test]
+    fn outcome_serialises_externally_tagged_in_snake_case() {
         let gaussian = serde_json::to_string(&Config::new()).unwrap();
         assert!(
             gaussian.contains(r#""outcome":{"gaussian":{"nu":6.0,"q":0.85}}"#),

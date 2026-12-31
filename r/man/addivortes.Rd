@@ -159,8 +159,8 @@ probit family also takes the numbers 0 and 1, and every other family
 takes only the shape that selects it. This is \code{glm}'s rule, the
 declared family authoritative and the response validated against it,
 with "not declared" representable. The families beyond the Gaussian
-and probit ones need a build with the core's \code{experimental} feature;
-see \code{\link[=thiessen_control]{thiessen_control()}}.
+one need a build with the core's \code{experimental} feature; see
+\code{\link[=thiessen_control]{thiessen_control()}}.
 
 Missing (\code{NA}) and non-finite values in the covariates or the response
 are rejected with an error; no row is dropped silently.

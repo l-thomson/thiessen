@@ -29,22 +29,20 @@ thiessen_control()
 
 `outcome` selects the observation model:
 `gaussian_outcome(nu, q)` for continuous responses, carrying the sigma^2
-prior's degrees of freedom and calibration quantile, and
-`probit_outcome(offset)` for binary ones. The suffix keeps
+prior's degrees of freedom and calibration quantile. The suffix keeps
 `gaussian_outcome()` from masking `stats::gaussian()`, which `glm()` takes,
-and both families carry it rather than only the one that would clash.
+and every family carries it rather than only the one that would clash.
 Attaching `variance_params` with a positive tessellation count extends the
 Gaussian family to the heteroscedastic model. `outcome` left `NULL`, the
 default, takes the family from the response at fit: a numeric vector the
-Gaussian family and a two-level factor the probit family, with the
-experimental families selected by their own response shapes (the
-`?experimental_outcomes` lists them). A family
+Gaussian family, with the experimental families selected by their own
+response shapes, a two-level factor the probit family among them
+(`?experimental_outcomes` lists them). A family
 named here is checked against the response and a mismatch is an error
 naming both.
 
 ```{r}
 gaussian_outcome(nu = 3)
-probit_outcome()
 ```
 
 ## The ensembles
@@ -101,7 +99,7 @@ construction, with the reason kept:
 ```{r, error = TRUE}
 thiessen_control(outcome = gaussian_outcome(q = 1.5))
 thiessen_control(
-  outcome = probit_outcome(),
+  outcome = gaussian_outcome(nu = 2),
   variance_params = term_params(tessellations = 40)
 )
 ```

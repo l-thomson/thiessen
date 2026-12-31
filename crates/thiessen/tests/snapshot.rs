@@ -13,9 +13,10 @@
 
 mod common;
 
+#[cfg(feature = "experimental")]
+use common::probit_fixture;
 use common::{
-    categorical_fixture, fixture, heteroscedastic_fixture, larger_fixture, probit_fixture,
-    spherical_fixture, SEED,
+    categorical_fixture, fixture, heteroscedastic_fixture, larger_fixture, spherical_fixture, SEED,
 };
 use thiessen::{Data, Fitted};
 
@@ -63,6 +64,7 @@ fn render(model: &Fitted, x: &Data) -> String {
 }
 
 /// One line per draw: the latent mean c + f(x) at each point.
+#[cfg(feature = "experimental")]
 fn render_probit(model: &Fitted, x: &Data) -> String {
     let draws = model.predict_latent(&points(x)).unwrap();
     let mut out = String::from("z(x0) z(x17) z(x33)\n");
@@ -94,6 +96,7 @@ fn reference_target_chain_is_bit_exact() {
     assert_chain("gaussian", &render(&model, &x));
 }
 
+#[cfg(feature = "experimental")]
 #[cfg(all(target_arch = "x86_64", target_os = "linux", target_env = "gnu"))]
 #[test]
 fn reference_target_probit_chain_is_bit_exact() {
@@ -164,6 +167,7 @@ fn posterior_summaries_match_the_stored_chain() {
     }
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn probit_posterior_summaries_match_the_stored_chain() {
     let columns = stored_columns("probit", 3);

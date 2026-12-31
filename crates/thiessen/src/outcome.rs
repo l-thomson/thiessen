@@ -52,6 +52,7 @@ impl Sigma2Mode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RequiredData {
     Continuous,
+    #[cfg(feature = "experimental")]
     Binary,
     #[cfg(feature = "experimental")]
     Ordinal,
@@ -179,7 +180,6 @@ mod tests {
         assert_eq!(model.weights(), None);
         assert_eq!(model.sigma2_mode(), Sigma2Mode::Sampled);
         assert_eq!(model.required_data(), RequiredData::Continuous);
-        assert_ne!(model.required_data(), RequiredData::Binary);
         assert_eq!(model.predictive_quantile(0.3, 1.0, 0.5), Some(0.3));
         assert_eq!(model.predictive_quantile(0.3, 1.0, 0.9), None);
     }

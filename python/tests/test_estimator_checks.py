@@ -29,11 +29,12 @@ def _expected_failed_checks(estimator: object) -> dict[str, str]:
     return dict(EXPECTED_FAILURES)
 
 
-CHECKED: list[object] = [AddiVortesRegressor(**SMALL), AddiVortesClassifier(**SMALL)]
+CHECKED: list[object] = [AddiVortesRegressor(**SMALL)]
 if _native.EXPERIMENTAL:
-    CHECKED.append(
-        XAddiVortesRegressor(rounds=5, mean_params=TermParams(tessellations=10))
-    )
+    CHECKED += [
+        AddiVortesClassifier(**SMALL),
+        XAddiVortesRegressor(rounds=5, mean_params=TermParams(tessellations=10)),
+    ]
 
 
 @parametrize_with_checks(

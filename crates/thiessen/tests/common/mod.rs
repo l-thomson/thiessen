@@ -76,6 +76,7 @@ impl TestRng {
 /// The fixed-seed fixture of the probit model: the Gaussian fixture's
 /// design with the response thresholded at its median, so both labels
 /// occur.
+#[cfg(feature = "experimental")]
 #[allow(dead_code)]
 pub fn probit_fixture() -> (Config, Data, Vec<f64>) {
     let (config, x, y) = fixture();
@@ -207,6 +208,7 @@ pub fn larger_fixture() -> (Config, Data, Vec<f64>) {
 /// which the Mahalanobis row requires and which has no published value.
 #[allow(dead_code)]
 pub const GATED_CONFIGS: &[(&str, &str)] = &[
+    (r#"{"outcome": {"probit": {}}}"#, "probit"),
     (r#"{"outcome": {"tobit": {"lower": 0.0}}}"#, "tobit"),
     (r#"{"outcome": {"aft": {}}}"#, "aft"),
     (

@@ -23,8 +23,8 @@ Gibbs sampler, and the posterior summaries.
 No implementation of the method existed outside the authors' R code. This
 package provides one with a Rust core, a reproducibility contract that fixes
 the draws for a seed, and the interfaces a Python user expects: a
-scikit-learn estimator pair and an arviz conversion. The models are Gaussian
-regression, binary probit and the heteroscedastic variant.
+scikit-learn estimator and an arviz conversion. The models are Gaussian
+regression and the heteroscedastic variant.
 
 ## Installation
 
@@ -64,7 +64,7 @@ lower, upper = fitted.credible_interval(x, level=0.9).T
 ```
 
 The configuration has four parts, named as the core stores them: an outcome
-family from `gaussian()` or `probit()`, one `TermParams` group per ensemble
+family from `gaussian()`, one `TermParams` group per ensemble
 (`mean_params`, and `variance_params` for the heteroscedastic model), and
 the flat run-length settings. Parameters left unset take the core's
 defaults.
@@ -113,11 +113,11 @@ from sklearn.model_selection import GridSearchCV
 GridSearchCV(model, {"mean_params__tessellations": [50, 200]})
 ```
 
-`AddiVortesClassifier` fits the binary probit model and carries
-`predict_proba`. An integer `random_state` gives the same draws through either
-API, so `AddiVortesRegressor(random_state=1)` and `Model(random_state=1)`
-agree. `XAddiVortesRegressor` is the experimental XAddiVortes fast fit, a
-point estimate of the same ensemble.
+An integer `random_state` gives the same draws through either API, so
+`AddiVortesRegressor(random_state=1)` and `Model(random_state=1)` agree. Two
+further estimators are experimental: `AddiVortesClassifier` fits the binary
+probit model and carries `predict_proba`, and `XAddiVortesRegressor` is the
+XAddiVortes fast fit, a point estimate of the same ensemble.
 
 ### Priors
 
@@ -169,11 +169,10 @@ The sampler runs one chain, so every group has a chain dimension of one.
 
 ## Models and the stable surface
 
-The families are `gaussian()` and `probit()`, and attaching
-`variance_params` with a positive tessellation count to the Gaussian family
-selects the heteroscedastic model: the models of Stone and Gosling (2025)
-and of CRAN AddiVortes. Everything else the core crate adds
-sits behind its `experimental` Cargo feature, which this package does not
+The family is `gaussian()`, and attaching `variance_params` with a positive
+tessellation count to it selects the heteroscedastic model: the models of
+Stone and Gosling (2025). Everything else the core crate adds, the binary
+probit model included, sits behind its `experimental` Cargo feature, which this package does not
 enable, so a configuration or a saved model naming such an option is rejected
 with the core's message naming the feature. The table of experimental items and
 their status is `docs/experimental.md` in the repository. A graduated item is

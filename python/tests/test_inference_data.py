@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from thiessen import Model, TermParams, _native, laplace, probit, student_t
+from thiessen import Model, TermParams, laplace, probit, student_t
 from thiessen._inference import _replicates
 
-from .conftest import SMALL
+from .conftest import SMALL, experimental
 
 pytest.importorskip("arviz")
 
@@ -82,6 +82,7 @@ def test_the_predictive_replicates_are_reproducible(gaussian_fixture):
     assert first.shape == (1, 20, 48)
 
 
+@experimental
 def test_the_probit_model_carries_no_sigma(probit_fixture):
     x, y = probit_fixture
     fitted = Model(outcome=probit(), **SMALL).fit(x, y, random_state=1, n_chains=1)
@@ -92,6 +93,7 @@ def test_the_probit_model_carries_no_sigma(probit_fixture):
     assert "mu" in posterior
 
 
+@experimental
 def test_the_probit_replicates_are_labels(probit_fixture):
     x, y = probit_fixture
     fitted = Model(outcome=probit(), **SMALL).fit(x, y, random_state=1, n_chains=1)
@@ -131,7 +133,7 @@ def test_arviz_reads_the_result(gaussian_fixture):
     assert "sigma" in str(summary)
 
 
-@pytest.mark.skipif(not _native.EXPERIMENTAL, reason="built without the feature")
+@experimental
 def test_the_heavy_tailed_replicates_are_at_sigma(gaussian_fixture):
     x, y = gaussian_fixture
 

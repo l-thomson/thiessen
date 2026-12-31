@@ -14,13 +14,42 @@ Phi^-1(ybar) at fit, the BART \code{binaryOffset} default.}
 An object of class \code{c("thiessen_probit", "thiessen_outcome")}.
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+}
+\details{
+Binary AddiVortes (Stone, Ogundimu and Gosling, 2025):
 P(y = 1 | x) = Phi(c + f(x)) with the Albert and Chib (1993) latent
 augmentation. The latent scale is fixed at 1 for identification, so a
 variance ensemble is not available under this family.
 }
+\section{Experimental}{
+
+
+This family is compiled only into a core built with its \code{experimental}
+Cargo feature. The constructor exists in every build, so a script
+naming the family is portable, but a fit or a validated configuration
+is rejected with the condition class \code{thiessen_requires_feature}
+unless the package was installed from source with
+\code{THIESSEN_EXPERIMENTAL=1} in the environment; \code{\link[=core_experimental]{core_experimental()}}
+reports the setting of the build in use. An experimental family sits
+outside semantic versioning: its configuration and the values it draws
+may change in any release. The table of experimental items and their
+status is
+\href{https://github.com/l-thomson/thiessen/blob/dev/docs/experimental.md}{\code{docs/experimental.md}}.
+}
+
 \examples{
+\dontshow{if (core_experimental()) withAutoprint(\{ # examplesIf}
 probit_outcome()
+\dontshow{\}) # examplesIf}
+}
+\references{
+Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary
+AddiVortes: (Bayesian) additive Voronoi tessellations for binary
+classification with an application to predicting home mortgage
+application outcomes. arXiv:2503.21792.
+\doi{10.48550/arXiv.2503.21792}
 }
 \seealso{
-\code{\link[=gaussian_outcome]{gaussian_outcome()}}, \code{\link[=thiessen_control]{thiessen_control()}}
+\code{\link[=thiessen_control]{thiessen_control()}}, \code{\link[=core_experimental]{core_experimental()}}
 }

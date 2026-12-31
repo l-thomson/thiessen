@@ -3,7 +3,7 @@
 #' The configuration of Stone and Gosling (2025), s. 2, in the shape the
 #' core stores it: an outcome family, one parameter group per ensemble,
 #' and the sweep schedule. Each part has its own constructor with its own
-#' documentation: [gaussian_outcome()] and [probit_outcome()] for the family,
+#' documentation: [gaussian_outcome()] for the family,
 #' [term_params()] for an ensemble, and [general_params()] for the
 #' schedule. An argument left at its default gives the core's default, so
 #' `thiessen_control()` is the published configuration.
@@ -26,13 +26,13 @@
 #' checked against the response and a mismatch is an error naming both;
 #' see [addivortes()].
 #'
-#' The models reachable with [gaussian_outcome()] and [probit_outcome()]
-#' are the published method and follow semantic versioning. Everything
-#' else the core crate adds sits behind its `experimental` Cargo feature,
+#' The models reachable with [gaussian_outcome()] are the published
+#' method and follow semantic versioning. Everything else the core crate
+#' adds sits behind its `experimental` Cargo feature,
 #' which a released build does not enable, so a configuration or a saved
 #' fit naming such an option is rejected with the condition class
 #' `thiessen_requires_feature`. The families it gates each have a
-#' constructor here ([tobit_outcome()], [aft_outcome()],
+#' constructor here ([probit_outcome()], [tobit_outcome()], [aft_outcome()],
 #' [interval_censored_outcome()], [ordinal_outcome()],
 #' [student_t_outcome()] and [laplace_outcome()]), so naming one is
 #' portable, and a build accepting them is installed from source with
@@ -48,9 +48,8 @@
 #' of the documented options is valid to run and is not separately
 #' verified.
 #'
-#' @param outcome The outcome family, from [gaussian_outcome()],
-#'   [probit_outcome()] or one of the experimental constructors listed
-#'   under Details.
+#' @param outcome The outcome family, from [gaussian_outcome()] or one of
+#'   the experimental constructors listed under Details.
 #'   `NULL`, the default, takes the family the response selects.
 #' @param mean_params The ensemble describing the average, from
 #'   [term_params()].
@@ -73,8 +72,6 @@
 #'
 #' @examples
 #' thiessen_control(tessellations = 50)
-#'
-#' thiessen_control(outcome = probit_outcome())
 #'
 #' thiessen_control(
 #'   outcome = gaussian_outcome(nu = 10),

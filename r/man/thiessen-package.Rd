@@ -4,9 +4,9 @@
 \name{thiessen-package}
 \alias{thiessen}
 \alias{thiessen-package}
-\title{thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)}
+\title{thiessen: AddiVortes and Related Bayesian Tessellation Models}
 \description{
-Bayesian regression on a sum of Voronoi tessellations (AddiVortes; Stone and Gosling, 2025, \doi{10.1080/10618600.2024.2414104}), a variant of BART (Chipman, George and McCulloch, 2010, \doi{10.1214/09-AOAS285}) in which a cell is a region of the covariate space rather than a box. Provides the Gaussian, binary probit and heteroscedastic models, with methods for prediction, posterior intervals and summaries. Further outcome families are experimental and reach a fit only in a source build made with the environment variable 'THIESSEN_EXPERIMENTAL' set to 1. The sampler is the 'thiessen' Rust crate, built and linked from vendored sources.
+Fits AddiVortes, Bayesian regression on a sum of Voronoi tessellations (Stone and Gosling, 2025, \doi{10.1080/10618600.2024.2414104}), a variant of BART (Chipman, George and McCulloch, 2010, \doi{10.1214/09-AOAS285}) in which a cell is a region of the covariate space rather than a box. addivortes() provides the Gaussian and heteroscedastic models, with methods for prediction, posterior intervals and summaries. The authors' R package 'AddiVortes' is the reference implementation. Further outcome families are experimental and reach a fit only in a source build made with the environment variable 'THIESSEN_EXPERIMENTAL' set to 1. The sampler is the 'thiessen' 'Rust' crate, built and linked from vendored sources.
 }
 \references{
 Chipman, H. A., George, E. I. and McCulloch, R. E. (2010). BART: Bayesian
@@ -27,11 +27,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Leo Thomson \email{hello@leothomson.dev}
+\strong{Maintainer}: Leo Thomson \email{hello@leothomson.dev} (\href{https://orcid.org/0009-0004-8353-547X}{ORCID})
 
 Authors:
 \itemize{
-  \item Leo Thomson \email{hello@leothomson.dev}
+  \item Leo Thomson \email{hello@leothomson.dev} (\href{https://orcid.org/0009-0004-8353-547X}{ORCID})
 }
 
 Other contributors:

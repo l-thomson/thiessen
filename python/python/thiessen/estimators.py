@@ -3,7 +3,9 @@
 `AddiVortesRegressor` fits the Gaussian model, with the heteroscedastic
 extension when a variance ensemble is attached; `AddiVortesClassifier`
 fits the binary probit model; `XAddiVortesRegressor` fits the Gaussian
-model's ensemble by the XAddiVortes fast fit. All three meet the
+model's ensemble by the XAddiVortes fast fit. The last two are
+experimental: they need a core built with the ``experimental`` feature,
+and raise `RequiresFeatureError` at `fit` without it. All three meet the
 scikit-learn estimator contract, so they compose with `Pipeline`,
 `GridSearchCV`, `cross_val_score` and `sklearn.inspection`, and the
 parameter groups implement ``get_params``/``set_params``, so grid search
@@ -600,10 +602,11 @@ class AddiVortesRegressor(RegressorMixin, _BaseAddiVortes):
 
 
 class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
-    """AddiVortes binary classification.
+    """AddiVortes binary classification. Experimental.
 
     The probit model P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993)
-    augmentation. Two classes only.
+    augmentation. Two classes only. Needs a core built with the
+    ``experimental`` feature; `fit` raises `RequiresFeatureError` without it.
 
     Parameters
     ----------
@@ -689,7 +692,7 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
     >>> y = (X[:, 0] > 0.5).astype(int)
     >>> model = AddiVortesClassifier(mean_params=TermParams(tessellations=10),
     ...                              burn_in=20, draws=40, random_state=1)
-    >>> model.fit(X, y).predict_proba(X).shape
+    >>> model.fit(X, y).predict_proba(X).shape  # doctest: +SKIP
     (60, 2)
     """
 
