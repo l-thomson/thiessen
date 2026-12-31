@@ -70,6 +70,18 @@ separately verified (`docs/models.md`, Validation).
 {"outcome":{"ordinal":{"categories":4,"offset":-0.1,"cutpoint_sd":1.0}},"mean_params":{"tessellations":3,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"omega":0.8},"cell":{}},"variance_params":{"tessellations":null,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"omega":0.8},"cell":{}},"general_params":{"burn_in":200,"draws":1000,"thinning":1,"prior_only":false}}
 ```
 
+## nominal (experimental)
+
+```json
+{"outcome":{"nominal":{"categories":3,"tau":1.0,"sample_tau":true,"tau_shape":2.0,"tau_scale":1.0,"joint_updates":true}},"mean_params":{"tessellations":3,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"omega":0.8},"cell":{}},"variance_params":{"tessellations":null,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"omega":0.8},"cell":{}},"general_params":{"burn_in":200,"draws":1000,"thinning":1,"prior_only":false}}
+```
+
+## nominal, conjugate update alone (experimental)
+
+```json
+{"outcome":{"nominal":{"categories":3,"tau":1.0,"sample_tau":true,"tau_shape":2.0,"tau_scale":1.0,"joint_updates":false}},"mean_params":{"tessellations":3,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"omega":0.8},"cell":{}},"variance_params":{"tessellations":null,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"omega":0.8},"cell":{}},"general_params":{"burn_in":200,"draws":1000,"thinning":1,"prior_only":false}}
+```
+
 ## spherical metric
 
 ```json

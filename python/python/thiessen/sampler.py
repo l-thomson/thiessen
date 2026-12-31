@@ -36,6 +36,7 @@ from ._fast import _fast_json
 from ._params import Outcome
 from ._response import (
     _as_response,
+    _by_class,
     _check_family,
     _new_sampler,
     _resolve_outcome,
@@ -61,9 +62,8 @@ class Sampler:
         The design, under the input-data contract of `thiessen.Model.fit`.
     y : array_like
         The response, in the shapes `thiessen.Model.fit` takes: a numeric
-        array, a boolean array or ``Categorical`` of labels, an ordered
-        ``Categorical``, a structured survival array or a two-column array
-        of bounds.
+        array, a boolean array, an ordered or unordered ``Categorical``, a
+        structured survival array or a two-column array of bounds.
     outcome : Outcome, optional
         The outcome family, from a constructor of `thiessen.families`.
         `None` takes the family the response selects, as
@@ -240,14 +240,15 @@ class Sampler:
         -------
         numpy.ndarray of shape (n_samples,)
             f(x_i) on the caller's scale, or c + f(x_i) under the probit
-            family.
+            family. Under the nominal family the mean utility of each class,
+            of shape (n_samples, n_classes).
 
         Raises
         ------
         ThiessenError
             After `finish`.
         """
-        return self._sampler.fitted_values()
+        return _by_class(self._sampler.config, self._sampler.fitted_values())
 
     def noise_variances(self) -> npt.NDArray[np.float64]:
         """Return the current variance of y given f at each training row.

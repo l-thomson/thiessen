@@ -46,9 +46,9 @@ impl Sigma2Mode {
 
 /// The response contract an outcome model imposes, checked at fit. A
 /// `Continuous` response is min-max scaled to [-0.5, 0.5] over its
-/// training range; a `Binary` response holds labels in {0, 1} and an
-/// `Ordinal` response integer category codes, neither scaled, the model
-/// working on its latent scale.
+/// training range; a `Binary` response holds labels in {0, 1}, an
+/// `Ordinal` or a `Nominal` one integer category codes, none of them
+/// scaled, the model working on its latent scale.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RequiredData {
     Continuous,
@@ -56,6 +56,8 @@ pub(crate) enum RequiredData {
     Binary,
     #[cfg(feature = "experimental")]
     Ordinal,
+    #[cfg(feature = "experimental")]
+    Nominal,
 }
 
 /// An observation model behind the mean ensemble.

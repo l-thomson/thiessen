@@ -48,6 +48,10 @@ interval_fixture <- function(y) {
   survival::Surv(lower, upper, type = "interval2")
 }
 
+nominal_fixture <- function(n) {
+  factor(c("red", "green", "blue")[(seq_len(n) %/% 5) %% 3 + 1])
+}
+
 ordered_fixture <- function(n) {
   factor(
     c("lo", "mid", "hi")[(seq_len(n) %% 3) + 1],

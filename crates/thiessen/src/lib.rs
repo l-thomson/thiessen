@@ -154,8 +154,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[cfg(feature = "experimental")]
 pub use config::{
     AftParams, Basis, DegreesOfFreedom, DirichletParams, Inclusion, IntervalCensoredParams,
-    LaplaceParams, Membership, MomentumParams, OrdinalParams, ProbitParams, StudentTParams,
-    TobitParams,
+    LaplaceParams, Membership, MomentumParams, NominalParams, OrdinalParams, ProbitParams,
+    StudentTParams, TobitParams,
 };
 pub use config::{
     CellParams, Config, GaussianParams, GeneralParams, GeometryParams, Outcome, SigmaHat,

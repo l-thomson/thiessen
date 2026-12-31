@@ -4,9 +4,10 @@ The shapes are the ones the Python ecosystem already uses, and the rule is
 ``glm``'s: the response selects the family where none is named, a named
 family is checked against the response, and nothing is coerced. A numeric
 array selects the Gaussian family, a boolean array or a two-category
-``Categorical`` the probit family, an ordered ``Categorical`` the ordinal
-family, a structured survival array (the scikit-survival layout) the AFT
-family, and a two-column array of bounds the interval-censored family.
+``Categorical`` the probit family, any other unordered ``Categorical`` the
+nominal family, an ordered ``Categorical`` the ordinal family, a structured
+survival array (the scikit-survival layout) the AFT family, and a two-column
+array of bounds the interval-censored family.
 """
 
 from __future__ import annotations
@@ -21,11 +22,12 @@ import numpy.typing as npt
 from . import _native
 from ._arrays import _as_numeric
 from ._params import Outcome
-from .families import Aft, Gaussian, IntervalCensored, Ordinal, Probit
+from .families import Aft, Gaussian, IntervalCensored, Nominal, Ordinal, Probit
 
 __all__ = [
     "Response",
     "_as_response",
+    "_by_class",
     "_check_family",
     "_family_name",
     "_fit",
@@ -34,6 +36,7 @@ __all__ = [
     "_resolve_outcome",
     "_sampler_family",
     "_set_response",
+    "_with_categories",
 ]
 
 Float = npt.NDArray[np.float64]
@@ -59,7 +62,7 @@ class Response:
         ``'interval_censored'``.
     shape : str
         The response shape: ``'numeric'``, ``'binary'``, ``'ordered'``,
-        ``'right'`` or ``'interval'``.
+        ``'nominal'``, ``'right'`` or ``'interval'``.
     y : numpy.ndarray
         The numeric response of a plain kind; the category codes of a
         ``Categorical``.
@@ -100,6 +103,7 @@ SHAPE_FAMILY = {
     "numeric": "gaussian",
     "binary": "probit",
     "ordered": "ordinal",
+    "nominal": "nominal",
     "right": "aft",
     "interval": "interval_censored",
 }
@@ -107,7 +111,8 @@ SHAPE_FAMILY = {
 #: The response shapes each outcome family accepts when named: the families
 #: over a real line take a numeric array, the probit family a boolean array
 #: or the numbers 0 and 1, the ordinal family an ordered `Categorical` or
-#: integer codes, and each censored family the one shape that selects it.
+#: integer codes, the nominal family an unordered one, labels or integer
+#: codes, and each censored family the one shape that selects it.
 FAMILY_SHAPES = {
     "gaussian": ("numeric",),
     "tobit": ("numeric",),
@@ -115,6 +120,7 @@ FAMILY_SHAPES = {
     "laplace": ("numeric",),
     "probit": ("binary", "numeric"),
     "ordinal": ("ordered", "numeric"),
+    "nominal": ("nominal", "binary", "numeric"),
     "aft": ("right",),
     "interval_censored": ("interval",),
 }
@@ -123,6 +129,7 @@ SHAPE_LABEL = {
     "numeric": "a numeric array",
     "binary": "a boolean or two-category response",
     "ordered": "an ordered Categorical",
+    "nominal": "an unordered Categorical of three or more categories",
     "right": "a structured survival array",
     "interval": "a two-column array of bounds",
 }
@@ -141,7 +148,7 @@ def _categorical(y: Any) -> Any:
 
 
 def _categorical_response(categorical: Any) -> Response:
-    """Parse a pandas categorical: ordered as ordinal codes, two as labels.
+    """Parse a pandas categorical: its codes, and the shape they make.
 
     The codes are 0 to K - 1 in category order, the scikit-learn
     ``OrdinalEncoder`` convention.
@@ -153,12 +160,10 @@ def _categorical_response(categorical: Any) -> Response:
     values = np.ascontiguousarray(codes, dtype=np.float64)
     if categorical.ordered:
         return Response("plain", "ordered", y=values, categories=categories)
-    if len(categories) != 2:
-        raise ValueError(
-            "a Categorical response must have two categories, or be ordered; "
-            f"got {len(categories)} unordered categories"
-        )
-    return Response("plain", "binary", y=values, categories=categories)
+    if len(categories) < 2:
+        raise ValueError("a Categorical response must have at least two categories")
+    shape = "binary" if len(categories) == 2 else "nominal"
+    return Response("plain", shape, y=values, categories=categories)
 
 
 def _survival_response(y: Any) -> Response:
@@ -272,6 +277,8 @@ def _family_of(response: Response) -> Outcome:
         return Probit()
     if family == "ordinal":
         return Ordinal(categories=len(response.categories or ()))
+    if family == "nominal":
+        return Nominal(categories=len(response.categories or ()))
     if family == "aft":
         return Aft()
     if family == "interval_censored":
@@ -283,8 +290,8 @@ def _resolve_outcome(outcome: Outcome | None, response: Response) -> Outcome:
     """Return the outcome family resolved against the response.
 
     `None` takes the family the response selects; a named family is
-    checked against the response and never coerced. The ordinal family
-    takes its category count from an ordered `Categorical` where the
+    checked against the response and never coerced. The ordinal and nominal
+    families take their category count from the response where the
     constructor left it unset.
 
     Parameters
@@ -302,23 +309,28 @@ def _resolve_outcome(outcome: Outcome | None, response: Response) -> Outcome:
     Raises
     ------
     ValueError
-        For a family the response does not fit, an ordinal category count
-        disagreeing with the categories, or an ordinal family over integer
+        For a family the response does not fit, a category count disagreeing
+        with the categories, or an ordinal or nominal family over integer
         codes with no category count.
     """
     if outcome is None:
         return _family_of(response)
     _check_family(_family_name(outcome), response)
-    if not isinstance(outcome, Ordinal):
+    if not isinstance(outcome, Ordinal | Nominal):
         return outcome
-    if response.categories is None:
+    if response.shape == "numeric":
         if outcome.categories is None:
             raise ValueError(
-                "ordinal() needs categories over integer codes; "
-                "an ordered Categorical response carries its own"
+                f"{outcome._tag}() needs categories over integer codes; "
+                "a Categorical response carries its own"
             )
         return outcome
-    count = len(response.categories)
+    count = 2 if response.categories is None else len(response.categories)
+    return _with_categories(outcome, count)
+
+
+def _with_categories(outcome: Ordinal | Nominal, count: int) -> Ordinal | Nominal:
+    """Return the family with the category count of the response."""
     if outcome.categories is None:
         return type(outcome)(**{**outcome.get_params(deep=False), "categories": count})
     if outcome.categories != count:
@@ -414,6 +426,21 @@ def _log_likelihood(fitted: _native.Fitted, design: Float, response: Response) -
             design, response.lower, response.upper
         )
     return fitted.log_likelihood(design, response.y)
+
+
+def _by_class(config: str, values: Float, axis: int = 0) -> Float:
+    """Split the rows of `values` into rows and classes.
+
+    The core's values under the nominal family hold the classes of each row
+    in turn along `axis`; under every other family `values` is returned as
+    it is.
+    """
+    outcome: dict[str, Any] = json.loads(config)["outcome"]
+    if "nominal" not in outcome:
+        return values
+    classes = int(outcome["nominal"]["categories"])
+    shape = values.shape
+    return values.reshape((*shape[:axis], -1, classes, *shape[axis + 1 :]))
 
 
 def _sampler_family(sampler: _native.Sampler) -> str:

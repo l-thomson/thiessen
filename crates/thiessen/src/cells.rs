@@ -134,9 +134,17 @@ pub(crate) trait CellFamily: sealed::Sealed {
         accumulate_by_add(self, cells, input, weights, partials, b, context, out);
     }
 
+    /// The values of a cell. With more than one, `input`, the partials and
+    /// the total hold the rows of one value after those of another, as the
+    /// statistics and the draws do the cells.
+    fn contrasts(&self) -> usize {
+        1
+    }
+
     /// Under hard membership and the constant basis, each observation's
-    /// partial against its cell value `mus[cells[i] as usize]` into `partials`,
-    /// and its [`add`] to `out`, which [`begin`] has started.
+    /// partial against the value of its cell in `context.tessellation`
+    /// into `partials`, and its [`add`] to `out`, which [`begin`] has
+    /// started.
     ///
     /// [`add`]: Self::add
     /// [`begin`]: Self::begin
@@ -144,7 +152,6 @@ pub(crate) trait CellFamily: sealed::Sealed {
     fn hard_partials(
         &self,
         cells: &[CellIndex],
-        mus: &[f64],
         input: &[f64],
         weights: &[f64],
         total: &[f64],
@@ -152,26 +159,23 @@ pub(crate) trait CellFamily: sealed::Sealed {
         context: &Context,
         out: &mut Self::Stats,
     ) {
-        hard_partials_by_add(
-            self, cells, mus, input, weights, total, partials, context, out,
-        );
+        hard_partials_by_add(self, cells, input, weights, total, partials, context, out);
     }
 
-    /// Under hard membership and the constant basis for this tessellation
-    /// and the next, per observation: the total after this tessellation's
-    /// update from `partials[i]` and `mus[cells[i] as usize]` into `total[i]`, then
-    /// [`hard_partials`] of the next tessellation against that total. The
-    /// same operations in the same order as the update followed by the
-    /// next tessellation's own pass.
+    /// Under hard membership and the constant basis for `current` and the
+    /// next tessellation, that of `context`, per observation: the total
+    /// after the update of `current` from `partials[i]` and the value of
+    /// its cell into `total[i]`, then [`hard_partials`] of the next
+    /// tessellation against that total. The same operations in the same
+    /// order as the update followed by the next tessellation's own pass.
     ///
     /// [`hard_partials`]: Self::hard_partials
     #[allow(clippy::too_many_arguments)]
     fn hard_totals_then_partials(
         &self,
         cells: &[CellIndex],
-        mus: &[f64],
+        current: &Tessellation,
         next_cells: &[CellIndex],
-        next_mus: &[f64],
         input: &[f64],
         weights: &[f64],
         total: &mut [f64],
@@ -180,7 +184,7 @@ pub(crate) trait CellFamily: sealed::Sealed {
         out: &mut Self::Stats,
     ) {
         hard_totals_then_partials_by_add(
-            self, cells, mus, next_cells, next_mus, input, weights, total, partials, context, out,
+            self, cells, current, next_cells, input, weights, total, partials, context, out,
         );
     }
 
@@ -250,7 +254,6 @@ fn accumulate_by_add<F: CellFamily + ?Sized>(
 fn hard_partials_by_add<F: CellFamily + ?Sized>(
     family: &F,
     cells: &[CellIndex],
-    mus: &[f64],
     input: &[f64],
     weights: &[f64],
     total: &[f64],
@@ -259,6 +262,7 @@ fn hard_partials_by_add<F: CellFamily + ?Sized>(
     out: &mut F::Stats,
 ) {
     let n = cells.len();
+    let mus = &context.tessellation.mus;
     let (input, weights, total) = (&input[..n], &weights[..n], &total[..n]);
     let partials = &mut partials[..n];
     for i in 0..n {
@@ -281,9 +285,8 @@ fn hard_partials_by_add<F: CellFamily + ?Sized>(
 fn hard_totals_then_partials_by_add<F: CellFamily + ?Sized>(
     family: &F,
     cells: &[CellIndex],
-    mus: &[f64],
+    current: &Tessellation,
     next_cells: &[CellIndex],
-    next_mus: &[f64],
     input: &[f64],
     weights: &[f64],
     total: &mut [f64],
@@ -292,6 +295,7 @@ fn hard_totals_then_partials_by_add<F: CellFamily + ?Sized>(
     out: &mut F::Stats,
 ) {
     let n = cells.len();
+    let (mus, next_mus) = (&current.mus, &context.tessellation.mus);
     let (next_cells, input, weights) = (&next_cells[..n], &input[..n], &weights[..n]);
     let (total, partials) = (&mut total[..n], &mut partials[..n]);
     for i in 0..n {
@@ -320,6 +324,10 @@ pub(crate) struct GaussianCells {
     /// The linear cell basis ([`Basis::Linear`](crate::Basis)); reachable
     /// only through the `experimental` configuration surface.
     pub linear: bool,
+    /// The values of a cell, independent a priori and given the cells: the
+    /// K - 1 contrasts of the nominal model, 1 under every other. More
+    /// than one needs hard membership and the constant basis.
+    pub contrasts: usize,
 }
 
 /// Per-cell (n_k, W_k, S_k) accumulated in ascending observation order;
@@ -328,7 +336,8 @@ pub(crate) struct GaussianCells {
 /// b_k = sum w r u with q = d + 1. Under soft membership one block for
 /// the whole tessellation, q = b, A = W' D W and b = W' D r with W the
 /// n x b membership weights and D the observation precisions; `count`
-/// still holds the hard assignment for the occupancy rule.
+/// still holds the hard assignment for the occupancy rule. With several
+/// contrasts `cells` holds the b cells of one after those of another.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct GaussianStats {
     pub cells: Vec<GaussianCell>,
@@ -376,8 +385,77 @@ impl Stats for GaussianStats {
     }
 }
 
+impl GaussianCells {
+    /// [`CellFamily::hard_partials`] for one contrast: the cell values
+    /// `mus` and the statistics `stats` are its own, as are the rows of
+    /// the other buffers.
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    fn partials_of_contrast(
+        &self,
+        cells: &[CellIndex],
+        mus: &[f64],
+        input: &[f64],
+        weights: &[f64],
+        total: &[f64],
+        partials: &mut [f64],
+        uniform: Option<&[f64]>,
+        stats: &mut [GaussianCell],
+    ) {
+        let n = cells.len();
+        let (input, weights, total) = (&input[..n], &weights[..n], &total[..n]);
+        let partials = &mut partials[..n];
+        let stats = &mut stats[..mus.len()];
+        let weigh = uniform.is_none();
+        for i in 0..n {
+            let partial = self.partial(input[i], total[i], mus[cells[i] as usize]);
+            partials[i] = partial;
+            stats[cells[i] as usize].add(weights[i], partial, weigh);
+        }
+        if let Some(running) = uniform {
+            weigh_by_count(stats, running);
+        }
+    }
+
+    /// [`CellFamily::hard_totals_then_partials`] for one contrast.
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    fn totals_then_partials_of_contrast(
+        &self,
+        cells: &[CellIndex],
+        mus: &[f64],
+        next_cells: &[CellIndex],
+        next_mus: &[f64],
+        input: &[f64],
+        weights: &[f64],
+        total: &mut [f64],
+        partials: &mut [f64],
+        uniform: Option<&[f64]>,
+        stats: &mut [GaussianCell],
+    ) {
+        let n = cells.len();
+        let (next_cells, input, weights) = (&next_cells[..n], &input[..n], &weights[..n]);
+        let (total, partials) = (&mut total[..n], &mut partials[..n]);
+        let stats = &mut stats[..next_mus.len()];
+        let weigh = uniform.is_none();
+        for i in 0..n {
+            total[i] = self.total(input[i], partials[i], mus[cells[i] as usize]);
+            let partial = self.partial(input[i], total[i], next_mus[next_cells[i] as usize]);
+            partials[i] = partial;
+            stats[next_cells[i] as usize].add(weights[i], partial, weigh);
+        }
+        if let Some(running) = uniform {
+            weigh_by_count(stats, running);
+        }
+    }
+}
+
 impl CellFamily for GaussianCells {
     type Stats = GaussianStats;
+
+    fn contrasts(&self) -> usize {
+        self.contrasts
+    }
 
     fn partial(&self, input: f64, total: f64, own: f64) -> f64 {
         input - total + own
@@ -389,7 +467,8 @@ impl CellFamily for GaussianCells {
 
     fn begin(&self, b: usize, context: &Context, out: &mut GaussianStats) {
         out.cells.clear();
-        out.cells.resize(b, GaussianCell::default());
+        out.cells
+            .resize(b * self.contrasts, GaussianCell::default());
         out.a.clear();
         out.bvec.clear();
         out.u.clear();
@@ -441,7 +520,6 @@ impl CellFamily for GaussianCells {
     fn hard_partials(
         &self,
         cells: &[CellIndex],
-        mus: &[f64],
         input: &[f64],
         weights: &[f64],
         total: &[f64],
@@ -451,21 +529,21 @@ impl CellFamily for GaussianCells {
     ) {
         if self.linear {
             return hard_partials_by_add(
-                self, cells, mus, input, weights, total, partials, context, out,
+                self, cells, input, weights, total, partials, context, out,
             );
         }
-        let n = cells.len();
-        let (input, weights, total) = (&input[..n], &weights[..n], &total[..n]);
-        let partials = &mut partials[..n];
-        let stats = &mut out.cells[..mus.len()];
-        let weigh = context.uniform.is_none();
-        for i in 0..n {
-            let partial = self.partial(input[i], total[i], mus[cells[i] as usize]);
-            partials[i] = partial;
-            stats[cells[i] as usize].add(weights[i], partial, weigh);
-        }
-        if let Some(running) = context.uniform {
-            weigh_by_count(stats, running);
+        let (n, b) = (cells.len(), context.tessellation.n_cells());
+        for r in 0..self.contrasts {
+            self.partials_of_contrast(
+                cells,
+                context.tessellation.contrast(r),
+                &input[r * n..],
+                weights,
+                &total[r * n..],
+                &mut partials[r * n..],
+                context.uniform,
+                &mut out.cells[r * b..],
+            );
         }
     }
 
@@ -474,9 +552,8 @@ impl CellFamily for GaussianCells {
     fn hard_totals_then_partials(
         &self,
         cells: &[CellIndex],
-        mus: &[f64],
+        current: &Tessellation,
         next_cells: &[CellIndex],
-        next_mus: &[f64],
         input: &[f64],
         weights: &[f64],
         total: &mut [f64],
@@ -486,23 +563,23 @@ impl CellFamily for GaussianCells {
     ) {
         if self.linear {
             return hard_totals_then_partials_by_add(
-                self, cells, mus, next_cells, next_mus, input, weights, total, partials, context,
-                out,
+                self, cells, current, next_cells, input, weights, total, partials, context, out,
             );
         }
-        let n = cells.len();
-        let (next_cells, input, weights) = (&next_cells[..n], &input[..n], &weights[..n]);
-        let (total, partials) = (&mut total[..n], &mut partials[..n]);
-        let stats = &mut out.cells[..next_mus.len()];
-        let weigh = context.uniform.is_none();
-        for i in 0..n {
-            total[i] = self.total(input[i], partials[i], mus[cells[i] as usize]);
-            let partial = self.partial(input[i], total[i], next_mus[next_cells[i] as usize]);
-            partials[i] = partial;
-            stats[next_cells[i] as usize].add(weights[i], partial, weigh);
-        }
-        if let Some(running) = context.uniform {
-            weigh_by_count(stats, running);
+        let (n, b) = (cells.len(), context.tessellation.n_cells());
+        for r in 0..self.contrasts {
+            self.totals_then_partials_of_contrast(
+                cells,
+                current.contrast(r),
+                next_cells,
+                context.tessellation.contrast(r),
+                &input[r * n..],
+                weights,
+                &mut total[r * n..],
+                &mut partials[r * n..],
+                context.uniform,
+                &mut out.cells[r * b..],
+            );
         }
     }
 
@@ -525,14 +602,17 @@ impl CellFamily for GaussianCells {
         }
         self.begin(b, context, out);
         let n = cells.len();
-        let (weights, partials) = (&weights[..n], &partials[..n]);
-        let stats = &mut out.cells[..b];
+        let weights = &weights[..n];
         let weigh = context.uniform.is_none();
-        for i in 0..n {
-            stats[cells[i] as usize].add(weights[i], partials[i], weigh);
-        }
-        if let Some(running) = context.uniform {
-            weigh_by_count(stats, running);
+        for r in 0..self.contrasts {
+            let partials = &partials[r * n..(r + 1) * n];
+            let stats = &mut out.cells[r * b..(r + 1) * b];
+            for i in 0..n {
+                stats[cells[i] as usize].add(weights[i], partials[i], weigh);
+            }
+            if let Some(running) = context.uniform {
+                weigh_by_count(stats, running);
+            }
         }
     }
 
@@ -599,10 +679,10 @@ impl CellFamily for GaussianCells {
         total
     }
 
-    /// One standard normal per cell; under the linear basis q = d + 1
-    /// standard normals per cell, coefficient order. Under soft
-    /// membership one joint b-dimensional draw, b standard normals in
-    /// cell order.
+    /// One standard normal per cell, for each contrast in turn; under the
+    /// linear basis q = d + 1 standard normals per cell, coefficient
+    /// order. Under soft membership one joint b-dimensional draw, b
+    /// standard normals in cell order.
     fn draw(
         &self,
         stats: &GaussianStats,
@@ -884,6 +964,7 @@ mod tests {
             dims: vec![0],
             mus: vec![0.0],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         };
         (Data::from_rows(&rows).unwrap(), t)
@@ -950,6 +1031,7 @@ mod tests {
         let family = GaussianCells {
             sigma_mu_sq: 0.25,
             linear: false,
+            contrasts: 1,
         };
         let stats = accumulated(
             &family,
@@ -984,6 +1066,7 @@ mod tests {
         let family = GaussianCells {
             sigma_mu_sq: 0.25,
             linear: false,
+            contrasts: 1,
         };
         let p = family.partial(0.7, 0.2, 0.05);
         assert_eq!(p, 0.7 - 0.2 + 0.05);
@@ -1000,6 +1083,7 @@ mod tests {
         let family = GaussianCells {
             sigma_mu_sq: 0.25,
             linear: false,
+            contrasts: 1,
         };
         let stats = accumulated(
             &family,
@@ -1076,6 +1160,7 @@ mod tests {
             let family = GaussianCells {
                 sigma_mu_sq: 0.05 + 0.4 * (case as f64 / 60.0),
                 linear: false,
+                contrasts: 1,
             };
             let r: Vec<f64> = (0..n).map(|_| standard_normal(&mut rng)).collect();
             let w: Vec<f64> = (0..n)
@@ -1108,6 +1193,7 @@ mod tests {
         let family = GaussianCells {
             sigma_mu_sq: 0.25,
             linear: false,
+            contrasts: 1,
         };
         let stats = accumulated(
             &family,
@@ -1393,6 +1479,7 @@ mod tests {
                 GaussianCells {
                     sigma_mu_sq: 0.25,
                     linear: false,
+                    contrasts: 1,
                 },
                 InverseGammaCells {
                     nu: 3.0,
@@ -1402,21 +1489,28 @@ mod tests {
             )
         }
 
+        /// A tessellation with the cell values `mus`.
+        fn valued(mus: &[f64]) -> Tessellation {
+            Tessellation {
+                mus: mus.to_vec(),
+                ..any_ctx(0).1
+            }
+        }
+
         /// `hard_partials` and its definition, as printed state.
         fn partials_pair<F: CellFamily>(family: &F, c: &Case) -> (String, String) {
-            let (x, t) = any_ctx(c.cells.len());
+            let (x, t) = (any_ctx(c.cells.len()).0, valued(&c.mus));
             let running = running(&c.weights);
             let (fast, definition) = contexts(&x, &t, &running);
             let run = |by_add: bool| {
                 let mut out = F::Stats::default();
                 let mut partials = vec![0.0; c.cells.len()];
-                let (cells, mus, input, weights) = (&c.cells, &c.mus, &c.input, &c.weights);
+                let (cells, input, weights) = (&c.cells, &c.input, &c.weights);
                 if by_add {
                     family.begin(c.mus.len(), &definition, &mut out);
                     hard_partials_by_add(
                         family,
                         cells,
-                        mus,
                         input,
                         weights,
                         &c.total,
@@ -1428,7 +1522,6 @@ mod tests {
                     family.begin(c.mus.len(), &fast, &mut out);
                     family.hard_partials(
                         cells,
-                        mus,
                         input,
                         weights,
                         &c.total,
@@ -1468,7 +1561,7 @@ mod tests {
         /// The fused pass, and the running-total update followed by the
         /// next tessellation's `hard_partials`, as printed state.
         fn fused_pair<F: CellFamily>(family: &F, c: &Case) -> (String, String) {
-            let (x, t) = any_ctx(c.cells.len());
+            let (x, t) = (any_ctx(c.cells.len()).0, valued(&c.next_mus));
             let running = running(&c.weights);
             let (fast, definition) = contexts(&x, &t, &running);
             let n = c.cells.len();
@@ -1477,9 +1570,8 @@ mod tests {
             family.begin(c.next_mus.len(), &fast, &mut fused);
             family.hard_totals_then_partials(
                 &c.cells,
-                &c.mus,
+                &valued(&c.mus),
                 &c.next_cells,
-                &c.next_mus,
                 &c.input,
                 &c.weights,
                 &mut total,
@@ -1498,7 +1590,6 @@ mod tests {
             hard_partials_by_add(
                 family,
                 &c.next_cells,
-                &c.next_mus,
                 &c.input,
                 &c.weights,
                 &total,
@@ -1509,7 +1600,119 @@ mod tests {
             (got, format!("{total:?} {partials:?} {separate:?}"))
         }
 
+        /// The accumulation, the two passes, the marginal and the draw
+        /// under two contrasts against those of a scalar model for each,
+        /// as printed state. The rows and cells of one contrast follow
+        /// those of the other.
+        fn contrasts_pair(first: &Case, second: &Case) -> (String, String) {
+            let (scalar, _) = families();
+            let vector = GaussianCells {
+                contrasts: 2,
+                ..scalar
+            };
+            let join = |of: fn(&Case) -> &Vec<f64>| [&of(first)[..], &of(second)[..]].concat();
+            let (n, next_b) = (first.cells.len(), first.next_mus.len());
+            let x = any_ctx(n).0;
+            let running = running(&first.weights);
+            let run = |family: &GaussianCells,
+                       current: &Tessellation,
+                       next: &Tessellation,
+                       input: &[f64],
+                       (mut total, mut partials): (Vec<f64>, Vec<f64>),
+                       rng: &mut crate::rng::Rng| {
+                let (context, _) = contexts(&x, next, &running);
+                let (cells, next_cells) = (&first.cells, &first.next_cells);
+                let weights = &first.weights;
+                let mut out = GaussianStats::default();
+                let (mut values, mut slopes) = (Vec::new(), Vec::new());
+                let mut seen = Vec::new();
+                family.accumulate(
+                    next_cells, input, weights, &partials, next_b, &context, &mut out,
+                );
+                seen.push(out.clone());
+                family.begin(next_b, &context, &mut out);
+                family.hard_totals_then_partials(
+                    cells,
+                    current,
+                    next_cells,
+                    input,
+                    weights,
+                    &mut total,
+                    &mut partials,
+                    &context,
+                    &mut out,
+                );
+                seen.push(out.clone());
+                family.begin(next_b, &context, &mut out);
+                family.hard_partials(
+                    next_cells,
+                    input,
+                    weights,
+                    &total,
+                    &mut partials,
+                    &context,
+                    &mut out,
+                );
+                seen.push(out.clone());
+                family.draw(&out, rng, &mut values, &mut slopes);
+                (total, partials, seen, values)
+            };
+            let valued = |first: &[f64], second: &[f64]| Tessellation {
+                contrasts: second.to_vec(),
+                ..valued(first)
+            };
+            let start = (join(|c| &c.total), join(|c| &c.partials));
+            let got = run(
+                &vector,
+                &valued(&first.mus, &second.mus),
+                &valued(&first.next_mus, &second.next_mus),
+                &join(|c| &c.input),
+                start,
+                &mut chain_rng(3),
+            );
+            let mut rng = chain_rng(3);
+            let parts = [first, second].map(|c| {
+                run(
+                    &scalar,
+                    &valued(&c.mus, &[]),
+                    &valued(&c.next_mus, &[]),
+                    &c.input,
+                    (c.total.clone(), c.partials.clone()),
+                    &mut rng,
+                )
+            });
+            let joined = (
+                [&parts[0].0[..], &parts[1].0[..]].concat(),
+                [&parts[0].1[..], &parts[1].1[..]].concat(),
+                (0..3)
+                    .map(|i| GaussianStats {
+                        cells: [&parts[0].2[i].cells[..], &parts[1].2[i].cells[..]].concat(),
+                        ..GaussianStats::default()
+                    })
+                    .collect::<Vec<_>>(),
+                [&parts[0].3[..], &parts[1].3[..]].concat(),
+            );
+            (format!("{got:?}"), format!("{joined:?}"))
+        }
+
         proptest! {
+            #[test]
+            fn contrasts_are_scalar_models_that_share_the_cells(c in case()) {
+                // The second contrast is the first with its rows and cell
+                // values in the opposite order.
+                let mirrored = |v: &Vec<f64>| v.iter().rev().copied().collect::<Vec<f64>>();
+                let second = Case {
+                    mus: mirrored(&c.mus),
+                    next_mus: mirrored(&c.next_mus),
+                    input: mirrored(&c.input),
+                    total: mirrored(&c.total),
+                    partials: mirrored(&c.partials),
+                    ..c.clone()
+                };
+                let (got, want) = contrasts_pair(&c, &second);
+                prop_assert_eq!(got, want);
+            }
+
             #[test]
             fn accumulate_equals_its_definition(c in case()) {
                 let (gaussian, inverse_gamma) = families();
@@ -1546,6 +1749,7 @@ mod tests {
             GaussianCells {
                 sigma_mu_sq: 0.25,
                 linear: false,
+                contrasts: 1,
             }
         }
 
@@ -1665,6 +1869,7 @@ mod tests {
                 let family = GaussianCells {
                     sigma_mu_sq: 0.05 + 0.4 * (case as f64 / 60.0),
                     linear: false,
+                    contrasts: 1,
                 };
                 let r: Vec<f64> = (0..n).map(|_| standard_normal(&mut rng)).collect();
                 let prec: Vec<f64> = (0..n)
@@ -1758,6 +1963,7 @@ mod tests {
             GaussianCells {
                 sigma_mu_sq: 0.25,
                 linear: true,
+                contrasts: 1,
             }
         }
 
@@ -1768,6 +1974,7 @@ mod tests {
                 dims: vec![0],
                 mus: vec![0.0],
                 betas: vec![0.0],
+                contrasts: Vec::new(),
                 tau: None,
             }
         }
@@ -1784,6 +1991,7 @@ mod tests {
             let constant = GaussianCells {
                 sigma_mu_sq: 0.25,
                 linear: false,
+                contrasts: 1,
             };
             let a = linear.log_marginal(
                 &accumulated(&linear, &x, &t, &cells, &partials, 1, None),

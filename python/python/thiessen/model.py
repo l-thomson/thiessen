@@ -24,6 +24,7 @@ from ._inference import _to_inference_data
 from ._params import Outcome, Params
 from ._response import (
     _as_response,
+    _by_class,
     _check_family,
     _fit,
     _log_likelihood,
@@ -50,8 +51,9 @@ class Model(Params):
         constructors of `thiessen.families`. `None`, the
         default, takes the family the response selects at `fit`: the
         Gaussian family for a numeric array, the probit family for a
-        boolean array or a two-category ``Categorical``, the ordinal
-        family for an ordered ``Categorical``, the AFT family for a
+        boolean array or a two-category ``Categorical``, the nominal family
+        for any other unordered ``Categorical``, the ordinal family for an
+        ordered ``Categorical``, the AFT family for a
         structured survival array and the interval-censored family for a
         two-column array of bounds. A named family is checked against the
         response and a mismatch is an error naming both.
@@ -170,13 +172,14 @@ class Model(Params):
             The response, one observation per row of `X`: a numeric array
             of shape (n_samples,); a boolean array or a two-category
             pandas ``Categorical`` of labels, or the numbers 0 and 1 under
-            a named probit family; an ordered ``Categorical``, or integer
-            codes 0 to K - 1 under a named ordinal family; a structured
-            array of a boolean event indicator and a time, the layout of
-            ``sksurv.util.Surv.from_arrays``, under the AFT family; or an
-            array of shape (n_samples, 2) of lower and upper bounds, an
-            infinite bound for one-sided censoring and an equal pair for
-            an exact value, under the interval-censored family.
+            a named probit family; an ordered or unordered ``Categorical``,
+            or integer codes 0 to K - 1 under a named ordinal or nominal
+            family; a structured array of a boolean event indicator and a
+            time, the layout of ``sksurv.util.Surv.from_arrays``, under the
+            AFT family; or an array of shape (n_samples, 2) of lower and
+            upper bounds, an infinite bound for one-sided censoring and an
+            equal pair for an exact value, under the interval-censored
+            family.
         random_state : int, numpy.random.Generator, numpy.random.RandomState or None
             The seed. `None` draws fresh entropy. The resolved seed is on
             the returned object.
@@ -469,15 +472,23 @@ class FittedModel:
             The posterior mean of f(x), or of P(y = 1 | x) under the probit
             family. Under the AFT family it is f(x) on the log-time scale,
             under the tobit and interval-censored families the uncensored
-            f(x), and under the ordinal family the expected category.
+            f(x), and under the ordinal family the expected category. Under
+            the nominal family it is the class probabilities, of shape
+            (n_samples, n_classes).
         """
-        return self._fitted.predict(_as_design(X))
+        return self._by_class(self._fitted.predict(_as_design(X)))
+
+    def _by_class(
+        self, values: npt.NDArray[np.float64], axis: int = 0
+    ) -> npt.NDArray[np.float64]:
+        """Return the core's values with the classes as a dimension."""
+        return _by_class(self._fitted.config, values, axis)
 
     def predict_proba(self, X: Any) -> npt.NDArray[np.float64]:
         """Return the posterior mean category probabilities at each row.
 
-        The ordinal family only; the scikit-learn name, one column per
-        category. Experimental, with the family.
+        The ordinal and nominal families only; the scikit-learn name, one
+        column per category. Experimental, with the families.
 
         Parameters
         ----------
@@ -492,7 +503,7 @@ class FittedModel:
         Raises
         ------
         ThiessenError
-            Under a family other than ordinal.
+            Under a family other than ordinal and nominal.
         RequiresFeatureError
             In a build without the core's ``experimental`` feature.
         """
@@ -509,9 +520,10 @@ class FittedModel:
         Returns
         -------
         numpy.ndarray of shape (n_draws, n_samples)
-            Draw-major.
+            Draw-major. Under the nominal family, of shape (n_draws,
+            n_samples, n_classes).
         """
-        return self._fitted.predict_draws(_as_design(X))
+        return self._by_class(self._fitted.predict_draws(_as_design(X)), axis=1)
 
     def predict_latent(self, X: Any) -> npt.NDArray[np.float64]:
         """Return the mean function for every kept draw.
@@ -524,9 +536,11 @@ class FittedModel:
         Returns
         -------
         numpy.ndarray of shape (n_draws, n_samples)
-            f(x), or the latent mean c + f(x) under the probit family.
+            f(x), or the latent mean c + f(x) under the probit family. Under
+            the nominal family the mean utility of each class, of shape
+            (n_draws, n_samples, n_classes).
         """
-        return self._fitted.predict_latent(_as_design(X))
+        return self._by_class(self._fitted.predict_latent(_as_design(X)), axis=1)
 
     def predict_variance(self, X: Any) -> npt.NDArray[np.float64]:
         """Return the variance of y given f for every kept draw.
@@ -564,14 +578,18 @@ class FittedModel:
         Returns
         -------
         numpy.ndarray of shape (n_samples, len(probs))
-            Type 7 interpolation over the kept draws.
+            Type 7 interpolation over the kept draws. Under the nominal
+            family, of shape (n_samples, n_classes, len(probs)).
 
         Raises
         ------
         ThiessenError
             For an empty `probs` or a probability outside (0, 1).
         """
-        return self._fitted.predict_quantiles(_as_design(X), [float(p) for p in probs])
+        quantiles = self._fitted.predict_quantiles(
+            _as_design(X), [float(p) for p in probs]
+        )
+        return self._by_class(quantiles)
 
     def credible_interval(self, X: Any, level: float = 0.95) -> npt.NDArray[np.float64]:
         """Return the central credible interval for the mean at `level`.
@@ -587,9 +605,11 @@ class FittedModel:
         -------
         numpy.ndarray of shape (n_samples, 2)
             Lower and upper ends. On the probability scale under the probit
-            family.
+            family, and under the nominal family, where the shape is
+            (n_samples, n_classes, 2).
         """
-        return self._fitted.credible_interval(_as_design(X), float(level))
+        interval = self._fitted.credible_interval(_as_design(X), float(level))
+        return self._by_class(interval)
 
     def prediction_interval(
         self, X: Any, level: float = 0.95
@@ -612,8 +632,8 @@ class FittedModel:
         Raises
         ------
         ThiessenError
-            Under the probit family, which has no continuous predictive
-            distribution.
+            Under the probit, ordinal and nominal families, which have no
+            continuous predictive distribution.
         """
         return self._fitted.prediction_interval(_as_design(X), float(level))
 
@@ -647,21 +667,22 @@ class FittedModel:
         Returns
         -------
         numpy.ndarray of shape (n_draws,)
-            Empty under the probit family, whose latent variance is one,
-            and under the heteroscedastic model, where `predict_variance`
-            gives s^2(x).
+            Empty under the probit, ordinal and nominal families, whose
+            latent variance is one, and under the heteroscedastic model,
+            where `predict_variance` gives s^2(x).
         """
         return self._fitted.sigma()
 
     def tau(self) -> npt.NDArray[np.float64]:
         """Return tau, the prior standard deviation of f(x), per kept draw.
 
-        Experimental, with the probit family.
+        Experimental, with the probit and nominal families; under the second
+        the standard deviation of each contrast.
 
         Returns
         -------
         numpy.ndarray of shape (n_draws,)
-            Empty outside the probit family and where it holds tau fixed.
+            Empty outside those families and where tau is held fixed.
         """
         return self._fitted.tau()
 
@@ -788,8 +809,9 @@ class FittedModel:
         Returns
         -------
         xarray.DataTree
-            The `posterior` group carries `mu`, the mean function per draw,
-            the per-draw cell and dimension counts, `sigma` under a model
+            The `posterior` group carries `mu`, the mean function per draw
+            (the mean utility of each class under the nominal family), the
+            per-draw cell and dimension counts, `sigma` under a model
             with a global sampled scale, and, where the model samples
             them, `tau`, `offset`, `df`, `cutpoint`, `bandwidth`,
             `inclusion_weight` and `concentration`; `posterior_predictive`

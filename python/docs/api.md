@@ -20,6 +20,8 @@ feature; a configuration naming one otherwise raises
 
 ::: thiessen.ordinal
 
+::: thiessen.nominal
+
 ::: thiessen.student_t
 
 ::: thiessen.laplace

@@ -26,6 +26,7 @@ from thiessen import (
     dirichlet_inclusion,
     gaussian,
     laplace,
+    nominal,
     ordinal,
     soft_membership,
     student_t,
@@ -133,6 +134,14 @@ def catalogue_rows():
         "aft": (Model(**SMALL), survival(events, times)),
         "interval_censored": (Model(**SMALL), np.column_stack([lower, upper])),
         "ordinal": (Model(**SMALL), ordered),
+        "nominal": (
+            Model(outcome=nominal(categories=3), **SMALL),
+            np.array([2, 0, 1])[index // 5 % 3],
+        ),
+        "nominal_tau": (
+            Model(outcome=nominal(categories=3, sample_tau=True), **SMALL),
+            np.array([2, 0, 1])[index // 5 % 3],
+        ),
         "student_t": (Model(outcome=student_t(df=4.0), **SMALL), y),
         "student_t_grid": (Model(outcome=student_t(df=[3.0, 6.0, 12.0]), **SMALL), y),
         "laplace": (Model(outcome=laplace(), **SMALL), y),
@@ -159,7 +168,7 @@ def test_every_row_fits_predicts_and_round_trips(item, tmp_path):
     fitted = model.fit(x, y, random_state=1, n_chains=1)
 
     assert fitted.n_draws == 20
-    assert fitted.predict(x).shape == (48,)
+    assert fitted.predict(x).shape[0] == 48
     assert fitted.log_likelihood(x, y).shape == (20, 48)
     assert np.isfinite(fitted.in_sample_rmse)
     path = tmp_path / f"{item}.json"
@@ -358,10 +367,82 @@ def test_integer_codes_need_a_named_category_count():
 
 
 @experimental
+def test_an_unordered_categorical_reaches_the_nominal_family():
+    pandas = pytest.importorskip("pandas")
+    x, _ = _fixture()
+    _, codes = ROWS["nominal"]
+    y = pandas.Categorical.from_codes(codes, ["blue", "green", "red"])
+
+    fitted = Model(**SMALL).fit(x, y, random_state=1, n_chains=1)
+
+    assert fitted.model == "nominal"
+    assert fitted.config["outcome"]["nominal"]["categories"] == 3
+    np.testing.assert_array_equal(
+        fitted.predict(x), ROWS["nominal"][0].fit(x, codes, 1, 1).predict(x)
+    )
+
+
+@experimental
+def test_the_nominal_values_have_the_classes_as_a_dimension():
+    x, _ = _fixture()
+    model, y = ROWS["nominal"]
+
+    fitted = model.fit(x, y, random_state=1, n_chains=1)
+
+    probs = fitted.predict(x)
+    assert probs.shape == (48, 3)
+    np.testing.assert_allclose(probs.sum(axis=1), 1.0)
+    np.testing.assert_array_equal(fitted.predict_proba(x), probs)
+    draws = fitted.predict_draws(x)
+    assert draws.shape == (20, 48, 3)
+    np.testing.assert_allclose(draws.mean(axis=0), probs)
+    latent = fitted.predict_latent(x)
+    assert latent.shape == (20, 48, 3)
+    np.testing.assert_allclose(latent.sum(axis=2), 0.0, atol=1e-12)
+    terms = np.log(np.take_along_axis(draws, y[None, :, None], axis=2)[:, :, 0])
+    np.testing.assert_allclose(fitted.log_likelihood(x, y), terms)
+    interval = fitted.credible_interval(x, 0.9)
+    assert interval.shape == (48, 3, 2)
+    np.testing.assert_allclose(fitted.predict_quantiles(x, [0.05, 0.95]), interval)
+    assert np.all(interval[..., 0] <= interval[..., 1])
+    assert fitted.tau().size == 0
+    assert fitted.sigma().size == 0
+
+
+@experimental
+def test_the_nominal_groups_have_the_classes_as_a_dimension():
+    x, _ = _fixture()
+    model, y = ROWS["nominal_tau"]
+    fitted = model.fit(x, y, random_state=1, n_chains=2)
+
+    tree = fitted.to_inference_data(x, y)
+
+    assert tree["posterior"]["mu"].shape == (2, 20, 48, 3)
+    assert tree["posterior"]["tau"].shape == (2, 20)
+    replicates = tree["posterior_predictive"]["y"].to_numpy()
+    assert replicates.shape == (2, 20, 48)
+    assert set(np.unique(replicates)) == {0.0, 1.0, 2.0}
+
+
+@experimental
+def test_the_sampler_gives_the_nominal_utilities_by_class():
+    x, _ = _fixture()
+    _, y = ROWS["nominal"]
+    sampler = Sampler(x, y, outcome=nominal(categories=3), random_state=1)
+    sampler.step(3)
+
+    values = sampler.fitted_values()
+    sampler.keep()
+
+    np.testing.assert_allclose(sampler.finish().predict_latent(x)[0], values)
+
+
+@experimental
 @pytest.mark.parametrize(
     ("item", "variables"),
     [
         ("student_t_grid", {"df"}),
+        ("nominal_tau", {"tau"}),
         ("ordinal", {"cutpoint"}),
         ("soft", {"bandwidth"}),
         ("dart", {"inclusion_weight", "concentration"}),

@@ -14,7 +14,7 @@ import numpy as np
 import numpy.typing as npt
 
 from . import _native
-from ._response import Response, _log_likelihood
+from ._response import Response, _by_class, _log_likelihood
 
 __all__ = ["_to_inference_data"]
 
@@ -28,7 +28,8 @@ def _replicates(fitted: _native.Fitted, design: Float, seed: int) -> Float:
     resolved seed, not by the core, so they are reproducible but are not the
     core's draws. Each family's replicate is its own observation model:
     labels under the probit family, category codes through the cutpoints
-    under the ordinal family, a time under the AFT family, a value clipped
+    under the ordinal family and from the class probabilities under the
+    nominal family, a time under the AFT family, a value clipped
     to the limits under the tobit family, and the error of the Student-t
     and Laplace families at the drawn scale.
     """
@@ -37,6 +38,11 @@ def _replicates(fitted: _native.Fitted, design: Float, seed: int) -> Float:
     if model == "probit":
         draws = fitted.predict_draws(design)
         return rng.binomial(1, np.clip(draws, 0.0, 1.0)).astype(np.float64)
+    if model == "nominal":
+        probs = _by_class(fitted.config, fitted.predict_draws(design), axis=1)
+        u = rng.random(probs.shape[:2])
+        below = np.cumsum(probs[:, :, :-1], axis=2)
+        return (u[:, :, None] > below).sum(axis=2).astype(np.float64)
     latent = fitted.predict_latent(design)
     n_draws, n_rows = latent.shape
     if model == "ordinal":
@@ -138,12 +144,12 @@ def _to_inference_data(
 
     latent = fitted.predict_latent(design)
     posterior: dict[str, npt.NDArray[np.float64]] = {
-        "mu": by_chain(latent),
+        "mu": by_chain(_by_class(fitted.config, latent, axis=1)),
         "cell_count": by_chain(np.asarray(fitted.cell_counts())),
         "dimension_count": by_chain(np.asarray(fitted.dimension_counts())),
     }
     # Each is empty under the models that do not sample it: sigma under
-    # the probit and ordinal models and the heteroscedastic model, the
+    # the probit, ordinal, nominal and heteroscedastic models, the
     # rest outside the experimental item that draws it.
     sampled = {
         "sigma": np.asarray(fitted.sigma()),

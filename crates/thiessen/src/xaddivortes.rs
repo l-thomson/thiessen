@@ -576,6 +576,7 @@ mod algorithm {
             dims,
             mus: vec![0.0; cells],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         }
     }
@@ -1400,6 +1401,7 @@ mod algorithm {
                 dims,
                 mus: vec![0.0],
                 betas: Vec::new(),
+                contrasts: Vec::new(),
                 tau: None,
             };
             let w = usage_weights(&[t(vec![0, 2]), t(vec![2]), t(vec![2, 3])], 5);
@@ -1445,6 +1447,7 @@ mod algorithm {
                 dims: vec![0],
                 mus: vec![0.0, 0.0],
                 betas: Vec::new(),
+                contrasts: Vec::new(),
                 tau: None,
             };
             let resid = [1.0, 3.0, -2.0];

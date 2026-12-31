@@ -20,6 +20,11 @@ the core crate version the package builds against, which
   which few matter; `MomentumParams` adapts its covariate proposals over
   the burn-in. `gaussian(sigma_hat="lasso")` calibrates the sigma^2 prior
   with a Lasso fit.
+- (experimental) `nominal()`, the label-symmetric multinomial probit model
+  of Stone and Gosling (in preparation), for an unordered `Categorical` of
+  three or more categories, which selects it, or integer codes. The values of
+  `FittedModel.predict` and its siblings have the classes as a further
+  dimension. `AddiVortesClassifier` fits it to more than two classes.
 
 ## [0.4.0] - 2026-12-09
 

@@ -56,12 +56,12 @@ ensemble's size without spelling the group, since that count is the
 single number most fits tune. Every other setting is named in its
 group.
 
-\code{outcome} left \code{NULL} takes the family from the response at fit: a
-numeric vector the Gaussian family, a two-level factor the probit
-family, an ordered factor the ordinal family, and a \code{\link[survival:Surv]{survival::Surv()}}
-the AFT or the interval-censored family by its type. A named family is
-checked against the response and a mismatch is an error naming both;
-see \code{\link[=addivortes]{addivortes()}}.
+\code{outcome} left \code{NULL} takes the family from the response at fit: a numeric
+vector the Gaussian family, a two-level factor the probit family, a factor of
+more levels the nominal family, an ordered factor the ordinal family, and a
+\code{\link[survival:Surv]{survival::Surv()}} the AFT or the interval-censored family by its type. A
+named family is checked against the response and a mismatch is an error
+naming both; see \code{\link[=addivortes]{addivortes()}}.
 
 The models reachable with \code{\link[=gaussian_outcome]{gaussian_outcome()}} are the published
 method and follow semantic versioning. Everything else the core crate
@@ -70,7 +70,7 @@ which a released build does not enable, so a configuration or a saved
 fit naming such an option is rejected with the condition class
 \code{thiessen_requires_feature}. The families it gates each have a
 constructor here (\code{\link[=probit_outcome]{probit_outcome()}}, \code{\link[=tobit_outcome]{tobit_outcome()}}, \code{\link[=aft_outcome]{aft_outcome()}},
-\code{\link[=interval_censored_outcome]{interval_censored_outcome()}}, \code{\link[=ordinal_outcome]{ordinal_outcome()}},
+\code{\link[=interval_censored_outcome]{interval_censored_outcome()}}, \code{\link[=ordinal_outcome]{ordinal_outcome()}}, \code{\link[=nominal_outcome]{nominal_outcome()}},
 \code{\link[=student_t_outcome]{student_t_outcome()}} and \code{\link[=laplace_outcome]{laplace_outcome()}}), so naming one is
 portable, and a build accepting them is installed from source with
 \code{THIESSEN_EXPERIMENTAL=1} in the environment; \code{\link[=core_experimental]{core_experimental()}}

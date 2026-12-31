@@ -136,6 +136,10 @@ catalogue_rows <- function() {
       control = function() small_control(),
       y = ordered_fixture(n)
     ),
+    nominal = list(
+      control = function() small_control(),
+      y = nominal_fixture(n)
+    ),
     student_t = list(
       control = function() {
         small_control(outcome = student_t_outcome(df = 4))
@@ -170,7 +174,7 @@ test_that("every row of the catalogue is reachable from addivortes()", {
     }
     fit <- addivortes(x, row$y, row$control(), seed = 1, chains = 1)
     expect_s3_class(fit, "thiessen")
-    expect_length(predict(fit), nrow(x))
+    expect_identical(NROW(predict(fit)), nrow(x))
     copy <- unserialize(serialize(fit, NULL))
     expect_identical(predict(copy), predict(fit), label = name)
     expect_identical(
@@ -251,6 +255,113 @@ test_that("an ordered factor reaches the ordinal family", {
     ),
     "levels",
     class = "thiessen_error"
+  )
+})
+
+test_that("a factor of three levels reaches the nominal family", {
+  skip_if_not(core_experimental())
+  fixture <- small_fixture()
+  n <- nrow(fixture$x)
+  y <- nominal_fixture(n)
+
+  fit <- addivortes(fixture$x, y, small_control(), seed = 1, chains = 2) |>
+    suppressWarnings(classes = "thiessen_warning")
+  probs <- predict(fit)
+
+  expect_identical(fit$model, "nominal")
+  expect_identical(fit$control$outcome$categories, 3L)
+  expect_identical(dimnames(probs), list(NULL, levels(y)))
+  expect_equal(rowSums(probs), rep(1, n))
+  expect_identical(predict(fit, type = "probs"), probs)
+  expect_equal(fitted(fit), probs)
+  expect_equal(
+    residuals(fit), outer(as.character(y), levels(y), "==") - probs,
+    ignore_attr = TRUE
+  )
+  expect_equal(fit$in_sample_rmse, sqrt(mean(residuals(fit)^2)))
+  expect_identical(nobs(fit), n)
+  expect_identical(sigma(fit), 1)
+  expect_output(print(fit), "nominal model")
+  expect_output(print(summary(fit)), "Residuals")
+  expect_named(fit$convergence,
+               c("n_chains", "n_variables", "rhat", "ess_bulk", "ess_tail"))
+
+  draws <- predict(fit, type = "draws")
+  expect_identical(dim(draws), c(fit$n_draws, n, 3L))
+  expect_identical(dimnames(draws)[[3L]], levels(y))
+  expect_equal(apply(draws, c(2, 3), mean), probs)
+  expect_identical(posterior_epred(fit), draws)
+  latent <- predict(fit, type = "latent")
+  expect_equal(apply(latent, c(1, 2), sum), matrix(0, fit$n_draws, n),
+               ignore_attr = TRUE)
+
+  interval <- predict(fit, interval = "credible")
+  expect_identical(dim(interval), c(n, 3L, 3L))
+  expect_identical(
+    dimnames(interval), list(NULL, levels(y), c("fit", "lower", "upper"))
+  )
+  expect_equal(interval[, , "fit"], probs)
+  expect_true(all(interval[, , "lower"] <= interval[, , "upper"]))
+
+  terms <- log_lik(fit)
+  expect_equal(terms[3, 4], log(draws[3, 4, as.character(y[4])]),
+               ignore_attr = TRUE)
+  expect_true(all(
+    c("mu[1,1]", "mu[2,3]") %in%
+      posterior::variables(posterior::as_draws_df(fit))
+  ))
+})
+
+test_that("the nominal fit does not depend on the order of the levels", {
+  skip_if_not(core_experimental())
+  fixture <- small_fixture()
+  y <- nominal_fixture(nrow(fixture$x))
+  other <- factor(y, levels = rev(levels(y)))
+  control <- thiessen_control(
+    tessellations = 10,
+    general_params = general_params(burn_in = 200, draws = 4000)
+  )
+  probs <- function(y) {
+    predict(addivortes(fixture$x, y, control, seed = 1, chains = 1))
+  }
+
+  expect_lt(max(abs(probs(y) - probs(other)[, levels(y)])), 0.1)
+})
+
+test_that("the nominal family checks its class count and takes two levels", {
+  skip_if_not(core_experimental())
+  fixture <- small_fixture()
+  labels <- factor(fixture$x[, 2] > 0.3)
+  control <- small_control(outcome = nominal_outcome(sample_tau = TRUE))
+
+  fit <- addivortes(fixture$x, labels, control, seed = 1, chains = 1)
+
+  expect_identical(fit$model, "nominal")
+  expect_true("tau" %in% posterior::variables(posterior::as_draws_df(fit)))
+  expect_identical(colnames(predict(fit)), levels(labels))
+  expect_error(
+    addivortes(
+      fixture$x, labels, small_control(outcome = nominal_outcome(3)),
+      seed = 1, chains = 1
+    ),
+    "levels",
+    class = "thiessen_error"
+  )
+})
+
+test_that("the sampler gives the utilities of a nominal model by class", {
+  skip_if_not(core_experimental())
+  fixture <- small_fixture()
+  y <- nominal_fixture(nrow(fixture$x))
+  sampler <- thiessen_sampler(fixture$x, y, small_control(), seed = 1)
+  sampler$step(3)
+
+  values <- sampler$fitted_values()
+  sampler$keep()
+
+  expect_identical(dimnames(values), list(NULL, levels(y)))
+  expect_equal(
+    values, predict(sampler$finish(), type = "latent")[1, , ]
   )
 })
 
@@ -339,6 +450,9 @@ test_that("posterior_predict draws on each family's support", {
   ordinal <- replicates(ordered_fixture(n))
   expect_true(all(ordinal %in% c(0, 1, 2)))
   expect_gt(length(unique(as.vector(ordinal))), 1L)
+
+  nominal <- replicates(nominal_fixture(n))
+  expect_setequal(nominal, c(0, 1, 2))
 
   expect_true(all(replicates(right_censored_fixture(y)) > 0))
 

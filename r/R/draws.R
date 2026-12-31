@@ -3,7 +3,8 @@
 
 #' The posterior draws of a fit as a matrix of named variables
 #'
-#' `mu[i]` is the mean function at training row i, `sigma` the residual
+#' `mu[i]` is the mean function at training row i, or `mu[i,k]` the mean
+#' utility of class k there under the nominal model, `sigma` the residual
 #' standard deviation where the model has one, `cell_count` and
 #' `dimension_count` the mean cells and mean active covariates per mean
 #' tessellation, and, where the model samples them, `tau`, `offset`, `df`,
@@ -15,7 +16,7 @@
 draws_matrix_of <- function(object) {
   state <- fit_state(object)
   latent <- core_call(core_predict_draws(state, object$x, "latent"))
-  colnames(latent) <- paste0("mu[", seq_len(ncol(latent)), "]")
+  colnames(latent) <- mean_names(object, seq_len(nrow(object$x)))
   diagnostics <- core_call(core_diagnostics(state))
   sigma <- core_call(core_sigma(state))
   blocks <- list(latent)
@@ -49,6 +50,22 @@ draws_matrix_of <- function(object) {
   do.call(cbind, blocks)
 }
 
+#' The names of the mean function at training rows
+#'
+#' @param object An object of class `"thiessen"`.
+#' @param rows The row indices.
+#' @return `mu[i]` for each row, or `mu[i,k]` for the classes of each row in
+#'   turn.
+#' @noRd
+mean_names <- function(object, rows) {
+  classes <- class_levels(object)
+  if (is.null(classes)) {
+    return(paste0("mu[", rows, "]"))
+  }
+  paste0("mu[", rep(rows, each = length(classes)), ",", seq_along(classes),
+         "]")
+}
+
 #' Pooled draws as an iteration by chain by variable array
 #'
 #' The pooled draws are in chain order, so chain k holds the rows from
@@ -69,14 +86,16 @@ chain_array <- function(draws, chains) {
 
 #' Posterior draws of a fitted model
 #'
-#' The variables are `mu[i]`, the mean function at training row i; `sigma`,
-#' where the model has a global residual scale; `cell_count` and
+#' The variables are `mu[i]`, the mean function at training row i, or
+#' `mu[i,k]`, the mean utility of class k there, under the nominal model;
+#' `sigma`, where the model has a global residual scale; `cell_count` and
 #' `dimension_count`, the mean cells and mean active covariates per mean
 #' tessellation; and the quantities the experimental models sample where
-#' the fit has them: `tau`, the prior standard deviation of f(x), and
-#' `offset`, the intercept, of the probit model; `df`, the error degrees of
-#' freedom under a Student-t grid; `cutpoint[k]`, the interior cutpoints of the ordinal model;
-#' `bandwidth[j]`, the soft-membership bandwidth of tessellation j;
+#' the fit has them: `tau`, the prior standard deviation of f(x) under the
+#' probit model and of each contrast under the nominal model; `offset`, the
+#' intercept of the probit model; `df`, the error degrees of freedom under a
+#' Student-t grid; `cutpoint[k]`, the interior cutpoints of the ordinal
+#' model; `bandwidth[j]`, the soft-membership bandwidth of tessellation j;
 #' `inclusion_weight[j]` and `concentration`, the sampled inclusion weight of
 #' covariate j and its Dirichlet concentration.
 #'

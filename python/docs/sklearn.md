@@ -5,7 +5,8 @@ contract, so they compose with `Pipeline`, `GridSearchCV`, `cross_val_score`
 and `sklearn.inspection`. They need the `sklearn` extra.
 
 `AddiVortesRegressor` fits the Gaussian and heteroscedastic models;
-`AddiVortesClassifier`, which is experimental, fits the binary probit model.
+`AddiVortesClassifier`, which is experimental, fits the probit model to two
+classes and the nominal model to more.
 Both take the parameters of [Priors and scaling](priors.md) as explicit
 keyword arguments. `XAddiVortesRegressor`, the experimental fast fit, is
 described in [Fast fits and fast starts](fast-fits.md).
@@ -56,7 +57,9 @@ print("probabilities:", model.predict_proba(x).shape)
 ```
 
 The labels are returned as given: `classes_` holds them and `predict` draws
-from it. `predict_proba` puts the columns in the order of `classes_`.
+from it. `predict_proba` puts the columns in the order of `classes_`. More
+than two classes are fitted by the nominal model, in which no class is a
+reference.
 
 ## Cross-validation and search
 

@@ -2,7 +2,8 @@
 
 `AddiVortesRegressor` fits the Gaussian model, with the heteroscedastic
 extension when a variance ensemble is attached; `AddiVortesClassifier`
-fits the binary probit model; `XAddiVortesRegressor` fits the Gaussian
+fits the probit model to two classes and the nominal model to more;
+`XAddiVortesRegressor` fits the Gaussian
 model's ensemble by the XAddiVortes fast fit. The last two are
 experimental: they need a core built with the ``experimental`` feature,
 and raise `RequiresFeatureError` at `fit` without it. All three meet the
@@ -26,7 +27,7 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.utils import check_scalar
-from sklearn.utils.multiclass import type_of_target, unique_labels
+from sklearn.utils.multiclass import check_classification_targets
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from . import _native
@@ -41,8 +42,10 @@ from ._fast import (
     _fast_json,
     fast_defaults,
 )
+from ._params import Outcome
+from ._response import _with_categories
 from ._seed import SeedLike, _resolve_seed, _spawn_seed
-from .families import Gaussian, Probit
+from .families import Gaussian, Nominal, Probit
 from .model import _emit_warnings, _resolve_chains
 from .params import MetricEntry, TermParams
 
@@ -310,7 +313,7 @@ class _BaseAddiVortes(_CoreEstimator):
             start="warm" if previous is not None else "cold",
         )
 
-    def _outcome(self) -> Gaussian | Probit:
+    def _outcome(self) -> Outcome:
         raise NotImplementedError
 
 
@@ -324,7 +327,7 @@ class AddiVortesRegressor(RegressorMixin, _BaseAddiVortes):
     ----------
     outcome : Gaussian, optional
         The outcome family, from `thiessen.gaussian`. `None` is
-        ``gaussian()``. Binary responses need `AddiVortesClassifier`.
+        ``gaussian()``. Class labels need `AddiVortesClassifier`.
     variance_params : TermParams, optional
         The ensemble describing the spread. `None`, the default, keeps the
         spread constant; a positive tessellation count selects the
@@ -404,7 +407,7 @@ class AddiVortesRegressor(RegressorMixin, _BaseAddiVortes):
 
     See Also
     --------
-    AddiVortesClassifier : The binary probit model.
+    AddiVortesClassifier : The probit and nominal models.
     XAddiVortesRegressor : The fast fit on its own.
     thiessen.TermParams : One ensemble's parameters.
 
@@ -501,14 +504,15 @@ class AddiVortesRegressor(RegressorMixin, _BaseAddiVortes):
             self._fitted, chains, design, stacklevel=stacklevel, start="fast"
         )
 
-    def _outcome(self) -> Gaussian | Probit:
+    def _outcome(self) -> Outcome:
         # The estimator holds no family list of its own: any family object
         # other than probit passes through for the core to validate.
         if self.outcome is None:
             return Gaussian()
-        if isinstance(self.outcome, Probit):
+        if isinstance(self.outcome, Probit | Nominal):
             raise ValueError(
-                "probit() is a classification family; use AddiVortesClassifier"
+                f"{self.outcome._tag}() is a classification family; "
+                "use AddiVortesClassifier"
             )
         return self.outcome
 
@@ -602,21 +606,24 @@ class AddiVortesRegressor(RegressorMixin, _BaseAddiVortes):
 
 
 class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
-    """AddiVortes binary classification. Experimental.
+    """AddiVortes classification. Experimental.
 
-    The probit model P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993)
-    augmentation. Two classes only. Needs a core built with the
-    ``experimental`` feature; `fit` raises `RequiresFeatureError` without it.
+    Two classes take the probit model P(y = 1 | x) = Phi(c + f(x)), and more
+    the nominal model, a multinomial probit model with no reference class,
+    both with latent normal augmentation (Albert and Chib, 1993). Needs a
+    core built with the ``experimental`` feature; `fit` raises
+    `RequiresFeatureError` without it.
 
     Parameters
     ----------
-    outcome : Probit, optional
-        The outcome family, from `thiessen.probit`. `None` is ``probit()``,
-        whose offset resolves to Phi^-1(ybar) at fit.
+    outcome : Probit or Nominal, optional
+        The outcome family, from `thiessen.probit` or `thiessen.nominal`.
+        `None` is ``probit()``, whose offset resolves to Phi^-1(ybar) at fit,
+        for two classes and ``nominal()`` for more. ``nominal()`` also takes
+        two.
     variance_params : TermParams, optional
-        Not available: the probit latent scale is fixed at 1 for
-        identification, so the core rejects a positive tessellation count
-        here.
+        Not available: the latent scale is fixed at 1 for identification, so
+        the core rejects a positive tessellation count here.
     mean_params : TermParams, optional
         The ensemble describing the average. `None` takes the core's
         defaults: 200 tessellations, k=3, lambda_c=5, Euclidean geometry.
@@ -668,7 +675,7 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
 
     Attributes
     ----------
-    classes_ : ndarray of shape (2,)
+    classes_ : ndarray of shape (n_classes,)
         The class labels.
     n_features_in_ : int
         Number of features seen at fit.
@@ -699,7 +706,7 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
     def __init__(
         self,
         *,
-        outcome: Probit | None = None,
+        outcome: Nominal | Probit | None = None,
         mean_params: TermParams | None = None,
         variance_params: TermParams | None = None,
         burn_in: int = 200,
@@ -727,18 +734,20 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
         )
         self.outcome = outcome
 
-    def __sklearn_tags__(self) -> Any:
-        tags = super().__sklearn_tags__()
-        tags.classifier_tags.multi_class = False
-        return tags
-
-    def _outcome(self) -> Gaussian | Probit:
+    def _outcome(self) -> Outcome:
+        classes = len(self.classes_)
         if self.outcome is None:
-            return Probit()
+            return Probit() if classes == 2 else Nominal(categories=classes)
+        if isinstance(self.outcome, Nominal):
+            return _with_categories(self.outcome, classes)
         if not isinstance(self.outcome, Probit):
             raise ValueError(
-                "AddiVortesClassifier fits the probit model; "
+                "AddiVortesClassifier fits the probit and nominal models; "
                 "use AddiVortesRegressor for other families"
+            )
+        if classes != 2:
+            raise ValueError(
+                f"probit() takes two classes and y holds {classes}; use nominal()"
             )
         return self.outcome
 
@@ -750,7 +759,7 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
         X : array_like of shape (n_samples, n_features)
             The design.
         y : array_like of shape (n_samples,)
-            The class labels, two distinct values.
+            The class labels, at least two distinct values.
 
         Returns
         -------
@@ -760,23 +769,18 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
         Raises
         ------
         ValueError
-            If `y` does not hold exactly two classes.
+            If `y` does not hold class labels, holds one class, or holds
+            more than two under ``probit()``.
         """
         design, labels = self._validate_fit(X, y)
-        target = type_of_target(labels, input_name="y", raise_unknown=True)
-        if target != "binary":
-            raise ValueError(
-                "Only binary classification is supported. The type of the "
-                f"target is {target}."
-            )
-        self.classes_ = unique_labels(labels)
+        check_classification_targets(labels)
+        self.classes_, codes = np.unique(np.asarray(labels), return_inverse=True)
         if self.classes_.size < 2:
             raise ValueError(
                 "AddiVortesClassifier needs two classes; y holds "
                 f"{self.classes_.size} class."
             )
-        indicator = (np.asarray(labels) == self.classes_[1]).astype(np.float64)
-        self._fit_core(design, indicator)
+        self._fit_core(design, codes.astype(np.float64))
         return self
 
     def predict_proba(self, X: Any) -> npt.NDArray[np.float64]:
@@ -789,12 +793,14 @@ class AddiVortesClassifier(ClassifierMixin, _BaseAddiVortes):
 
         Returns
         -------
-        ndarray of shape (n_samples, 2)
+        ndarray of shape (n_samples, n_classes)
             Columns in the order of `classes_`.
         """
         design = self._validate_predict(X)
-        positive = np.asarray(self._fitted.predict(design), dtype=np.float64)
-        return np.column_stack([1.0 - positive, positive])
+        mean = np.asarray(self._fitted.predict(design), dtype=np.float64)
+        if self._fitted.model == "nominal":
+            return mean.reshape(-1, len(self.classes_))
+        return np.column_stack([1.0 - mean, mean])
 
     def predict(self, X: Any) -> npt.NDArray[Any]:
         """Return the class of highest posterior mean probability.

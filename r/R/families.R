@@ -44,8 +44,8 @@ gaussian_outcome <- function(nu = 6, q = 0.85, sigma_hat = NULL) {
 
 #' Outcome families behind the core's experimental feature
 #'
-#' The probit, tobit, AFT, interval-censored, ordinal, Student-t and
-#' Laplace families are compiled only into a core built with its
+#' The probit, tobit, AFT, interval-censored, ordinal, nominal, Student-t
+#' and Laplace families are compiled only into a core built with its
 #' `experimental` feature. This page states the policy they share.
 #'
 #' @section Experimental:
@@ -290,6 +290,73 @@ ordinal_outcome <- function(categories = NULL, offset = NULL,
     "ordinal",
     list(
       categories = categories, offset = offset, cutpoint_sd = cutpoint_sd
+    )
+  )
+}
+
+#' The nominal outcome family
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' The label-symmetric multinomial probit model of Stone and Gosling (in
+#' preparation), for a factor response whose levels have no order. Each
+#' class has a latent utility, normal with unit variance about its mean
+#' G_k(x), and the class of the largest is observed. The K means are the K - 1
+#' normalised Helmert contrasts of one ensemble whose cells hold vectors, so
+#' the classes share their tessellations and none of them is a reference:
+#' the posterior does not depend on the order of the levels.
+#'
+#' Each contrast of a cell has the prior N(0, tau^2 / m), so that tau is the
+#' prior standard deviation of a contrast, and `k` of [term_params()] is
+#' rejected. At K = 2 the model is [probit_outcome()] with `offset = 0`.
+#'
+#' [predict()] and [fitted()] give the class probabilities, a column for each
+#' level, and [residuals()] the class indicators less them.
+#' [posterior_epred()], and `predict()` with `type = "draws"` or `"latent"`,
+#' have the classes as a third dimension. A variance ensemble, soft
+#' membership and the linear basis are not available under this family.
+#'
+#' @inheritSection experimental_outcomes Experimental
+#' @param categories Number of classes K, at least 2. `NULL`, the default,
+#'   is the number of levels of the response; a count that differs from it
+#'   is an error.
+#' @param tau The value of tau. Default 1.
+#' @param sample_tau Whether tau is sampled in place of the value `tau`.
+#'   Default `FALSE`.
+#' @param tau_shape,tau_scale The shape and scale of the inverse gamma prior
+#'   of a sampled tau^2. Default 2 and 1.
+#' @param joint_updates Whether a sampled tau also moves jointly with the
+#'   cell values, as in [probit_outcome()]. Default `TRUE`.
+#'
+#' @return An object of class `c("thiessen_nominal", "thiessen_outcome")`.
+#'
+#' @references
+#' Albert, J. H. and Chib, S. (1993). Bayesian analysis of binary and
+#' polychotomous response data. *Journal of the American Statistical
+#' Association* 88(422), 669-679. \doi{10.1080/01621459.1993.10476321}
+#'
+#' @seealso [probit_outcome()], [ordinal_outcome()], [thiessen_control()],
+#'   [core_experimental()]
+#' @examplesIf core_experimental()
+#' nominal_outcome(categories = 3)
+#' nominal_outcome(sample_tau = TRUE)
+#' @export
+nominal_outcome <- function(categories = NULL, tau = 1, sample_tau = FALSE,
+                            tau_shape = 2, tau_scale = 1,
+                            joint_updates = TRUE) {
+  lifecycle::signal_stage("experimental", "nominal_outcome()")
+  check_whole_number(categories, min = 2, allow_null = TRUE)
+  check_number(tau)
+  check_flag(sample_tau)
+  check_number(tau_shape)
+  check_number(tau_scale)
+  check_flag(joint_updates)
+  new_outcome(
+    "nominal",
+    list(
+      categories = categories, tau = tau, sample_tau = sample_tau,
+      tau_shape = tau_shape, tau_scale = tau_scale,
+      joint_updates = joint_updates
     )
   )
 }

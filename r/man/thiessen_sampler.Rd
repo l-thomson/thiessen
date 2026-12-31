@@ -10,11 +10,10 @@ thiessen_sampler(x, y, control = thiessen_control(), seed = NULL)
 \item{x}{A numeric matrix of covariates, one row per observation. A
 numeric vector is taken as one column.}
 
-\item{y}{The response, one value per row of \code{x}, in the shapes
-\code{\link[=addivortes]{addivortes()}} takes: a numeric vector (labels in \{0, 1\} under the
-probit family), a two-level or ordered factor, or a
-\code{\link[survival:Surv]{survival::Surv()}}. It selects the family where \code{control} names
-none.}
+\item{y}{The response, one value per row of \code{x}, in the shapes \code{\link[=addivortes]{addivortes()}}
+takes: a numeric vector (labels in \{0, 1\} under the probit family), a
+factor, or a \code{\link[survival:Surv]{survival::Surv()}}. It selects the family where \code{control}
+names none.}
 
 \item{control}{An object of class \code{"thiessen_control"}, from
 \code{\link[=thiessen_control]{thiessen_control()}}.}
@@ -63,16 +62,17 @@ The returned object holds the loop's verbs:
 \item{\verb{$step(n = 1)}}{Run \code{n} sweeps of the Gibbs loop.}
 \item{\verb{$keep()}}{Record the current state as a posterior draw.}
 \item{\verb{$n_kept()}}{The number of draws kept so far.}
-\item{\verb{$set_response(y)}}{Replace the response, keeping the
-tessellations, the cell values and sigma^2; the next sweep
-conditions on it. Takes the shapes \code{\link[=addivortes]{addivortes()}} takes, checked
-against the sampler's family: labels in \{0, 1\} or a two-level
-factor under the probit family, an ordered factor under the
-ordinal family, a \code{Surv} under the AFT and interval-censored
-families. Under the censored families the latents reset to the
-new observed values.}
+\item{\verb{$set_response(y)}}{Replace the response, keeping the tessellations,
+the cell values and sigma^2; the next sweep conditions on it. Takes the
+shapes \code{\link[=addivortes]{addivortes()}} takes, checked against the sampler's family: labels
+in \{0, 1\} or a two-level factor under the probit family, an ordered
+factor under the ordinal family, a factor under the nominal family, a
+\code{Surv} under the AFT and interval-censored families. Under the censored
+families the latents reset to the new observed values.}
 \item{\verb{$fitted_values()}}{The current mean function at the training
-rows: f(x_i), or c + f(x_i) under the probit family.}
+rows: f(x_i), c + f(x_i) under the probit family, or a matrix of
+the mean utilities, a column for each class, under the nominal
+family.}
 \item{\verb{$noise_variances()}}{The current variance of y given f at each
 training row: sigma^2 under the Gaussian model, 1 under the probit
 family (the latent scale), s^2(x_i) under the heteroscedastic

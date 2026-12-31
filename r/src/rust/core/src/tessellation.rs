@@ -21,6 +21,12 @@ pub struct Tessellation {
     /// Row-major b by d slopes of the linear cell basis (scaled space);
     /// empty under the constant basis.
     pub(crate) betas: Vec<f64>,
+    /// The cell values of contrasts 2 to K - 1 of the nominal model, the b
+    /// values of one contrast after those of another, `mus` holding those
+    /// of the first; empty under every other model. Experimental
+    /// (`docs/experimental.md`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) contrasts: Vec<f64>,
     /// The soft-membership kernel bandwidth (scaled space); `None` under
     /// hard membership. Experimental (`docs/experimental.md`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -34,6 +40,7 @@ impl Clone for Tessellation {
             dims: self.dims.clone(),
             mus: self.mus.clone(),
             betas: self.betas.clone(),
+            contrasts: self.contrasts.clone(),
             tau: self.tau,
         }
     }
@@ -43,6 +50,7 @@ impl Clone for Tessellation {
         self.dims.clone_from(&source.dims);
         self.mus.clone_from(&source.mus);
         self.betas.clone_from(&source.betas);
+        self.contrasts.clone_from(&source.contrasts);
         self.tau = source.tau;
     }
 }
@@ -55,6 +63,7 @@ impl Tessellation {
             dims: Vec::new(),
             mus: Vec::new(),
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         }
     }
@@ -77,6 +86,21 @@ impl Tessellation {
     /// Cell means, scaled space.
     pub fn mus(&self) -> &[f64] {
         &self.mus
+    }
+
+    /// The cell values of contrast `r` of the nominal model, counted from
+    /// zero, scaled space; contrast 0 is [`mus`](Self::mus), the only one
+    /// under every other model.
+    ///
+    /// # Panics
+    ///
+    /// For an `r` the tessellation does not have.
+    pub fn contrast(&self, r: usize) -> &[f64] {
+        let b = self.n_cells();
+        match r.checked_sub(1) {
+            None => &self.mus,
+            Some(r) => &self.contrasts[r * b..(r + 1) * b],
+        }
     }
 
     /// Centre `k`'s coordinates, one per active covariate.
@@ -122,10 +146,8 @@ impl Tessellation {
     }
 
     /// The value at every row of `x` in row order, passed to `f` with the
-    /// row index. Under hard membership on an all-Euclidean geometry the
-    /// cells come from one streaming assignment over the column-major
-    /// design, with `keys` as its scratch, grown once and reused across
-    /// calls; otherwise each row is evaluated as [`value_at`](Self::value_at).
+    /// row index; under hard membership through
+    /// [`for_each_cell`](Self::for_each_cell).
     pub(crate) fn for_each_value(
         &self,
         x: &Data,
@@ -133,20 +155,43 @@ impl Tessellation {
         keys: &mut Vec<f64>,
         mut f: impl FnMut(usize, f64),
     ) {
+        if let Some(tau) = self.tau {
+            for i in 0..x.n_rows() {
+                f(i, self.soft_value_at(x.row(i), geometry, tau));
+            }
+            return;
+        }
+        self.for_each_cell(x, geometry, keys, |i, cell| {
+            f(i, self.value_in_cell(cell, x.row(i)));
+        });
+    }
+
+    /// The nearest centre of every row of `x` in row order, passed to `f`
+    /// with the row index. On an all-Euclidean geometry the cells come
+    /// from one streaming assignment over the column-major design, with
+    /// `keys` as its scratch, grown once and reused across calls;
+    /// otherwise each row is assigned as [`nearest`](Self::nearest).
+    pub(crate) fn for_each_cell(
+        &self,
+        x: &Data,
+        geometry: &Geometry,
+        keys: &mut Vec<f64>,
+        mut f: impl FnMut(usize, usize),
+    ) {
         let n = x.n_rows();
         if n == 0 {
             return;
         }
-        if self.tau.is_none() && geometry.is_plain() {
+        if geometry.is_plain() {
             keys.clear();
             nearest_blocks(x, self, |start, cells| {
                 for (i, &cell) in (start..).zip(cells) {
-                    f(i, self.value_in_cell(cell as usize, x.row(i)));
+                    f(i, cell as usize);
                 }
             });
         } else {
             for i in 0..n {
-                f(i, self.value_at(x.row(i), geometry));
+                f(i, self.nearest(x.row(i), geometry).0);
             }
         }
     }
@@ -210,6 +255,8 @@ pub(crate) struct TessellationParts {
     #[serde(default)]
     betas: Vec<f64>,
     #[serde(default)]
+    contrasts: Vec<f64>,
+    #[serde(default)]
     tau: Option<f64>,
 }
 
@@ -236,11 +283,15 @@ impl TryFrom<TessellationParts> for Tessellation {
                 "slope buffer length does not match cells by dimensions",
             ));
         }
+        if parts.contrasts.len() % b != 0 {
+            return Err(bad("each contrast needs one value per cell"));
+        }
         if parts
             .centres
             .iter()
             .chain(&parts.mus)
             .chain(&parts.betas)
+            .chain(&parts.contrasts)
             .any(|v| !v.is_finite())
         {
             return Err(bad("tessellation values must be finite"));
@@ -260,6 +311,7 @@ impl TryFrom<TessellationParts> for Tessellation {
             dims: parts.dims,
             mus: parts.mus,
             betas: parts.betas,
+            contrasts: parts.contrasts,
             tau: parts.tau,
         })
     }
@@ -831,6 +883,7 @@ mod tests {
             dims,
             mus,
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         }
     }
@@ -847,6 +900,7 @@ mod tests {
             dims: vec![0],
             mus: vec![1.0, 2.0, 3.0],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         };
         assert_eq!(t.nearest(&[0.0], &g), (0, 0.0));
@@ -988,6 +1042,7 @@ mod tests {
                 dims: vec![0],
                 mus: vec![0.0, 0.0],
                 betas: Vec::new(),
+                contrasts: Vec::new(),
                 tau: None,
             };
             let mut new = t.clone();
@@ -1031,6 +1086,7 @@ mod tests {
                                     dims: columns[..d].to_vec(),
                                     mus: vec![0.0; b],
                                     betas: Vec::new(),
+                                    contrasts: Vec::new(),
                                     tau: None,
                                 };
                                 (Data::new(values, n, p).unwrap(), t, k, moved)
@@ -1129,6 +1185,7 @@ mod tests {
             dims: vec![0],
             mus: vec![2.0, -3.0],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: Some(1e-3),
         };
         assert!((t.value_at(&[0.1], &g) - 2.0).abs() < 1e-9);
@@ -1146,6 +1203,7 @@ mod tests {
             dims: vec![0],
             mus: vec![1.0, -1.0],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: Some(0.2),
         };
         let json = serde_json::to_string(&t).unwrap();
@@ -1166,6 +1224,7 @@ mod tests {
             dims: vec![2],
             mus: vec![1.0, -1.0],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         };
         let json = serde_json::to_string(&t).unwrap();

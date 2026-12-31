@@ -237,8 +237,8 @@ impl Fitted {
         matrix(py, draws)
     }
 
-    /// Posterior-mean category probabilities under the ordinal model,
-    /// `n_rows` by the category count.
+    /// Posterior-mean category probabilities under the ordinal and nominal
+    /// models, `n_rows` by the category count.
     fn predict_category_probabilities<'py>(
         &self,
         py: Python<'py>,
@@ -257,7 +257,7 @@ impl Fitted {
     }
 
     /// tau, the prior standard deviation of f(x), per kept draw; empty
-    /// outside the probit model and where it holds tau fixed.
+    /// outside the probit and nominal models and where tau is held fixed.
     fn tau<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
         PyArray1::from_vec(py, self.inner.tau())
     }

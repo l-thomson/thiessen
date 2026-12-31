@@ -87,6 +87,7 @@ reference:
   - aft_outcome
   - interval_censored_outcome
   - ordinal_outcome
+  - nominal_outcome
   - student_t_outcome
   - laplace_outcome
   - experimental_outcomes

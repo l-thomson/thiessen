@@ -118,13 +118,15 @@ test_that("a two-level factor response becomes 0 and 1", {
   expect_true(all(fitted(fit) >= 0 & fitted(fit) <= 1))
 })
 
-test_that("a factor response of more than two levels is refused", {
+test_that("a factor response of three levels becomes the class probabilities", {
+  skip_if_not(core_experimental())
   frame <- frame_fixture()
 
-  expect_error(
-    addivortes(g ~ a + b, frame, small_control(), seed = 1, chains = 1),
-    class = "thiessen_error"
-  )
+  fit <- addivortes(g ~ a + b, frame, small_control(), seed = 1, chains = 1)
+
+  expect_identical(fit$response$levels, levels(frame$g))
+  expect_identical(colnames(fitted(fit)), levels(frame$g))
+  expect_identical(predict(fit, frame), fitted(fit))
 })
 
 test_that("a declared metric passes a factor as level codes", {

@@ -12,6 +12,12 @@
   the burn-in. `gaussian_outcome(sigma_hat = "lasso")` calibrates the
   sigma^2 prior with a Lasso fit.
 
+* (experimental) `nominal_outcome()`, the label-symmetric multinomial probit
+  model of Stone and Gosling (in preparation), for a factor response of three
+  or more levels with no order, which selects it. `predict()`, `fitted()` and
+  `residuals()` have a column for each level, and `posterior_epred()` the
+  levels as a third dimension. Such a factor was an error before.
+
 # thiessen 0.4.0
 
 First release, built against the core crate 0.4.0 without its

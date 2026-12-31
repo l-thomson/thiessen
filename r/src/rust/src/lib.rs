@@ -238,8 +238,8 @@ fn core_log_lik_interval_censored(
     Ok(draw_matrix(&draws))
 }
 
-/// Posterior-mean category probabilities under the ordinal model, one
-/// row per row of `x` and one column per category.
+/// Posterior-mean category probabilities under the ordinal and nominal
+/// models, one row per row of `x` and one column per category.
 #[extendr]
 fn core_predict_probs(state: ExternalPtr<FittedHandle>, x: RMatrix<f64>) -> Result<RMatrix<f64>> {
     let rows = state
@@ -281,10 +281,11 @@ fn core_sigma(state: ExternalPtr<FittedHandle>) -> Result<Vec<f64>> {
     Ok(state.inner.sigma())
 }
 
-/// The per-draw quantities the experimental models sample: the probit
-/// model's tau and intercept, the error degrees of freedom, the interior cutpoints, the soft-membership
-/// bandwidths, the sampled inclusion weights and their concentration. Each
-/// is empty under a model that does not sample it.
+/// The per-draw quantities the experimental models sample: tau of the probit
+/// and nominal models, the probit intercept, the error degrees of freedom,
+/// the interior cutpoints, the soft-membership bandwidths, the sampled
+/// inclusion weights and their concentration. Each is empty under a model
+/// that does not sample it.
 #[extendr]
 fn core_posterior_draws(state: ExternalPtr<FittedHandle>) -> Result<List> {
     let fitted = &state.inner;

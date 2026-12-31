@@ -2,9 +2,10 @@
 
 Rank-normalised split R-hat and the bulk and tail effective sample sizes
 (Vehtari, Gelman, Simpson, Carpenter and Buerkner, 2021) of sigma, or of
-the probit model's tau and offset, where the model samples them, and of the
-mean function at a subsample of the training rows, computed by arviz at the
-thresholds arviz documents. Requires arviz, the `arviz` extra.
+the tau of the probit and nominal models and the offset of the probit
+model, where the model samples them, and of the mean function at a subsample
+of the training rows, computed by arviz at the thresholds arviz documents.
+Requires arviz, the `arviz` extra.
 """
 
 from __future__ import annotations

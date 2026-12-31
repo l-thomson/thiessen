@@ -85,7 +85,7 @@ pub(crate) fn log_alpha_shift(
         // structural move.
         #[cfg(feature = "experimental")]
         Breakage::DroppedCutpointPrior => 0.0,
-        // Acts in the probit model's joint scale update.
+        // Acts in the joint scale update of the probit and nominal models.
         #[cfg(feature = "experimental")]
         Breakage::UncancelledScaleJacobian => 0.0,
     }
@@ -409,6 +409,7 @@ mod tests {
             dims: vec![0],
             mus: vec![0.0; b],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         };
         let shift = |m: Move, from: usize, to: usize| {

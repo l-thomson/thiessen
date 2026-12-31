@@ -11,12 +11,14 @@
 #'   columns. `NULL`, the default, predicts at the training rows.
 #' @param type The quantity: `"mean"`, the posterior mean of the response
 #'   (the probability under the probit model, the expected category under
-#'   the ordinal model, f(x) on the log-time scale under the AFT model);
-#'   `"draws"`, that quantity for every kept draw; `"latent"`, the latent
-#'   mean for every kept draw, f(x), or c + f(x) under the probit model;
-#'   `"variance"`, the variance of y given f for every kept draw;
-#'   `"probs"`, under the ordinal model only, the posterior-mean
-#'   probability of each category, the `MASS::polr` name.
+#'   the ordinal model, the class probabilities under the nominal model,
+#'   f(x) on the log-time scale under the AFT model); `"draws"`, that
+#'   quantity for every kept draw; `"latent"`, the latent mean for every
+#'   kept draw, f(x), c + f(x) under the probit model, or the mean utility
+#'   of each class under the nominal model; `"variance"`, the variance of y
+#'   given f for every kept draw; `"probs"`, under the ordinal and nominal
+#'   models only, the posterior-mean probability of each category, the
+#'   `MASS::polr` name.
 #' @param interval `"none"`, the default; `"credible"` for the interval of
 #'   the posterior mean; `"prediction"` for the posterior predictive
 #'   interval. Only with `type = "mean"`.
@@ -35,6 +37,12 @@
 #'   matrix of one row per row of `newdata` and one column per category,
 #'   named by the levels of the response. For the other types, a matrix
 #'   of one row per kept draw and one column per row of `newdata`.
+#'
+#'   Under the nominal model each of these has a further dimension for the
+#'   classes, named by the levels, after that of the rows: `type = "mean"`
+#'   is the matrix of `type = "probs"`, with an interval an array of rows by
+#'   classes by `fit`, `lower` and `upper`, and `"draws"` and `"latent"` are
+#'   arrays of draws by rows by classes.
 #'
 #' @examples
 #' n <- 60
@@ -73,15 +81,65 @@ predict.thiessen <- function(object, newdata = NULL,
     colnames(probs) <- object$response$levels
     return(probs)
   }
+  classes <- class_levels(object)
   if (type != "mean") {
-    return(core_call(core_predict_draws(state, design, type)))
+    draws <- core_call(core_predict_draws(state, design, type))
+    return(draws_by_class(draws, classes))
   }
   if (interval == "none") {
-    return(core_call(core_predict(state, design)))
+    return(rows_by_class(core_call(core_predict(state, design)), classes))
   }
   out <- core_call(core_predict_interval(state, design, interval, level))
   colnames(out) <- c("fit", "lower", "upper")
-  out
+  if (is.null(classes)) {
+    return(out)
+  }
+  out <- array(out, c(length(classes), nrow(design), 3L),
+               list(classes, NULL, colnames(out)))
+  aperm(out, c(2L, 1L, 3L))
+}
+
+#' The classes a fit has a value for at each row
+#'
+#' @param object An object of class `"thiessen"`.
+#' @return The levels of the response under the nominal model, `NULL` under
+#'   the models with one value for each row.
+#' @noRd
+class_levels <- function(object) {
+  if (inherits(object$control$outcome, "thiessen_nominal")) {
+    object$response$levels
+  }
+}
+
+#' Values of each row as a matrix of rows by classes
+#'
+#' @param values The core's values, the classes of each row in turn.
+#' @param classes The class names, or `NULL`.
+#' @return `values` where `classes` is `NULL`, otherwise a matrix.
+#' @noRd
+rows_by_class <- function(values, classes) {
+  if (is.null(classes)) {
+    return(values)
+  }
+  matrix(values, ncol = length(classes), byrow = TRUE,
+         dimnames = list(NULL, classes))
+}
+
+#' Draws of each row as an array of draws by rows by classes
+#'
+#' @param draws The core's draws, one row per draw, its columns the classes
+#'   of each row in turn.
+#' @param classes The class names, or `NULL`.
+#' @return `draws` where `classes` is `NULL`, otherwise an array.
+#' @noRd
+draws_by_class <- function(draws, classes) {
+  if (is.null(classes)) {
+    return(draws)
+  }
+  n_rows <- ncol(draws) / length(classes)
+  out <- array(draws, c(nrow(draws), length(classes), n_rows),
+               list(NULL, classes, NULL))
+  aperm(out, c(1L, 3L, 2L))
 }
 
 #' Residual standard deviation of a fitted model
@@ -95,8 +153,8 @@ predict.thiessen <- function(object, newdata = NULL,
 #' @return A single number: the posterior mean of sigma under a model with
 #'   a global residual scale (the Gaussian, tobit, AFT, interval-censored,
 #'   Student-t and Laplace models; under the last two the scale of the t
-#'   or Laplace errors), and 1 under the probit and ordinal models, whose
-#'   latent scale is fixed. The heteroscedastic model has no single
+#'   or Laplace errors), and 1 under the probit, ordinal and nominal models,
+#'   whose latent scale is fixed. The heteroscedastic model has no single
 #'   residual scale; use `predict(type = "variance")`.
 #'
 #' @examples
@@ -147,6 +205,11 @@ residual_scale.thiessen_ordinal <- function(outcome, object) {
   1
 }
 
+#' @export
+residual_scale.thiessen_nominal <- function(outcome, object) {
+  1
+}
+
 #' Fitted values, residuals and observation count of a fitted model
 #'
 #' The `stats` generics `fitted()`, `residuals()` and `nobs()` for a fit,
@@ -157,8 +220,9 @@ residual_scale.thiessen_ordinal <- function(outcome, object) {
 #'
 #' @return For `fitted()` and `residuals()`, a numeric vector of length
 #'   `nobs(object)`: the posterior mean of the response at each training row,
-#'   and the response less that mean. For `nobs()`, the number of
-#'   observations.
+#'   and the response less that mean. Under the nominal model, matrices with
+#'   a column for each class: its probability, and its indicator less that
+#'   probability. For `nobs()`, the number of observations.
 #'
 #' @examples
 #' n <- 60

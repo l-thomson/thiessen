@@ -14,19 +14,19 @@
 #' passed as integer level codes instead and each factor column must declare
 #' `"categorical"`.
 #'
-#' The response selects the outcome family where `control` names none: a
-#' numeric vector the Gaussian family, a two-level factor the probit family
-#' (0 and 1 with the first level as the zero, as `glm` treats one), an
-#' ordered factor the ordinal family (the `MASS::polr` convention), a
-#' [survival::Surv()] of type `"right"` the AFT family and one of type
-#' `"interval2"` the interval-censored family (an `NA` bound is one-sided
-#' censoring and an equal pair an exact value). A family named in
-#' `control` is checked against the response and never coerced: the
-#' probit family also takes the numbers 0 and 1, and every other family
-#' takes only the shape that selects it. This is `glm`'s rule, the
-#' declared family authoritative and the response validated against it,
-#' with "not declared" representable. The families beyond the Gaussian
-#' one need a build with the core's `experimental` feature; see
+#' The response selects the outcome family where `control` names none: a numeric
+#' vector the Gaussian family, a two-level factor the probit family (0 and 1
+#' with the first level as the zero, as `glm` treats one), a factor of more
+#' levels the nominal family, an ordered factor the ordinal family (the
+#' `MASS::polr` convention), a [survival::Surv()] of type `"right"` the AFT
+#' family and one of type `"interval2"` the interval-censored family (an `NA`
+#' bound is one-sided censoring and an equal pair an exact value). A family
+#' named in `control` is checked against the response and never coerced: the
+#' probit family also takes the numbers 0 and 1, the nominal family a two-level
+#' factor, and every other family only the shape that selects it. This is
+#' `glm`'s rule, the declared family authoritative and the response validated
+#' against it, with "not declared" representable. The families beyond the
+#' Gaussian one need a build with the core's `experimental` feature; see
 #' [thiessen_control()].
 #'
 #' Missing (`NA`) and non-finite values in the covariates or the response
@@ -107,9 +107,9 @@
 #'   the right side the covariates, `.` for every remaining column.
 #' @param data A data frame holding the columns the formula names.
 #' @param y The response, with one value per row of `x`: a numeric
-#'   vector, a two-level factor, an ordered factor, or a
-#'   [survival::Surv()] of type `"right"` or `"interval2"`. Under the
-#'   probit model a numeric vector must hold 0 and 1.
+#'   vector, a factor, an ordered factor, or a [survival::Surv()] of type
+#'   `"right"` or `"interval2"`. Under the probit model a numeric vector
+#'   must hold 0 and 1.
 #' @param control An object of class `"thiessen_control"`, from
 #'   [thiessen_control()].
 #' @param chains The number of chains to run, a whole number. Each chain
@@ -436,6 +436,12 @@ assemble_fit <- function(fit, design, response, seed, call, threads = 1L,
   # the model's scale where the working response is replaced by latents;
   # a plain response is kept as given.
   y <- if (response$kind == "plain") response$y else fit$y
+  observed <- y
+  fitted_values <- fit$fitted_values
+  if (fit$model == "nominal") {
+    fitted_values <- rows_by_class(fitted_values, response$levels)
+    observed <- outer(y, seq_along(response$levels) - 1, "==")
+  }
   for (warning in fit$warnings) {
     rlang::warn(warning, class = "thiessen_warning")
   }
@@ -467,8 +473,8 @@ assemble_fit <- function(fit, design, response, seed, call, threads = 1L,
       response = response,
       x = design,
       y = y,
-      fitted.values = fit$fitted_values,
-      residuals = y - fit$fitted_values,
+      fitted.values = fitted_values,
+      residuals = observed - fitted_values,
       call = call
     ),
     class = c("addivortes", "thiessen")

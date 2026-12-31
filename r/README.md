@@ -152,13 +152,13 @@ The published surface is the Gaussian and heteroscedastic models. The
 core crate also carries further outcome families (probit, the [Binary
 AddiVortes](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.html)
 of Stone, Ogundimu and Gosling, 2025; tobit, accelerated failure time,
-interval-censored, ordinal, Student-t, Laplace) and component options
-behind its `experimental` Cargo feature, which a released build does not
-enable. Their constructors exist in every build, so a script naming one
-is portable, and a build that accepts them is installed from source with
-`THIESSEN_EXPERIMENTAL=1` in the environment; `core_experimental()`
-reports the setting of the build in use. Each item graduates on its own
-once calibrated and derived, under the policy in
+interval-censored, ordinal, nominal, Student-t, Laplace) and component
+options behind its `experimental` Cargo feature, which a released build
+does not enable. Their constructors exist in every build, so a script
+naming one is portable, and a build that accepts them is installed from
+source with `THIESSEN_EXPERIMENTAL=1` in the environment;
+`core_experimental()` reports the setting of the build in use. Each item
+graduates on its own once calibrated and derived, under the policy in
 [`docs/experimental.md`](https://github.com/l-thomson/thiessen/blob/dev/docs/experimental.md).
 
 ## Where to ask

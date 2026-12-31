@@ -23,7 +23,8 @@ rstantools::predictive_interval
 #' the mean function of that draw plus a Gaussian residual at the scale of
 #' that draw under the Gaussian and heteroscedastic models; Bernoulli labels
 #' under the probit model; category codes, 0 to K - 1, from the latent value
-#' against the cutpoints of that draw under the ordinal model; a time, the
+#' against the cutpoints of that draw under the ordinal model, and from the
+#' class probabilities of that draw under the nominal model; a time, the
 #' exponential of the log-time draw, under the AFT model; the value clipped
 #' to the censoring limits under the tobit model; the working value under
 #' the interval-censored model; and a Student-t or Laplace error at the
@@ -99,6 +100,19 @@ replicate_draws.thiessen_ordinal <- function(outcome, state, design) {
   codes <- matrix(0, nrow(z), ncol(z))
   for (k in seq_len(ncol(cutpoints))) {
     codes <- codes + (z > cutpoints[, k])
+  }
+  codes
+}
+
+#' @export
+replicate_draws.thiessen_nominal <- function(outcome, state, design) {
+  draws <- core_call(core_predict_draws(state, design, "draws"))
+  probs <- draws_by_class(draws, seq_len(outcome$categories))
+  u <- matrix(stats::runif(nrow(draws) * nrow(design)), nrow = nrow(draws))
+  below <- codes <- matrix(0, nrow(u), ncol(u))
+  for (k in seq_len(outcome$categories - 1L)) {
+    below <- below + probs[, , k]
+    codes <- codes + (u > below)
   }
   codes
 }
@@ -195,7 +209,7 @@ noise_at <- function(state, design, draws) {
 #'
 #' @return A double matrix, one row per kept draw and one column per row of
 #'   `newdata`: the mean of the response, the probability under the probit
-#'   model.
+#'   model. Under the nominal model, an array of draws by rows by classes.
 #'
 #' @examples
 #' n <- 60
@@ -210,7 +224,8 @@ noise_at <- function(state, design, draws) {
 #' @exportS3Method rstantools::posterior_epred
 posterior_epred.thiessen <- function(object, newdata = NULL, ...) {
   design <- predict_design(object, newdata)
-  core_call(core_predict_draws(fit_state(object), design, "draws"))
+  draws <- core_call(core_predict_draws(fit_state(object), design, "draws"))
+  draws_by_class(draws, class_levels(object))
 }
 
 #' Pointwise log-likelihood of a fitted model

@@ -8,8 +8,8 @@
 #' A `survival::Surv` object of type `"right"` selects the AFT family and
 #' one of type `"interval"` (the `"interval2"` encoding) the
 #' interval-censored family; an ordered factor selects the ordinal family,
-#' a two-level factor the probit family, and a numeric vector the Gaussian
-#' family.
+#' a two-level factor the probit family, any other factor the nominal
+#' family, and a numeric vector the Gaussian family.
 #'
 #' @param y The response as the caller gave it.
 #' @param call The calling environment to report.
@@ -42,7 +42,7 @@ as_response <- function(y, call = rlang::caller_env()) {
   new_response("plain", "numeric", y = as.double(y))
 }
 
-#' A factor response: ordered as ordinal codes, two levels as labels
+#' A factor response: its codes, and the shape its levels make it
 #'
 #' The codes are 0 to K - 1 with the first level as 0, as `glm` treats a
 #' factor response and `MASS::polr` an ordered one.
@@ -59,13 +59,13 @@ factor_response <- function(y, call) {
   if (is.ordered(y)) {
     return(new_response("plain", "ordered", y = codes, levels = levels(y)))
   }
-  if (nlevels(y) != 2L) {
+  if (nlevels(y) < 2L) {
     thiessen_abort(
-      "A factor response must have two levels, or be an ordered factor.",
-      call = call
+      "A factor response must have at least two levels.", call = call
     )
   }
-  new_response("plain", "binary", y = codes, levels = levels(y))
+  shape <- if (nlevels(y) == 2L) "binary" else "nominal"
+  new_response("plain", shape, y = codes, levels = levels(y))
 }
 
 #' A `Surv` response as the censoring columns the core takes
@@ -125,7 +125,7 @@ surv_response <- function(y, call) {
 #' @param kind The core entry point: `"plain"`, `"aft"` or
 #'   `"interval_censored"`.
 #' @param shape The response shape: `"numeric"`, `"binary"`, `"ordered"`,
-#'   `"right"` or `"interval"`.
+#'   `"nominal"`, `"right"` or `"interval"`.
 #' @param y The numeric response of a plain kind.
 #' @param levels The levels of a factor response.
 #' @param times,events The columns of a right-censored response.
@@ -156,14 +156,15 @@ SHAPE_FAMILY <- c(
   numeric = "gaussian",
   binary = "probit",
   ordered = "ordinal",
+  nominal = "nominal",
   right = "aft",
   interval = "interval_censored"
 )
 
 # The response shapes each outcome family accepts when named: the
 # families over a real line take a numeric vector, the probit family the
-# labels of a two-level factor or the numbers 0 and 1, and each other
-# family the one shape that selects it.
+# labels of a two-level factor or the numbers 0 and 1, the nominal family
+# any unordered factor, and each other family the one shape that selects it.
 FAMILY_SHAPES <- list(
   gaussian = "numeric",
   tobit = "numeric",
@@ -171,6 +172,7 @@ FAMILY_SHAPES <- list(
   laplace = "numeric",
   probit = c("binary", "numeric"),
   ordinal = "ordered",
+  nominal = c("nominal", "binary"),
   aft = "right",
   interval_censored = "interval"
 )
@@ -186,6 +188,7 @@ shape_label <- function(shape) {
     numeric = "a numeric vector",
     binary = "a two-level factor",
     ordered = "an ordered factor",
+    nominal = "an unordered factor of three or more levels",
     right = "a `Surv` object of type \"right\"",
     interval = "a `Surv` object of type \"interval\""
   )
@@ -214,9 +217,9 @@ check_outcome_response <- function(kind, response,
 #' The control with its outcome family resolved against the response
 #'
 #' `NULL` takes the family the response selects; a named family is checked
-#' against the response and never coerced. The ordinal family takes its
-#' category count from the levels of the response where the constructor
-#' left it unset.
+#' against the response and never coerced. The ordinal and nominal families
+#' take their category count from the levels of the response where the
+#' constructor left it unset.
 #'
 #' @param control An object of class `"thiessen_control"`.
 #' @param response An object of class `"thiessen_response"`.
@@ -254,6 +257,21 @@ resolve_family.default <- function(outcome, response,
 #' @export
 resolve_family.thiessen_ordinal <- function(outcome, response,
                                             call = rlang::caller_env()) {
+  with_categories(outcome, response, call = call)
+}
+
+#' @export
+resolve_family.thiessen_nominal <- function(outcome, response,
+                                            call = rlang::caller_env()) {
+  with_categories(outcome, response, call = call)
+}
+
+#' A family with the category count of a factor response
+#'
+#' @inheritParams resolve_family
+#' @return The family, its `categories` the number of levels.
+#' @noRd
+with_categories <- function(outcome, response, call) {
   categories <- length(response$levels)
   if (is.null(outcome$categories)) {
     outcome$categories <- categories
@@ -280,6 +298,7 @@ family_of <- function(response) {
     gaussian = gaussian_outcome(),
     probit = probit_outcome(),
     ordinal = ordinal_outcome(categories = length(response$levels)),
+    nominal = nominal_outcome(categories = length(response$levels)),
     aft = aft_outcome(),
     interval_censored = interval_censored_outcome()
   )
