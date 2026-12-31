@@ -17,14 +17,17 @@ structure_params(omega = NULL, inclusion = NULL)
 
   Dimension-count prior parameter omega; omega / p is the prior
   probability of including a covariate. `NULL`, the default, resolves to
-  min(3, p) at fit. Must satisfy 0 \< omega \<= p.
+  min(3, p) at fit, or to min(1.5, p) under
+  [`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md).
+  Must satisfy 0 \< omega \<= p.
 
 - inclusion:
 
   The prior weight of each covariate: `"uniform"`, the published prior,
-  [`weighted_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/weighted_inclusion.md)
+  [`weighted_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/weighted_inclusion.md),
+  [`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md)
   or
-  [`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md).
+  [`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md).
   `NULL`, the default, is `"uniform"`.
 
 ## Value
@@ -35,7 +38,8 @@ An object of class `"structure_params"`.
 
 [`term_params()`](https://l-thomson.github.io/thiessen/r/reference/term_params.md),
 [`weighted_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/weighted_inclusion.md),
-[`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md)
+[`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md),
+[`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md)
 
 ## Examples
 

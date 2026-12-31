@@ -15,9 +15,10 @@ print(x, ...)
 
   An option from
   [`soft_membership()`](https://l-thomson.github.io/thiessen/r/reference/soft_membership.md),
-  [`weighted_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/weighted_inclusion.md)
+  [`weighted_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/weighted_inclusion.md),
+  [`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md)
   or
-  [`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md).
+  [`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md).
 
 - ...:
 

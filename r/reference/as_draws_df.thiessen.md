@@ -8,8 +8,8 @@ the fit has them: `tau`, the prior standard deviation of f(x), and
 `offset`, the intercept, of the probit model; `df`, the error degrees of
 freedom under a Student-t grid; `cutpoint[k]`, the interior cutpoints of
 the ordinal model; `bandwidth[j]`, the soft-membership bandwidth of
-tessellation j; `inclusion_weight[j]` and `concentration`, the DART
-inclusion weight of covariate j and the Dirichlet concentration.
+tessellation j; `inclusion_weight[j]` and `concentration`, the sampled
+inclusion weight of covariate j and its Dirichlet concentration.
 
 ## Usage
 

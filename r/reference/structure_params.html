@@ -80,13 +80,14 @@ number of covariates a tessellation uses and on which it uses.</p>
 <dl><dt id="arg-omega">omega<a class="anchor" aria-label="anchor" href="#arg-omega"></a></dt>
 <dd><p>Dimension-count prior parameter omega; omega / p is the
 prior probability of including a covariate. <code>NULL</code>, the default,
-resolves to min(3, p) at fit. Must satisfy 0 &lt; omega &lt;= p.</p></dd>
+resolves to min(3, p) at fit, or to min(1.5, p) under
+<code><a href="dirichlet_inclusion.html">dirichlet_inclusion()</a></code>. Must satisfy 0 &lt; omega &lt;= p.</p></dd>
 
 
 <dt id="arg-inclusion">inclusion<a class="anchor" aria-label="anchor" href="#arg-inclusion"></a></dt>
 <dd><p>The prior weight of each covariate: <code>"uniform"</code>, the
-published prior, <code><a href="weighted_inclusion.html">weighted_inclusion()</a></code> or <code><a href="dart_inclusion.html">dart_inclusion()</a></code>.
-<code>NULL</code>, the default, is <code>"uniform"</code>.</p></dd>
+published prior, <code><a href="weighted_inclusion.html">weighted_inclusion()</a></code>, <code><a href="dart_inclusion.html">dart_inclusion()</a></code> or
+<code><a href="dirichlet_inclusion.html">dirichlet_inclusion()</a></code>. <code>NULL</code>, the default, is <code>"uniform"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -95,7 +96,8 @@ published prior, <code><a href="weighted_inclusion.html">weighted_inclusion()</a
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="term_params.html">term_params()</a></code>, <code><a href="weighted_inclusion.html">weighted_inclusion()</a></code>, <code><a href="dart_inclusion.html">dart_inclusion()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="term_params.html">term_params()</a></code>, <code><a href="weighted_inclusion.html">weighted_inclusion()</a></code>, <code><a href="dart_inclusion.html">dart_inclusion()</a></code>,
+<code><a href="dirichlet_inclusion.html">dirichlet_inclusion()</a></code></p></div>
     </div>
 
     <div class="section level2">

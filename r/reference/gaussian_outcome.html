@@ -79,7 +79,7 @@ with x.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">gaussian_outcome</span><span class="op">(</span>nu <span class="op">=</span> <span class="fl">6</span>, q <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">gaussian_outcome</span><span class="op">(</span>nu <span class="op">=</span> <span class="fl">6</span>, q <span class="op">=</span> <span class="fl">0.85</span>, sigma_hat <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -95,6 +95,17 @@ requires nu &gt; 2.</p></dd>
 <dt id="arg-q">q<a class="anchor" aria-label="anchor" href="#arg-q"></a></dt>
 <dd><p>Calibration quantile q of the sigma^2 prior,
 Pr(sigma &lt; sigma_hat) = q. Default 0.85.</p></dd>
+
+
+<dt id="arg-sigma-hat">sigma_hat<a class="anchor" aria-label="anchor" href="#arg-sigma-hat"></a></dt>
+<dd><p>The estimate the sigma^2 prior is calibrated to:
+<code>"least_squares"</code>, the residual standard deviation of a least-squares
+fit, or the standard deviation of y where there are not enough rows for
+one; or <code>"lasso"</code>, the ten-fold cross-validated root mean squared error
+of a Lasso fit at its best penalty, for designs with more columns than
+rows. The second is compiled only into a core built with its
+<code>experimental</code> feature (see <a href="experimental_outcomes.html">experimental_outcomes</a> for the policy).
+<code>NULL</code>, the default, is <code>"least_squares"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

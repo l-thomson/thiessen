@@ -41,10 +41,9 @@ carried by
 [`posterior::as_draws_df()`](https://mc-stan.org/posterior/reference/draws_df.html)
 as `inclusion_weight[j]` and `concentration`.
 
-This is the prior of Linero (2018) carried over from trees. It is not
-the Dirichlet AddiVortes of Stone and Gosling (in preparation), whose
-subset prior draws covariates sequentially without replacement and whose
-weights have an exact Gibbs update by latent augmentation.
+This is the prior of Linero (2018) carried over from trees; the prior of
+Dirichlet AddiVortes is
+[`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md).
 
 ## Experimental
 
@@ -72,6 +71,7 @@ Association* 113(522), 626-636.
 
 [`structure_params()`](https://l-thomson.github.io/thiessen/r/reference/structure_params.md),
 [`weighted_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/weighted_inclusion.md),
+[`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md),
 [`core_experimental()`](https://l-thomson.github.io/thiessen/r/reference/core_experimental.md)
 
 ## Examples

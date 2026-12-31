@@ -57,6 +57,7 @@ Bayesian additive regression trees. *Journal of Statistical Software*
 
 [`structure_params()`](https://l-thomson.github.io/thiessen/r/reference/structure_params.md),
 [`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md),
+[`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md),
 [`core_experimental()`](https://l-thomson.github.io/thiessen/r/reference/core_experimental.md)
 
 ## Examples

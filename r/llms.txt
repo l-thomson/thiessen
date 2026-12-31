@@ -281,6 +281,7 @@ Compiled only into a core built with its `experimental` feature; see
   [`print(`*`<structure_params>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.params.md)
   [`print(`*`<cell_params>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.params.md)
   [`print(`*`<general_params>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.params.md)
+  [`print(`*`<momentum_params>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.params.md)
   [`print(`*`<xaddivortes_params>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.params.md)
   : Print a parameter group
 - [`print(`*`<thiessen_control>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.thiessen_control.md)
@@ -297,6 +298,12 @@ Values of the parameter groups compiled only into a core built with its
   **\[experimental\]** : Fixed inclusion weights over the covariates
 - [`dart_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dart_inclusion.md)
   **\[experimental\]** : The DART sparsity prior over the covariates
+- [`dirichlet_inclusion()`](https://l-thomson.github.io/thiessen/r/reference/dirichlet_inclusion.md)
+  **\[experimental\]** : The sparsity prior of Dirichlet AddiVortes over
+  the covariates
+- [`momentum_params()`](https://l-thomson.github.io/thiessen/r/reference/momentum_params.md)
+  **\[experimental\]** : The adaptation of the covariate proposals of
+  Dirichlet AddiVortes
 - [`print(`*`<thiessen_option>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.thiessen_option.md)
   : Print a component option
 
