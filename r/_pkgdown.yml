@@ -107,6 +107,8 @@ reference:
   - soft_membership
   - weighted_inclusion
   - dart_inclusion
+  - dirichlet_inclusion
+  - momentum_params
   - print.thiessen_option
 - title: Fitted-model methods
   contents:

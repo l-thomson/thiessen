@@ -31,10 +31,8 @@ rho) under a Beta(a, b) prior. The sampled weights and concentration
 are carried by \code{\link[posterior:as_draws_df]{posterior::as_draws_df()}} as \code{inclusion_weight[j]} and
 \code{concentration}.
 
-This is the prior of Linero (2018) carried over from trees. It is not the
-Dirichlet AddiVortes of Stone and Gosling (in preparation), whose subset
-prior draws covariates sequentially without replacement and whose weights
-have an exact Gibbs update by latent augmentation.
+This is the prior of Linero (2018) carried over from trees; the prior of
+Dirichlet AddiVortes is \code{\link[=dirichlet_inclusion]{dirichlet_inclusion()}}.
 }
 \section{Experimental}{
 
@@ -65,5 +63,5 @@ Statistical Association} 113(522), 626-636.
 }
 \seealso{
 \code{\link[=structure_params]{structure_params()}}, \code{\link[=weighted_inclusion]{weighted_inclusion()}},
-\code{\link[=core_experimental]{core_experimental()}}
+\code{\link[=dirichlet_inclusion]{dirichlet_inclusion()}}, \code{\link[=core_experimental]{core_experimental()}}
 }

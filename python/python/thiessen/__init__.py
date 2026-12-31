@@ -8,8 +8,9 @@ The outcome model is a family object from `gaussian`, or the one the
 response selects; the two ensembles are `TermParams` groups. The
 names are those of the stored configuration and of the R package. The
 further families of `thiessen.families` and the component options
-`soft_membership`, `weighted_inclusion`, `dart_inclusion` and
-``CellParams(basis='linear')`` are experimental and need an extension
+`soft_membership`, `weighted_inclusion`, `dart_inclusion`,
+`dirichlet_inclusion` and ``CellParams(basis='linear')`` are experimental
+and need an extension
 built with the core's ``experimental`` feature; a configuration naming
 one otherwise raises `RequiresFeatureError`.
 
@@ -37,9 +38,11 @@ from .model import FittedModel, Model
 from .params import (
     CellParams,
     GeometryParams,
+    MomentumParams,
     StructureParams,
     TermParams,
     dart_inclusion,
+    dirichlet_inclusion,
     soft_membership,
     weighted_inclusion,
 )
@@ -50,6 +53,7 @@ __all__ = [
     "FittedModel",
     "GeometryParams",
     "Model",
+    "MomentumParams",
     "RequiresFeatureError",
     "StructureParams",
     "TermParams",
@@ -57,6 +61,7 @@ __all__ = [
     "__version__",
     "aft",
     "dart_inclusion",
+    "dirichlet_inclusion",
     "gaussian",
     "interval_censored",
     "laplace",

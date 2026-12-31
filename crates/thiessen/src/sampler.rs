@@ -16,7 +16,11 @@
 use crate::cells::{GaussianCells, InverseGammaCells};
 use crate::config::Config;
 use crate::config::Outcome as OutcomeConfig;
+#[cfg(feature = "experimental")]
+use crate::config::SigmaHat;
 use crate::data::{self, Data, Warning};
+#[cfg(feature = "experimental")]
+use crate::dirichlet::Dirichlet;
 use crate::ensemble::Ensemble;
 use crate::error::{Error, Result};
 use crate::fitted::{Fitted, Posterior};
@@ -37,10 +41,16 @@ use crate::models::probit::ProbitOutcome;
 use crate::models::student_t::StudentTOutcome;
 #[cfg(feature = "experimental")]
 use crate::models::tobit::TobitOutcome;
+#[cfg(feature = "experimental")]
+use crate::momentum::Momentum;
 use crate::moves::Prior;
+#[cfg(feature = "experimental")]
+use crate::moves::{InclusionWeights, SubsetPrior};
 use crate::outcome::{OutcomeModel, RequiredData, Sigma2Mode};
 use crate::rng::{self, Rng};
 use crate::scaler::{self, Scaler};
+#[cfg(feature = "experimental")]
+use crate::sequential::MAX_DIMS;
 use crate::state::EnsembleState;
 use crate::tessellation::Tessellation;
 
@@ -275,6 +285,12 @@ pub struct Sampler {
     /// weights.
     #[cfg(feature = "experimental")]
     dart: Option<Dart>,
+    /// The state of the Dirichlet inclusion prior, when in force.
+    #[cfg(feature = "experimental")]
+    dirichlet: Option<Dirichlet>,
+    /// The adaptation of the covariate proposals, when in force.
+    #[cfg(feature = "experimental")]
+    momentum: Option<Momentum>,
     /// Test-only acceptance defect; `Breakage::None` on every constructed
     /// sampler.
     #[cfg(test)]
@@ -336,6 +352,25 @@ impl Dart {
         dart.theta = dart.grid_theta[index];
         dart.s = vec![1.0 / p as f64; p];
         dart
+    }
+
+    fn subset_prior(&self) -> SubsetPrior {
+        SubsetPrior::Product(InclusionWeights::sampled(self.s.clone()))
+    }
+}
+
+/// The largest omega under the Dirichlet inclusion prior where it
+/// truncates the dimension count: Pr(d > 16) is then below 0.001 a priori.
+#[cfg(feature = "experimental")]
+const MAX_DIRICHLET_OMEGA: f64 = 6.0;
+
+/// The subset prior of the structural moves under the Dirichlet inclusion
+/// prior in state `state`.
+#[cfg(feature = "experimental")]
+fn sequential_prior(state: &Dirichlet, momentum: Option<&Momentum>) -> SubsetPrior {
+    SubsetPrior::Sequential {
+        s: state.weights().clone(),
+        proposals: momentum.map(|momentum| momentum.proposals(state.weights())),
     }
 }
 
@@ -484,6 +519,21 @@ fn structure_mismatch(t: &Tessellation, p: usize, linear: bool, soft: bool) -> O
         return Some("a value is not finite".into());
     }
     None
+}
+
+/// The estimate the sigma^2 prior of `config` is calibrated to, from the
+/// scaled data.
+fn sigma_hat(config: &Config, x: &Data, y: &[f64]) -> f64 {
+    #[cfg(feature = "experimental")]
+    if let OutcomeConfig::Gaussian(params) = &config.outcome {
+        if params.sigma_hat == SigmaHat::Lasso {
+            if let Some(sd) = crate::lasso::cv_residual_sd(x, y) {
+                return sd;
+            }
+        }
+    }
+    let _ = config;
+    scaler::sigma_hat(x, y)
 }
 
 impl Sampler {
@@ -822,7 +872,7 @@ impl Sampler {
             (_, Some(lambda)) => (Scaler::identity(p), x.clone(), y.to_vec(), lambda, lambda),
             (_, None) => {
                 let (scaler, x_scaled, y_scaled) = Scaler::fit(x, y, &geometry);
-                let sigma_hat = scaler::sigma_hat(&x_scaled, &y_scaled);
+                let sigma_hat = sigma_hat(&config, &x_scaled, &y_scaled);
                 let lambda = scaler::calibrate_lambda(nu, q, sigma_hat);
                 (scaler, x_scaled, y_scaled, lambda, sigma_hat * sigma_hat)
             }
@@ -862,7 +912,30 @@ impl Sampler {
             _ => None,
         };
         #[cfg(feature = "experimental")]
-        let inclusion_weights = match &config.mean_params.structure.inclusion {
+        let (dirichlet, momentum) = match &config.mean_params.structure.inclusion {
+            crate::config::Inclusion::Dirichlet(params) => {
+                if p > MAX_DIMS && omega > MAX_DIRICHLET_OMEGA {
+                    return Err(crate::error::invalid(
+                        "omega",
+                        format!(
+                            "must be at most {MAX_DIRICHLET_OMEGA} under the dirichlet \
+                             inclusion prior, got {omega}"
+                        ),
+                    ));
+                }
+                let burn_in = config.general_params.burn_in;
+                (
+                    Some(Dirichlet::new(params.shape, params.rate, p)),
+                    params
+                        .momentum
+                        .as_ref()
+                        .map(|params| Momentum::new(params, burn_in, p)),
+                )
+            }
+            _ => (None, None),
+        };
+        #[cfg(feature = "experimental")]
+        let subsets = match &config.mean_params.structure.inclusion {
             crate::config::Inclusion::Uniform => None,
             crate::config::Inclusion::Weighted { weights } => {
                 if weights.len() != p {
@@ -874,11 +947,12 @@ impl Sampler {
                         ),
                     ));
                 }
-                crate::moves::InclusionWeights::new(weights)
+                InclusionWeights::new(weights).map(SubsetPrior::Product)
             }
-            crate::config::Inclusion::Dart { .. } => Some(crate::moves::InclusionWeights::sampled(
-                dart.as_ref().expect("dart state").s.clone(),
-            )),
+            crate::config::Inclusion::Dart { .. } => dart.as_ref().map(Dart::subset_prior),
+            crate::config::Inclusion::Dirichlet(_) => dirichlet
+                .as_ref()
+                .map(|state| sequential_prior(state, momentum.as_ref())),
         };
         let prior = Prior {
             p,
@@ -887,7 +961,7 @@ impl Sampler {
             geometry,
             laws,
             #[cfg(feature = "experimental")]
-            weights: inclusion_weights,
+            subsets,
         };
         let mean_y = y_scaled.iter().sum::<f64>() / n as f64;
 
@@ -1057,6 +1131,10 @@ impl Sampler {
             }),
             #[cfg(feature = "experimental")]
             dart,
+            #[cfg(feature = "experimental")]
+            dirichlet,
+            #[cfg(feature = "experimental")]
+            momentum,
             #[cfg(test)]
             breakage: crate::broken::Breakage::None,
         })
@@ -1068,6 +1146,8 @@ impl Sampler {
     /// cell means | rest.
     pub fn step(&mut self) {
         self.cold = false;
+        #[cfg(feature = "experimental")]
+        self.write_sequential_prior();
         self.update_noise(true);
         self.mean.sweep(
             &self.x,
@@ -1081,6 +1161,8 @@ impl Sampler {
         self.update_probit_prior();
         #[cfg(feature = "experimental")]
         self.update_inclusion();
+        #[cfg(feature = "experimental")]
+        self.update_dirichlet();
     }
 
     /// The probit model's updates of c and tau (`models/probit.rs`). They
@@ -1138,8 +1220,8 @@ impl Sampler {
         }
         let shapes: Vec<f64> = counts.iter().map(|&m| dart.theta / p as f64 + m).collect();
         let proposed = draw_dirichlet(&shapes, &mut self.rng);
-        let current = crate::moves::InclusionWeights::sampled(dart.s.clone());
-        let candidate = crate::moves::InclusionWeights::sampled(proposed.clone());
+        let current = InclusionWeights::sampled(dart.s.clone());
+        let candidate = InclusionWeights::sampled(proposed.clone());
         let log_alpha: f64 = dim_counts
             .iter()
             .map(|&d| current.log_e(d) - candidate.log_e(d))
@@ -1154,10 +1236,10 @@ impl Sampler {
         if accepted {
             dart.s = proposed;
         }
-        let weights = if accepted { candidate } else { current };
-        self.mean.set_inclusion_weights(weights.clone());
+        let subsets = SubsetPrior::Product(if accepted { candidate } else { current });
+        self.mean.set_subset_prior(subsets.clone());
         if let Some(variance) = &mut self.variance {
-            variance.set_inclusion_weights(weights);
+            variance.set_subset_prior(subsets);
         }
         let sum_ln_s: f64 = dart.s.iter().map(|&v| maths::ln(v)).sum();
         let log_density: Vec<f64> = dart
@@ -1173,17 +1255,61 @@ impl Sampler {
         dart.theta = dart.grid_theta[rng::draw_discrete(&log_density, &mut self.rng)];
     }
 
-    /// The DART inclusion state, (weights, concentration), when the
-    /// structure prior samples its weights; `None` in a build without the
-    /// feature.
+    /// The Dirichlet inclusion prior's updates of alpha and s, then of the
+    /// momentum of the covariate proposals. The weights are shared between
+    /// the mean and the variance ensembles, whose declared structure is one
+    /// group.
+    #[cfg(feature = "experimental")]
+    fn update_dirichlet(&mut self) {
+        let Some(state) = &mut self.dirichlet else {
+            return;
+        };
+        let variance = self
+            .variance
+            .as_deref()
+            .map_or(&[][..], |v| v.tessellations());
+        let subsets = self.mean.tessellations().iter().chain(variance);
+        state.update(
+            subsets.map(Tessellation::dims),
+            &mut self.rng,
+            #[cfg(test)]
+            self.breakage,
+        );
+        if let Some(momentum) = &mut self.momentum {
+            let variance = self.variance.as_deref_mut().and_then(|v| v.take_gains());
+            momentum.close_sweep(self.mean.take_gains().into_iter().chain(variance));
+        }
+    }
+
+    /// Give the structural moves the state of the Dirichlet inclusion
+    /// prior.
+    #[cfg(feature = "experimental")]
+    fn write_sequential_prior(&mut self) {
+        let Some(state) = &self.dirichlet else {
+            return;
+        };
+        let subsets = sequential_prior(state, self.momentum.as_ref());
+        let gains = self.momentum.as_ref().and_then(Momentum::gains);
+        if let Some(variance) = &mut self.variance {
+            variance.set_subset_prior(subsets.clone());
+            variance.set_gains(gains.clone());
+        }
+        self.mean.set_subset_prior(subsets);
+        self.mean.set_gains(gains);
+    }
+
+    /// The inclusion state, (weights, concentration), when the structure
+    /// prior samples its weights; `None` in a build without the feature.
     pub fn inclusion_state(&self) -> Option<(&[f64], f64)> {
         #[cfg(not(feature = "experimental"))]
         return None;
         #[cfg(feature = "experimental")]
         {
-            self.dart
-                .as_ref()
-                .map(|dart| (dart.s.as_slice(), dart.theta))
+            let dart = self.dart.as_ref().map(|dart| (&dart.s[..], dart.theta));
+            dart.or_else(|| {
+                let state = self.dirichlet.as_ref()?;
+                Some((state.weights().values(), state.concentration()))
+            })
         }
     }
 
@@ -1399,8 +1525,14 @@ impl Sampler {
         }
     }
 
-    /// Record the current state as a posterior draw.
+    /// Record the current state as a posterior draw. The adaptation of the
+    /// covariate proposals ends at the first one kept, whatever its
+    /// schedule.
     pub fn keep(&mut self) {
+        #[cfg(feature = "experimental")]
+        if let Some(momentum) = &mut self.momentum {
+            momentum.freeze();
+        }
         let state = self.current_state();
         self.kept.push_state(state);
         self.accumulate_fit();
@@ -1972,40 +2104,58 @@ impl Sampler {
         if let Some(probit) = outcome.as_probit_mut() {
             probit.restore(state.tau_sq(), state.offset());
         }
-        let mut dart = self.dart.clone();
-        match (&mut dart, state.inclusion()) {
-            (Some(dart), Some((weights, theta))) => {
-                let total: f64 = weights.iter().sum();
-                if weights.len() != p
-                    || weights.iter().any(|&w| !(w.is_finite() && w > 0.0))
-                    || (total - 1.0).abs() > 1e-9
-                {
-                    return Err(bad(
-                        "the inclusion weights are not a distribution over the columns".into(),
-                    ));
-                }
-                if !dart.grid_theta.contains(&theta) {
-                    return Err(bad(format!("the concentration {theta} is not on the grid")));
-                }
-                dart.s = weights.to_vec();
-                dart.theta = theta;
+        let is_distribution = |weights: &[f64]| {
+            weights.len() == p
+                && weights.iter().all(|&w| w.is_finite() && w >= 0.0)
+                && (weights.iter().sum::<f64>() - 1.0).abs() <= 1e-9
+        };
+        if state
+            .inclusion()
+            .is_some_and(|(weights, _)| !is_distribution(weights))
+        {
+            return Err(bad(
+                "the inclusion weights are not a distribution over the columns".into(),
+            ));
+        }
+        let mut dirichlet = self.dirichlet.clone();
+        if let (Some(dirichlet), Some((weights, concentration))) =
+            (&mut dirichlet, state.inclusion())
+        {
+            if !(concentration.is_finite() && concentration > 0.0) {
+                return Err(bad(format!(
+                    "the concentration {concentration} is not positive and finite"
+                )));
             }
+            dirichlet.set(weights, concentration);
+        }
+        let mut dart = self.dart.clone();
+        if let (Some(dart), Some((weights, theta))) = (&mut dart, state.inclusion()) {
+            if weights.contains(&0.0) {
+                return Err(bad("an inclusion weight is zero".into()));
+            }
+            if !dart.grid_theta.contains(&theta) {
+                return Err(bad(format!("the concentration {theta} is not on the grid")));
+            }
+            dart.s = weights.to_vec();
+            dart.theta = theta;
+        }
+        match (self.inclusion_state(), state.inclusion()) {
             (Some(_), None) => {
                 return Err(bad(
                     "the model samples inclusion weights and the state has none".into(),
                 ))
             }
             (None, Some(_)) => return Err(bad("the model samples no inclusion weights".into())),
-            (None, None) => {}
+            _ => {}
         }
 
         let mut mean = self.mean.clone();
         let mut variance = self.variance.clone();
         if let Some(dart) = &dart {
-            let weights = crate::moves::InclusionWeights::sampled(dart.s.clone());
-            mean.set_inclusion_weights(weights.clone());
+            let subsets = dart.subset_prior();
+            mean.set_subset_prior(subsets.clone());
             if let Some(variance) = &mut variance {
-                variance.set_inclusion_weights(weights);
+                variance.set_subset_prior(subsets);
             }
         }
         match mean_cells {
@@ -2036,6 +2186,7 @@ impl Sampler {
         self.variance = variance;
         self.outcome = outcome;
         self.dart = dart;
+        self.dirichlet = dirichlet;
         self.cold = false;
         if let Some(v) = state.sigma_sq() {
             self.sigma_sq = v;

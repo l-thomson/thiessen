@@ -62,13 +62,19 @@ class Gaussian(Outcome):
         nu > 2.
     q : float, default=0.85
         sigma^2 prior calibration quantile q, Pr(sigma < sigma_hat) = q.
+    sigma_hat : str, optional
+        The estimate the sigma^2 prior is calibrated to:
+        ``'least_squares'`` or ``'lasso'``. `None` is ``'least_squares'``.
     """
 
     _tag = "gaussian"
 
-    def __init__(self, nu: float = 6.0, q: float = 0.85) -> None:
+    def __init__(
+        self, nu: float = 6.0, q: float = 0.85, sigma_hat: str | None = None
+    ) -> None:
         self.nu = nu
         self.q = q
+        self.sigma_hat = sigma_hat
 
 
 class Probit(Outcome):
@@ -255,7 +261,9 @@ class Laplace(Outcome):
         self.q = q
 
 
-def gaussian(nu: float = 6.0, q: float = 0.85) -> Gaussian:
+def gaussian(
+    nu: float = 6.0, q: float = 0.85, sigma_hat: str | None = None
+) -> Gaussian:
     """Return the Gaussian outcome family.
 
     One sigma^2 is drawn per sweep. Attaching a variance ensemble
@@ -269,6 +277,14 @@ def gaussian(nu: float = 6.0, q: float = 0.85) -> Gaussian:
         nu > 2.
     q : float, default=0.85
         sigma^2 prior calibration quantile q, Pr(sigma < sigma_hat) = q.
+    sigma_hat : str, optional
+        The estimate the sigma^2 prior is calibrated to:
+        ``'least_squares'``, the residual standard deviation of a
+        least-squares fit, or the standard deviation of y where there are
+        not enough rows for one; or ``'lasso'``, the ten-fold
+        cross-validated root mean squared error of a Lasso fit at its best
+        penalty, for designs with more columns than rows. The second is
+        experimental. `None` is ``'least_squares'``.
 
     Returns
     -------
@@ -281,7 +297,7 @@ def gaussian(nu: float = 6.0, q: float = 0.85) -> Gaussian:
     >>> gaussian(nu=3.0)
     gaussian(nu=3.0)
     """
-    return Gaussian(nu=nu, q=q)
+    return Gaussian(nu=nu, q=q, sigma_hat=sigma_hat)
 
 
 def probit(

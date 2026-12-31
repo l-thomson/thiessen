@@ -124,6 +124,18 @@ separately verified (`docs/models.md`, Validation).
 {"outcome":{"gaussian":{"nu":6.0,"q":0.85}},"mean_params":{"tessellations":3,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"inclusion":{"dart":{"a":0.5,"b":1.0,"rho":2.0}},"omega":0.8},"cell":{}},"variance_params":{"tessellations":null,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"inclusion":{"dart":{"a":0.5,"b":1.0,"rho":2.0}},"omega":0.8},"cell":{}},"general_params":{"burn_in":200,"draws":1000,"thinning":1,"prior_only":false}}
 ```
 
+## dirichlet inclusion (experimental)
+
+```json
+{"outcome":{"gaussian":{"nu":6.0,"q":0.85}},"mean_params":{"tessellations":3,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"inclusion":{"dirichlet":{"shape":2.0,"rate":1.0}},"omega":1.0},"cell":{}},"variance_params":{"tessellations":null,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"inclusion":{"dirichlet":{"shape":2.0,"rate":1.0}},"omega":1.0},"cell":{}},"general_params":{"burn_in":200,"draws":1000,"thinning":1,"prior_only":false}}
+```
+
+## dirichlet inclusion with adapted proposals (experimental)
+
+```json
+{"outcome":{"gaussian":{"nu":6.0,"q":0.85}},"mean_params":{"tessellations":3,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"inclusion":{"dirichlet":{"shape":2.0,"rate":1.0,"momentum":{"boost":0.1,"penalty":0.08,"decay":0.2,"uniform":20,"adapt":80,"average":50}}},"omega":1.0},"cell":{}},"variance_params":{"tessellations":null,"k":3.0,"lambda_c":2.0,"geometry":{"metric":[],"sigma_c":0.8},"structure":{"inclusion":{"dirichlet":{"shape":2.0,"rate":1.0,"momentum":{"boost":0.1,"penalty":0.08,"decay":0.2,"uniform":20,"adapt":80,"average":50}}},"omega":1.0},"cell":{}},"general_params":{"burn_in":100,"draws":1000,"thinning":1,"prior_only":false}}
+```
+
 ## linear cell basis (experimental)
 
 ```json

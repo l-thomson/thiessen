@@ -12,6 +12,10 @@ use crate::cells::{CellFamily, Context, Stats};
 use crate::data::Data;
 use crate::geometry::Geometry;
 use crate::maths;
+#[cfg(feature = "experimental")]
+use crate::momentum::Gains;
+#[cfg(feature = "experimental")]
+use crate::moves::SubsetPrior;
 use crate::moves::{self, Prior};
 use crate::rng::{self, Rng};
 use crate::tessellation::{Assignment, Tessellation};
@@ -48,6 +52,8 @@ pub(crate) struct Ensemble<F: CellFamily> {
     /// empty when the weights differ.
     running: Vec<f64>,
     scratch: Scratch<F::Stats>,
+    #[cfg(feature = "experimental")]
+    gains: Option<Gains>,
 }
 
 /// The running sums of `weights` into `out` when every weight has the
@@ -154,6 +160,8 @@ impl<F: CellFamily> Ensemble<F> {
             folded: false,
             running: Vec::new(),
             scratch: Scratch::default(),
+            #[cfg(feature = "experimental")]
+            gains: None,
         }
     }
 
@@ -180,12 +188,23 @@ impl<F: CellFamily> Ensemble<F> {
         self.folded.then_some(self.total.as_slice())
     }
 
-    /// One sweep: every tessellation in turn through [`backfit`](Self::backfit).
-    /// Replace the inclusion weights of the structural prior; the DART
-    /// update writes the sampled vector here each sweep.
+    /// Replace the subset prior; the updates of the inclusion weights write
+    /// the sampled weights here each sweep.
     #[cfg(feature = "experimental")]
-    pub(crate) fn set_inclusion_weights(&mut self, weights: crate::moves::InclusionWeights) {
-        self.prior.weights = Some(weights);
+    pub(crate) fn set_subset_prior(&mut self, subsets: SubsetPrior) {
+        self.prior.subsets = Some(subsets);
+    }
+
+    /// Where the next sweep records its covariate proposals; `None` for
+    /// nowhere.
+    #[cfg(feature = "experimental")]
+    pub(crate) fn set_gains(&mut self, gains: Option<Gains>) {
+        self.gains = gains;
+    }
+
+    #[cfg(feature = "experimental")]
+    pub(crate) fn take_gains(&mut self) -> Option<Gains> {
+        self.gains.take()
     }
 
     /// The cell of every training row under each tessellation; empty
@@ -303,6 +322,7 @@ impl<F: CellFamily> Ensemble<F> {
         Ok(())
     }
 
+    /// One sweep: every tessellation in turn through [`backfit`](Self::backfit).
     pub(crate) fn sweep(
         &mut self,
         x: &Data,
@@ -438,6 +458,8 @@ impl<F: CellFamily> Ensemble<F> {
                 &mut scratch.proposed,
             );
         }
+        #[cfg(feature = "experimental")]
+        let mut log_acceptance = f64::NEG_INFINITY;
         // A proposal leaving a cell empty is rejected before the acceptance
         // draw, so no uniform is consumed.
         if !known_empty && scratch.proposed.all_occupied() {
@@ -464,6 +486,10 @@ impl<F: CellFamily> Ensemble<F> {
                 );
             }
             debug_assert!(!log_alpha.is_nan());
+            #[cfg(feature = "experimental")]
+            {
+                log_acceptance = log_alpha;
+            }
             let u = rng::uniform(rng);
             if maths::ln(u) < log_alpha {
                 std::mem::swap(&mut self.tessellations[j], &mut scratch.tessellation);
@@ -471,6 +497,11 @@ impl<F: CellFamily> Ensemble<F> {
                 std::mem::swap(&mut scratch.current, &mut scratch.proposed);
                 soft_weights = proposed_weights;
             }
+        }
+        #[cfg(feature = "experimental")]
+        if let Some(gains) = &mut self.gains {
+            let accept = maths::exp(log_acceptance.min(0.0));
+            gains.record(proposal.incoming, proposal.outgoing, accept);
         }
         if tau.is_some() {
             self.update_bandwidth(

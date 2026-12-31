@@ -106,7 +106,7 @@ impl EnsembleState {
         self.offset
     }
 
-    /// The DART inclusion weights and concentration, where the structure
+    /// The sampled inclusion weights and their concentration, where the structure
     /// prior samples them.
     pub fn inclusion(&self) -> Option<(&[f64], f64)> {
         self.inclusion

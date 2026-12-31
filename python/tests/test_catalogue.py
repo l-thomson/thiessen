@@ -17,11 +17,14 @@ from thiessen import (
     FittedModel,
     GeometryParams,
     Model,
+    MomentumParams,
     RequiresFeatureError,
     StructureParams,
     TermParams,
     _native,
     dart_inclusion,
+    dirichlet_inclusion,
+    gaussian,
     laplace,
     ordinal,
     soft_membership,
@@ -112,6 +115,14 @@ def catalogue_rows():
             y,
         ),
         "dart": (small(mean_params=structure(dart_inclusion())), y),
+        "dirichlet": (small(mean_params=structure(dirichlet_inclusion())), y),
+        "dirichlet_momentum": (
+            small(
+                mean_params=structure(dirichlet_inclusion(momentum=MomentumParams()))
+            ),
+            y,
+        ),
+        "lasso": (Model(outcome=gaussian(sigma_hat="lasso"), **SMALL), y),
         "linear": (
             small(mean_params=TermParams(tessellations=8, cell=CellParams("linear"))),
             y,

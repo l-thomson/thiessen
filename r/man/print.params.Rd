@@ -7,6 +7,7 @@
 \alias{print.structure_params}
 \alias{print.cell_params}
 \alias{print.general_params}
+\alias{print.momentum_params}
 \alias{print.xaddivortes_params}
 \title{Print a parameter group}
 \usage{
@@ -20,12 +21,14 @@
 
 \method{print}{general_params}(x, ...)
 
+\method{print}{momentum_params}(x, ...)
+
 \method{print}{xaddivortes_params}(x, ...)
 }
 \arguments{
 \item{x}{A parameter group from \code{\link[=term_params]{term_params()}}, \code{\link[=geometry_params]{geometry_params()}},
-\code{\link[=structure_params]{structure_params()}}, \code{\link[=cell_params]{cell_params()}}, \code{\link[=general_params]{general_params()}} or
-\code{\link[=xaddivortes_params]{xaddivortes_params()}}.}
+\code{\link[=structure_params]{structure_params()}}, \code{\link[=cell_params]{cell_params()}}, \code{\link[=general_params]{general_params()}},
+\code{\link[=momentum_params]{momentum_params()}} or \code{\link[=xaddivortes_params]{xaddivortes_params()}}.}
 
 \item{...}{Ignored.}
 }

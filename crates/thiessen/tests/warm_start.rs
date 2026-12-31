@@ -41,7 +41,8 @@ mod experimental {
     use super::*;
     use common::TestRng;
     use thiessen::{
-        Basis, Config, Data, EnsembleState, Inclusion, Init, Membership, Outcome, ProbitParams,
+        Basis, Config, Data, DirichletParams, EnsembleState, Inclusion, Init, Membership, Outcome,
+        ProbitParams,
     };
 
     const N: usize = 80;
@@ -198,6 +199,12 @@ mod experimental {
                 y.clone(),
             ),
             plain("dart", base.clone().with_inclusion(dart), y.clone()),
+            plain(
+                "dirichlet",
+                base.clone()
+                    .with_inclusion(Inclusion::Dirichlet(DirichletParams::default())),
+                y.clone(),
+            ),
             plain(
                 "soft",
                 base.clone().with_membership(Membership::soft()),

@@ -4,7 +4,7 @@
 \alias{gaussian_outcome}
 \title{The Gaussian outcome family}
 \usage{
-gaussian_outcome(nu = 6, q = 0.85)
+gaussian_outcome(nu = 6, q = 0.85, sigma_hat = NULL)
 }
 \arguments{
 \item{nu}{Degrees of freedom nu of the sigma^2 prior,
@@ -13,6 +13,15 @@ requires nu > 2.}
 
 \item{q}{Calibration quantile q of the sigma^2 prior,
 Pr(sigma < sigma_hat) = q. Default 0.85.}
+
+\item{sigma_hat}{The estimate the sigma^2 prior is calibrated to:
+\code{"least_squares"}, the residual standard deviation of a least-squares
+fit, or the standard deviation of y where there are not enough rows for
+one; or \code{"lasso"}, the ten-fold cross-validated root mean squared error
+of a Lasso fit at its best penalty, for designs with more columns than
+rows. The second is compiled only into a core built with its
+\code{experimental} feature (see \link{experimental_outcomes} for the policy).
+\code{NULL}, the default, is \code{"least_squares"}.}
 }
 \value{
 An object of class \code{c("thiessen_gaussian", "thiessen_outcome")}.

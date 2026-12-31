@@ -7,8 +7,8 @@
 \method{print}{thiessen_option}(x, ...)
 }
 \arguments{
-\item{x}{An option from \code{\link[=soft_membership]{soft_membership()}}, \code{\link[=weighted_inclusion]{weighted_inclusion()}} or
-\code{\link[=dart_inclusion]{dart_inclusion()}}.}
+\item{x}{An option from \code{\link[=soft_membership]{soft_membership()}}, \code{\link[=weighted_inclusion]{weighted_inclusion()}},
+\code{\link[=dart_inclusion]{dart_inclusion()}} or \code{\link[=dirichlet_inclusion]{dirichlet_inclusion()}}.}
 
 \item{...}{Ignored.}
 }

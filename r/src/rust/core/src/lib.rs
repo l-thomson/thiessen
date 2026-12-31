@@ -123,18 +123,26 @@ mod broken;
 mod cells;
 mod config;
 mod data;
+#[cfg(feature = "experimental")]
+mod dirichlet;
 mod ensemble;
 mod error;
 mod fitted;
 mod geometry;
+#[cfg(feature = "experimental")]
+mod lasso;
 mod maths;
 pub mod models;
+#[cfg(feature = "experimental")]
+mod momentum;
 mod moves;
 #[cfg_attr(not(test), allow(dead_code))]
 mod outcome;
 mod rng;
 mod sampler;
 mod scaler;
+#[cfg(feature = "experimental")]
+mod sequential;
 mod state;
 mod tessellation;
 mod threads;
@@ -145,12 +153,13 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(feature = "experimental")]
 pub use config::{
-    AftParams, Basis, DegreesOfFreedom, Inclusion, IntervalCensoredParams, LaplaceParams,
-    Membership, OrdinalParams, ProbitParams, StudentTParams, TobitParams,
+    AftParams, Basis, DegreesOfFreedom, DirichletParams, Inclusion, IntervalCensoredParams,
+    LaplaceParams, Membership, MomentumParams, OrdinalParams, ProbitParams, StudentTParams,
+    TobitParams,
 };
 pub use config::{
-    CellParams, Config, GaussianParams, GeneralParams, GeometryParams, Outcome, StructureParams,
-    TermParams,
+    CellParams, Config, GaussianParams, GeneralParams, GeometryParams, Outcome, SigmaHat,
+    StructureParams, TermParams,
 };
 pub use data::{Data, Warning};
 pub use error::{Error, Result};

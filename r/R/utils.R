@@ -432,7 +432,11 @@ option_from_config <- function(value, slot) {
   if (is.character(value)) {
     return(value)
   }
-  new_option(names(value)[[1L]], value[[1L]], slot)
+  fields <- value[[1L]]
+  if (!is.null(fields$momentum)) {
+    class(fields$momentum) <- "momentum_params"
+  }
+  new_option(names(value)[[1L]], fields, slot)
 }
 
 #' Coerce a design to the numeric matrix the core takes

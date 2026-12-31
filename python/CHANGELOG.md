@@ -15,6 +15,11 @@ the core crate version the package builds against, which
   3 / `k` and Phi^-1(ybar); `tau` and `offset` hold either at a value. A `k`
   other than its default is rejected. `FittedModel.tau` and
   `FittedModel.offsets` are the draws.
+- (experimental) `dirichlet_inclusion()`, the sparsity prior of Dirichlet
+  AddiVortes (Stone and Gosling, in preparation), for many covariates of
+  which few matter; `MomentumParams` adapts its covariate proposals over
+  the burn-in. `gaussian(sigma_hat="lasso")` calibrates the sigma^2 prior
+  with a Lasso fit.
 
 ## [0.4.0] - 2026-12-09
 

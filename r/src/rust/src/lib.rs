@@ -283,7 +283,7 @@ fn core_sigma(state: ExternalPtr<FittedHandle>) -> Result<Vec<f64>> {
 
 /// The per-draw quantities the experimental models sample: the probit
 /// model's tau and intercept, the error degrees of freedom, the interior cutpoints, the soft-membership
-/// bandwidths, the DART inclusion weights and their concentration. Each
+/// bandwidths, the sampled inclusion weights and their concentration. Each
 /// is empty under a model that does not sample it.
 #[extendr]
 fn core_posterior_draws(state: ExternalPtr<FittedHandle>) -> Result<List> {

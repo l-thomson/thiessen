@@ -16,7 +16,9 @@ mod common;
 use common::TestRng;
 use std::f64::consts::PI;
 #[cfg(feature = "experimental")]
-use thiessen::{Basis, GowerKind, Inclusion, Membership, ProbitParams};
+use thiessen::{
+    Basis, DirichletParams, GowerKind, Inclusion, Membership, MomentumParams, ProbitParams,
+};
 use thiessen::{Config, Data, Metric, Sampler};
 
 /// Quantities of the Gaussian model, in column order: sigma^2, total cells
@@ -44,8 +46,10 @@ const HETEROSCEDASTIC_QUANTITIES: [&str; 10] = [
 ];
 const F_ROWS: [usize; 3] = [10, 25, 40];
 
+/// Quantities of a model that samples the inclusion weights: the Gaussian
+/// model's, plus the first weight and the concentration.
 #[cfg(feature = "experimental")]
-const DART_QUANTITIES: [&str; 9] = [
+const SAMPLED_WEIGHT_QUANTITIES: [&str; 9] = [
     "sigma_sq", "cells", "dims", "f_a", "f_b", "f_c", "s0", "theta", "y_mean",
 ];
 
@@ -235,13 +239,13 @@ struct Model {
     config: Config,
     lambda: f64,
     x: Data,
-    rows: Vec<[f64; 2]>,
+    rows: Vec<Vec<f64>>,
     space: Space,
-    laws: [Law; 2],
+    laws: Vec<Law>,
     /// The inclusion weight per column; None is the uniform prior.
-    weights: Option<[f64; 2]>,
-    /// The DART hyperparameters (a, b, rho); None is a fixed prior.
-    dart: Option<(f64, f64, f64)>,
+    weights: Option<Vec<f64>>,
+    /// The prior of sampled inclusion weights; None is a fixed prior.
+    hyperprior: Option<Hyperprior>,
     /// The linear cell basis on the mean ensemble.
     linear: bool,
     /// The rate of the soft-membership bandwidth prior on the mean
@@ -250,6 +254,19 @@ struct Model {
     quantities: &'static [&'static str],
     n_sbc: usize,
     gates: Gates,
+}
+
+/// The prior of sampled inclusion weights s ~ Dir(theta / p, ..., theta / p)
+/// and the law of a subset given its size.
+#[derive(Clone, Copy)]
+enum Hyperprior {
+    /// theta / (theta + rho) ~ Beta(a, b) on the engine's grid;
+    /// P(S | d, s) proportional to the product of the member weights.
+    #[cfg(feature = "experimental")]
+    Dart { a: f64, b: f64, rho: f64 },
+    /// theta ~ Gamma(shape, rate); S the first d distinct draws under s.
+    #[cfg(feature = "experimental")]
+    Dirichlet { shape: f64, rate: f64 },
 }
 
 /// One tessellation of a prior draw: active columns, row-major centres,
@@ -264,8 +281,9 @@ struct PriorDraw {
     /// The variance tessellations of the heteroscedastic model; empty
     /// otherwise.
     variance: Vec<DrawnTessellation>,
-    /// The DART weights and concentration; None under a fixed prior.
-    dart: Option<([f64; 2], f64)>,
+    /// Sampled inclusion weights and their concentration; None under a
+    /// fixed prior.
+    inclusion: Option<(Vec<f64>, f64)>,
     /// The interior cutpoints of the ordinal model; empty otherwise.
     #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
     cutpoints: Vec<f64>,
@@ -280,9 +298,9 @@ struct PriorDraw {
 /// lambda_c = 2, omega = 0.8, sigma_c = 0.8, nu = 6, k = 3, lambda 0.04.
 fn gaussian_model() -> Model {
     let n = 50;
-    let rows: Vec<[f64; 2]> = (0..n)
+    let rows: Vec<Vec<f64>> = (0..n)
         .map(|i| {
-            [
+            vec![
                 i as f64 / (n - 1) as f64 - 0.5,
                 ((i * 17) % n) as f64 / n as f64 - 0.5,
             ]
@@ -306,9 +324,9 @@ fn gaussian_model() -> Model {
         x,
         rows,
         space: Space::Euclidean,
-        laws: [euclidean.clone(), euclidean],
+        laws: vec![euclidean.clone(), euclidean],
         weights: None,
-        dart: None,
+        hyperprior: None,
         linear: false,
         soft: None,
         quantities: &GAUSSIAN_QUANTITIES,
@@ -323,10 +341,10 @@ fn gaussian_model() -> Model {
 /// with sd = range / (2 Phi^-1(0.75)), the longitude wrapped.
 fn spherical_model() -> Model {
     let gaussian = gaussian_model();
-    let rows: Vec<[f64; 2]> = gaussian
+    let rows: Vec<Vec<f64>> = gaussian
         .rows
         .iter()
-        .map(|r| [r[0] * PI, r[1] * 2.0 * PI])
+        .map(|r| vec![r[0] * PI, r[1] * 2.0 * PI])
         .collect();
     let law = |col: usize, wrapped: bool| {
         let (lo, hi) = rows
@@ -340,7 +358,7 @@ fn spherical_model() -> Model {
             wrapped,
         }
     };
-    let laws = [law(0, false), law(1, true)];
+    let laws = vec![law(0, false), law(1, true)];
     Model {
         config: gaussian.config.with_metric(vec![
             Metric::Spherical { sphere: 0 },
@@ -358,13 +376,13 @@ fn spherical_model() -> Model {
 /// (codes 0 to 3), mismatch weight 2 / 16, uniform coordinate law.
 fn categorical_model() -> Model {
     let gaussian = gaussian_model();
-    let rows: Vec<[f64; 2]> = gaussian
+    let rows: Vec<Vec<f64>> = gaussian
         .rows
         .iter()
         .enumerate()
-        .map(|(i, r)| [r[0], ((i * 7) % 4) as f64])
+        .map(|(i, r)| vec![r[0], ((i * 7) % 4) as f64])
         .collect();
-    let laws = [
+    let laws = vec![
         gaussian.laws[0].clone(),
         Law::Uniform {
             levels: vec![0.0, 1.0, 2.0, 3.0],
@@ -474,10 +492,10 @@ fn composite_model() -> Model {
 #[cfg(feature = "experimental")]
 fn weighted_model() -> Model {
     let gaussian = gaussian_model();
-    let weights = [0.75, 0.25];
+    let weights = vec![0.75, 0.25];
     Model {
         config: gaussian.config.with_inclusion(Inclusion::Weighted {
-            weights: weights.to_vec(),
+            weights: weights.clone(),
         }),
         weights: Some(weights),
         ..gaussian
@@ -495,10 +513,64 @@ fn dart_model() -> Model {
             b: 1.0,
             rho: Some(2.0),
         }),
-        dart: Some((0.5, 1.0, 2.0)),
-        quantities: &DART_QUANTITIES,
+        hyperprior: Some(Hyperprior::Dart {
+            a: 0.5,
+            b: 1.0,
+            rho: 2.0,
+        }),
+        quantities: &SAMPLED_WEIGHT_QUANTITIES,
         n_sbc: 8,
         ..gaussian
+    }
+}
+
+/// The Gaussian model under the Dirichlet inclusion prior, alpha ~
+/// Gamma(2, 1) and omega 1, over four columns: with two, every subset is a
+/// single draw or all of the columns. Each column is a permutation of one
+/// grid, so that the chance of an empty cell, which the prior is truncated
+/// on, does not depend on the weights.
+#[cfg(feature = "experimental")]
+fn dirichlet_model() -> Model {
+    let gaussian = gaussian_model();
+    let n = gaussian.rows.len();
+    let rows: Vec<Vec<f64>> = (0..n)
+        .map(|i| {
+            [1, 17, 7, 11]
+                .map(|step| ((i * step) % n) as f64 / (n - 1) as f64 - 0.5)
+                .to_vec()
+        })
+        .collect();
+    let (shape, rate) = (2.0, 1.0);
+    let params = DirichletParams::default().with_concentration(shape, rate);
+    Model {
+        config: gaussian
+            .config
+            .with_omega(1.0)
+            .with_inclusion(Inclusion::Dirichlet(params)),
+        x: Data::from_rows(&rows).unwrap(),
+        rows,
+        laws: vec![gaussian.laws[0].clone(); 4],
+        hyperprior: Some(Hyperprior::Dirichlet { shape, rate }),
+        quantities: &SAMPLED_WEIGHT_QUANTITIES,
+        n_sbc: 8,
+        ..gaussian
+    }
+}
+
+/// The Dirichlet model with the covariate proposals adapted over the first
+/// hundred sweeps, all of them discarded.
+#[cfg(feature = "experimental")]
+fn momentum_model() -> Model {
+    let dirichlet = dirichlet_model();
+    let params = DirichletParams::default()
+        .with_concentration(2.0, 1.0)
+        .with_momentum(MomentumParams::default().with_schedule(20, 80, 50));
+    Model {
+        config: dirichlet
+            .config
+            .with_burn_in(100)
+            .with_inclusion(Inclusion::Dirichlet(params)),
+        ..dirichlet
     }
 }
 
@@ -509,9 +581,9 @@ fn dart_model() -> Model {
 fn linear_model() -> Model {
     let gaussian = gaussian_model();
     let n = gaussian.rows.len();
-    let rows: Vec<[f64; 2]> = (0..n)
+    let rows: Vec<Vec<f64>> = (0..n)
         .map(|i| {
-            [
+            vec![
                 i as f64 / (n - 1) as f64 - 0.5,
                 ((i * 17) % n) as f64 / (n - 1) as f64 - 0.5,
             ]
@@ -534,9 +606,9 @@ fn linear_model() -> Model {
 fn soft_model() -> Model {
     let gaussian = gaussian_model();
     let n = gaussian.rows.len();
-    let rows: Vec<[f64; 2]> = (0..n)
+    let rows: Vec<Vec<f64>> = (0..n)
         .map(|i| {
-            [
+            vec![
                 i as f64 / (n - 1) as f64 - 0.5,
                 ((i * 17) % n) as f64 / (n - 1) as f64 - 0.5,
             ]
@@ -746,7 +818,7 @@ impl Model {
     /// does not involve the values).
     fn prior_tessellation(
         &self,
-        weights: Option<[f64; 2]>,
+        weights: Option<&[f64]>,
         slopes: bool,
         soft_rate: Option<f64>,
         rng: &mut TestRng,
@@ -769,6 +841,25 @@ impl Model {
                 }
             }
             let dims: Vec<usize> = match weights {
+                #[cfg(feature = "experimental")]
+                Some(w) if matches!(self.hyperprior, Some(Hyperprior::Dirichlet { .. })) => {
+                    let mut left = w.to_vec();
+                    let mut dims = Vec::with_capacity(d);
+                    for _ in 0..d {
+                        let mut target = rng.uniform() * left.iter().sum::<f64>();
+                        let mut col = p;
+                        for (i, &v) in left.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+                            col = i;
+                            target -= v;
+                            if target < 0.0 {
+                                break;
+                            }
+                        }
+                        left[col] = 0.0;
+                        dims.push(col);
+                    }
+                    dims
+                }
                 // P(S | d) over two columns: the weight share at d = 1,
                 // both columns at d = 2.
                 Some(w) if d == 1 => {
@@ -811,6 +902,51 @@ impl Model {
         }
     }
 
+    /// (s, theta) of a model that samples the inclusion weights: theta
+    /// from its prior, then s ~ Dir(theta / p, ..., theta / p).
+    #[cfg(feature = "experimental")]
+    fn prior_inclusion(&self, rng: &mut TestRng) -> Option<(Vec<f64>, f64)> {
+        let theta = match self.hyperprior? {
+            // The engine's grid.
+            Hyperprior::Dart { a, b, rho } => {
+                let k = 1000;
+                let mut log_prior = Vec::with_capacity(k);
+                let mut thetas = Vec::with_capacity(k);
+                for i in 1..=k {
+                    let lambda = i as f64 / (k + 1) as f64;
+                    thetas.push(lambda * rho / (1.0 - lambda));
+                    log_prior.push((a - 1.0) * lambda.ln() + (b - 1.0) * (1.0 - lambda).ln());
+                }
+                let max = log_prior.iter().fold(f64::NEG_INFINITY, |m, &v| m.max(v));
+                let w: Vec<f64> = log_prior.iter().map(|&v| (v - max).exp()).collect();
+                let total: f64 = w.iter().sum();
+                let target = rng.uniform() * total;
+                let mut cumulative = 0.0;
+                let mut index = k - 1;
+                for (i, &v) in w.iter().enumerate() {
+                    cumulative += v;
+                    if target < cumulative {
+                        index = i;
+                        break;
+                    }
+                }
+                thetas[index]
+            }
+            Hyperprior::Dirichlet { shape, rate } => rng.gamma_any(shape) / rate,
+        };
+        let p = self.x.n_cols();
+        let g: Vec<f64> = (0..p)
+            .map(|_| rng.gamma_any(theta / p as f64).max(f64::MIN_POSITIVE))
+            .collect();
+        let total: f64 = g.iter().sum();
+        Some((g.iter().map(|v| v / total).collect(), theta))
+    }
+
+    #[cfg(not(feature = "experimental"))]
+    fn prior_inclusion(&self, _: &mut TestRng) -> Option<(Vec<f64>, f64)> {
+        self.hyperprior.map(|prior| match prior {})
+    }
+
     /// theta ~ prior: m truncated mean tessellations; under the Gaussian
     /// model sigma^2 from nu lambda / chi^2_nu (nu = 6: the chi-squared is
     /// a sum of three exponentials); under the heteroscedastic model m'
@@ -823,39 +959,11 @@ impl Model {
             Some(tau_sq) => (tau_sq / self.config.mean_tessellations() as f64).sqrt(),
             None => self.sigma_mu(),
         };
-        // theta from the discrete grid, then s ~ Dirichlet(theta / 2):
-        // the engine's prior exactly.
-        let dart = self.dart.map(|(a, b, rho)| {
-            let k = 1000;
-            let mut log_prior = Vec::with_capacity(k);
-            let mut thetas = Vec::with_capacity(k);
-            for i in 1..=k {
-                let lambda = i as f64 / (k + 1) as f64;
-                thetas.push(lambda * rho / (1.0 - lambda));
-                log_prior.push((a - 1.0) * lambda.ln() + (b - 1.0) * (1.0 - lambda).ln());
-            }
-            let max = log_prior.iter().fold(f64::NEG_INFINITY, |m, &v| m.max(v));
-            let w: Vec<f64> = log_prior.iter().map(|&v| (v - max).exp()).collect();
-            let total: f64 = w.iter().sum();
-            let target = rng.uniform() * total;
-            let mut cumulative = 0.0;
-            let mut index = k - 1;
-            for (i, &v) in w.iter().enumerate() {
-                cumulative += v;
-                if target < cumulative {
-                    index = i;
-                    break;
-                }
-            }
-            let theta = thetas[index];
-            let g = [
-                rng.gamma_any(theta / 2.0).max(f64::MIN_POSITIVE),
-                rng.gamma_any(theta / 2.0).max(f64::MIN_POSITIVE),
-            ];
-            let s = [g[0] / (g[0] + g[1]), g[1] / (g[0] + g[1])];
-            (s, theta)
-        });
-        let weights = dart.map(|(s, _)| s).or(self.weights);
+        let inclusion = self.prior_inclusion(rng);
+        let weights = match &inclusion {
+            Some((s, _)) => Some(s.as_slice()),
+            None => self.weights.as_deref(),
+        };
         let tessellations = (0..self.config.mean_tessellations())
             .map(|_| {
                 self.prior_tessellation(weights, self.linear, self.soft, rng, &|rng| {
@@ -908,7 +1016,7 @@ impl Model {
             tessellations,
             sigma_sq,
             variance,
-            dart,
+            inclusion,
             cutpoints,
             tau_sq,
             offset,
@@ -971,7 +1079,7 @@ impl Model {
     /// Squared distance from `row` to a centre over `dims`: Euclidean, or
     /// the great-circle angle with the centre placed at the row's own
     /// coordinate in an inactive column.
-    fn key(&self, row: &[f64; 2], dims: &[usize], centre: &[f64]) -> f64 {
+    fn key(&self, row: &[f64], dims: &[usize], centre: &[f64]) -> f64 {
         match self.space {
             Space::Euclidean => {
                 return dims
@@ -1081,7 +1189,7 @@ impl Model {
 
     /// Nearest centre of `centres` (row-major, one coordinate per active
     /// column) to `row`; ties to the lowest index, matching the engine.
-    fn nearest(&self, row: &[f64; 2], dims: &[usize], centres: &[f64]) -> usize {
+    fn nearest(&self, row: &[f64], dims: &[usize], centres: &[f64]) -> usize {
         let mut best = f64::INFINITY;
         let mut cell = 0;
         for (k, centre) in centres.chunks_exact(dims.len()).enumerate() {
@@ -1199,9 +1307,9 @@ impl Model {
             out.push(vcells as f64);
             out.extend(F_ROWS.iter().map(|&r| self.variance_at(draw, r)));
         }
-        if let Some((s, theta)) = draw.dart {
+        if let Some((s, theta)) = &draw.inclusion {
             out.push(s[0]);
-            out.push(theta);
+            out.push(*theta);
         }
         out.push(y.iter().sum::<f64>() / y.len() as f64);
         out
@@ -1245,8 +1353,8 @@ impl Model {
             out.extend(F_ROWS.iter().map(|&r| variances[r]));
         }
         #[cfg(feature = "experimental")]
-        if self.dart.is_some() {
-            let (s, theta) = sampler.inclusion_state().expect("dart state");
+        if self.hyperprior.is_some() {
+            let (s, theta) = sampler.inclusion_state().expect("sampled weights");
             out.push(s[0]);
             out.push(theta);
         }
@@ -1552,6 +1660,22 @@ fn sbc_small_ranks_are_uniform_dart() {
 
 #[cfg(feature = "experimental")]
 #[test]
+fn sbc_small_ranks_are_uniform_dirichlet() {
+    let model = dirichlet_model();
+    let ranks = sbc_ranks(&model, 160, 19, 45, 150, 433);
+    assert_uniform(&model, &ranks, 19);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+fn sbc_small_ranks_are_uniform_momentum() {
+    let model = momentum_model();
+    let ranks = sbc_ranks(&model, 160, 19, 45, 150, 434);
+    assert_uniform(&model, &ranks, 19);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
 fn sbc_small_ranks_are_uniform_linear() {
     let model = linear_model();
     let ranks = sbc_ranks(&model, 160, 19, 15, 150, 413);
@@ -1762,6 +1886,38 @@ fn sbc_full_ranks_are_uniform_dart() {
     assert_uniform(&model, &ranks, 99);
 }
 
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn sbc_full_ranks_are_uniform_dirichlet() {
+    let model = dirichlet_model();
+    let ranks = sbc_ranks(&model, 1000, 99, 60, 300, 433);
+    let mut lines = vec!["quantity,rank,max_rank".to_string()];
+    for (q, series) in ranks.iter().enumerate() {
+        for rank in series {
+            lines.push(format!("{},{rank},99", model.quantities[q]));
+        }
+    }
+    write_csv("sbc_ranks_dirichlet.csv", &lines);
+    assert_uniform(&model, &ranks, 99);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn sbc_full_ranks_are_uniform_momentum() {
+    let model = momentum_model();
+    let ranks = sbc_ranks(&model, 1000, 99, 60, 300, 434);
+    let mut lines = vec!["quantity,rank,max_rank".to_string()];
+    for (q, series) in ranks.iter().enumerate() {
+        for rank in series {
+            lines.push(format!("{},{rank},99", model.quantities[q]));
+        }
+    }
+    write_csv("sbc_ranks_momentum.csv", &lines);
+    assert_uniform(&model, &ranks, 99);
+}
+
 // ---------------------------------------------------------------------------
 // Geweke joint-distribution test
 // ---------------------------------------------------------------------------
@@ -1959,6 +2115,22 @@ fn geweke_small_simulators_agree_dart() {
 
 #[cfg(feature = "experimental")]
 #[test]
+fn geweke_small_simulators_agree_dirichlet() {
+    let model = dirichlet_model();
+    let (mc, sc) = geweke_samples(&model, 2000, 800, 45, 200, 933);
+    assert_simulators_agree(&model, &mc, &sc);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+fn geweke_small_simulators_agree_momentum() {
+    let model = momentum_model();
+    let (mc, sc) = geweke_samples(&model, 2000, 800, 45, 200, 934);
+    assert_simulators_agree(&model, &mc, &sc);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
 fn geweke_small_simulators_agree_linear() {
     let model = linear_model();
     let (mc, sc) = geweke_samples(&model, 2000, 800, 45, 200, 913);
@@ -2093,6 +2265,20 @@ fn geweke_full_simulators_agree_dart() {
 #[cfg(feature = "experimental")]
 #[test]
 #[ignore = "full size, nightly"]
+fn geweke_full_simulators_agree_dirichlet() {
+    geweke_full(&dirichlet_model(), "geweke_samples_dirichlet.csv", 933);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn geweke_full_simulators_agree_momentum() {
+    geweke_full(&momentum_model(), "geweke_samples_momentum.csv", 934);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
 fn geweke_full_simulators_agree_linear() {
     geweke_full(&linear_model(), "geweke_samples_linear.csv", 913);
 }
@@ -2167,7 +2353,7 @@ fn write_csv(name: &str, lines: &[String]) {
 #[cfg(feature = "experimental")]
 #[test]
 fn calibrated_configuration_list_is_current() {
-    let entries: [(&str, Model); 21] = [
+    let entries: [(&str, Model); 23] = [
         ("gaussian", gaussian_model()),
         ("probit (experimental)", probit_model()),
         (
@@ -2193,6 +2379,11 @@ fn calibrated_configuration_list_is_current() {
         ("composite metric (experimental)", composite_model()),
         ("weighted inclusion (experimental)", weighted_model()),
         ("dart inclusion (experimental)", dart_model()),
+        ("dirichlet inclusion (experimental)", dirichlet_model()),
+        (
+            "dirichlet inclusion with adapted proposals (experimental)",
+            momentum_model(),
+        ),
         ("linear cell basis (experimental)", linear_model()),
         ("soft membership (experimental)", soft_model()),
     ];

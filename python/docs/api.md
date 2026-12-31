@@ -48,6 +48,10 @@ feature; a configuration naming one otherwise raises
 
 ::: thiessen.dart_inclusion
 
+::: thiessen.dirichlet_inclusion
+
+::: thiessen.MomentumParams
+
 ## Model
 
 ::: thiessen.Model

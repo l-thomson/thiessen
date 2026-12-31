@@ -220,10 +220,79 @@ whose declared structure is one group. Validation: SBC and Geweke at
 both sizes, and a broken-sampler fixture dropping the normalisers from
 the weight update.
 
-This is the prior of Linero (2018) carried over from trees. It is not the
-Dirichlet AddiVortes of Stone and Gosling (in preparation), whose subset
-prior draws covariates sequentially without replacement and whose
-weights have an exact Gibbs update by latent augmentation.
+This is the prior of Linero (2018) carried over from trees. The prior of
+Dirichlet AddiVortes is the next entry.
+
+### Dirichlet inclusion (`structure.inclusion` entry `dirichlet`, experimental)
+
+Dirichlet AddiVortes (Stone and Gosling, in preparation). A value of the
+term group's inclusion prior, under any observation model:
+
+    d_j - 1      ~ Binomial(p - 1, omega / p),
+    D_j | d_j, s = the first d_j distinct covariates drawn one at a time
+                   with weights s,
+    s | alpha    ~ Dirichlet(alpha / p, ..., alpha / p),
+    alpha        ~ Gamma(shape, rate).
+
+Defaults shape 0.5 and rate 1. The probability of a subset sums over the
+orders it can be drawn in,
+
+    F(D; s) = sum over orders of D of prod_t s_{i_t} / W_t,
+
+W_t the weight not yet drawn before draw t, and is computed by a
+recursion over the 2^d subsets of D. The weights are shared between the
+mean and the variance ensembles.
+
+Structural moves: the covariate a move brings in is drawn from those
+outside D in proportion to its weight, and the acceptance ratios carry F
+and the two draw probabilities.
+
+Updates of s and alpha: under the arrival times of an exponential race.
+Covariate i arrives at rate gamma_i = s_i G, G ~ Gamma(alpha, 1), and D_j
+is the first d_j arrivals. Given the arrival times,
+
+    gamma_i ~ Gamma(alpha / p + n_i, 1 + X_i),   s = gamma / sum gamma,
+
+n_i the number of tessellations using covariate i and X_i the time it was
+at risk (Caron and Doucet 2012). alpha is updated first, by a random walk
+on ln alpha with gamma integrated out. s starts at 1 / p and alpha at 1.
+
+Adapted proposals (`momentum`): over the burn-in, the incoming covariate
+is drawn in proportion to s_i exp(nu_i), nu gaining `boost` times the
+acceptance probability of each proposal to add i and of each refusal to
+remove it, losing `penalty` times that of each removal, and shrinking by
+`decay` each sweep. The first `uniform` sweeps propose uniformly, `adapt`
+sweeps adapt, and nu is then held at its mean over the last `average` of
+them, by default 1/20, 3/4 and 1/2 of the burn-in. No kept draw comes from
+an adapting sweep.
+
+| crate                        | paper              | default |
+|------------------------------|--------------------|---------|
+| `omega`                      | omega              | 1.5     |
+| `shape`, `rate`              | a_alpha, b_alpha   | 0.5, 1  |
+| `boost`, `penalty`, `decay`  | beta, gamma, delta | 0.1, 0.08, 0.2 |
+| `lambda_c`                   | lambda_c           | 5; 4 under `Config::sparse()` |
+| `sigma_hat`                  | initial sigma      | least squares; `lasso` under `Config::sparse()` |
+
+The posterior is that of the paper's geometric-multinomial augmentation,
+with d truncated at 16, since the cost of F doubles with each dimension;
+omega is at most 6 where p is above 16. At omega 1.5 the truncation
+removes less than 10^-10 of the prior. s is held on the log scale. A draw
+kept before the adaptation schedule ends it.
+
+Lasso sigma_hat (`outcome.gaussian.sigma_hat` entry `lasso`,
+experimental): the root of the ten-fold cross-validated mean squared
+error of a Lasso fit at its best penalty, the steps of `cv.glmnet`
+(Friedman, Hastie and Tibshirani 2010), in place of the residual standard
+deviation of least squares, which does not exist for n <= p + 1. The folds
+are fixed, so that the prior does not vary between chains.
+
+Validation: the subset probability against its sum over orders and
+against its integral form, the update of s and alpha against the
+posterior density on a grid and against the geometric augmentation, SBC and
+Geweke at both sizes with and without the adapted proposals, and a
+broken-sampler fixture that treats the draws as if they were with
+replacement. The weights can mix slowly: compare several chains.
 
 ### Linear cell basis (`cell.basis` entry `linear`, experimental)
 
@@ -715,9 +784,15 @@ sizes.
 - Cowles, M. K. (1996). Accelerating Monte Carlo Markov chain
   convergence for cumulative-link generalized linear models. Statistics
   and Computing 6, 101-111.
+- Caron, F. and Doucet, A. (2012). Efficient Bayesian inference for
+  generalized Bradley-Terry models. Journal of Computational and
+  Graphical Statistics 21(1), 174-196.
 - Eskin, E., Arnold, A., Prerau, M., Portnoy, L. and Stolfo, S. (2002).
   A geometric framework for unsupervised anomaly detection. In
   Applications of Data Mining in Computer Security, 77-101. Springer.
+- Friedman, J., Hastie, T. and Tibshirani, R. (2010). Regularization
+  paths for generalized linear models via coordinate descent. Journal of
+  Statistical Software 33(1), 1-22.
 - Fruhwirth-Schnatter, S., Fruhwirth, R., Held, L. and Rue, H. (2009).
   Improved auxiliary mixture sampling for hierarchical models of
   non-Gaussian data. Statistics and Computing 19, 479-492.

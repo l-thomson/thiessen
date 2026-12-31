@@ -33,6 +33,10 @@ ROOT = Path(__file__).resolve().parents[2]
 #: Serialised groups with no field on the stable surface.
 UNEXPOSED = {"mean_params.cell", "variance_params.cell"}
 
+#: Experimental options of a family, absent from the core's serialised
+#: defaults.
+OMITTED = {"gaussian": {"sigma_hat"}}
+
 
 def _full_term() -> TermParams:
     return TermParams(
@@ -46,7 +50,7 @@ def _full_term() -> TermParams:
 
 def _full_model() -> Model:
     return Model(
-        outcome=gaussian(nu=5.0, q=0.9),
+        outcome=gaussian(nu=5.0, q=0.9, sigma_hat="least_squares"),
         mean_params=_full_term(),
         variance_params=_full_term(),
         burn_in=5,
@@ -93,7 +97,7 @@ def test_every_outcome_family_option_is_a_constructor_argument():
     for family in json.loads(_native.outcome_defaults()):
         (name, params) = next(iter(family.items()))
         arguments = set(inspect.signature(getattr(families, name)).parameters)
-        assert set(params) == arguments, name
+        assert set(params) | OMITTED.get(name, set()) == arguments, name
 
 
 @pytest.mark.skipif(

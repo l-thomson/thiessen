@@ -19,7 +19,9 @@ full_term <- function(tessellations) {
 
 full_control <- function() {
   thiessen_control(
-    outcome = gaussian_outcome(nu = 5, q = 0.9),
+    outcome = gaussian_outcome(
+      nu = 5, q = 0.9, sigma_hat = "least_squares"
+    ),
     mean_params = full_term(8),
     variance_params = full_term(4),
     general_params = general_params(
@@ -45,6 +47,10 @@ config_paths <- function(tree, prefix = "") {
 # Groups the core serialises empty at their defaults, so the path is the
 # group itself; the surface names their one field.
 UNEXPOSED <- c("mean_params.cell", "variance_params.cell")
+
+# Experimental options of a family, absent from the core's serialised
+# defaults.
+OMITTED <- list(gaussian = "sigma_hat")
 
 test_that("every surface argument is a core option", {
   expect_no_error(full_control())
@@ -72,7 +78,9 @@ test_that("every outcome family option is a constructor argument", {
       envir = asNamespace("thiessen")
     )
 
-    expect_setequal(names(formals(constructor)), names(family[[kind]]))
+    expect_setequal(
+      names(formals(constructor)), c(names(family[[kind]]), OMITTED[[kind]])
+    )
     expect_setequal(
       names(unclass(constructor())), names(formals(constructor))
     )

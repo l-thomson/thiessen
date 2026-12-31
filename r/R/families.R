@@ -16,6 +16,14 @@
 #'   requires nu > 2.
 #' @param q Calibration quantile q of the sigma^2 prior,
 #'   Pr(sigma < sigma_hat) = q. Default 0.85.
+#' @param sigma_hat The estimate the sigma^2 prior is calibrated to:
+#'   `"least_squares"`, the residual standard deviation of a least-squares
+#'   fit, or the standard deviation of y where there are not enough rows for
+#'   one; or `"lasso"`, the ten-fold cross-validated root mean squared error
+#'   of a Lasso fit at its best penalty, for designs with more columns than
+#'   rows. The second is compiled only into a core built with its
+#'   `experimental` feature (see [experimental_outcomes] for the policy).
+#'   `NULL`, the default, is `"least_squares"`.
 #'
 #' @return An object of class `c("thiessen_gaussian", "thiessen_outcome")`.
 #'
@@ -23,10 +31,15 @@
 #' @examples
 #' gaussian_outcome(nu = 3)
 #' @export
-gaussian_outcome <- function(nu = 6, q = 0.85) {
+gaussian_outcome <- function(nu = 6, q = 0.85, sigma_hat = NULL) {
   check_number(nu)
   check_number(q)
-  new_outcome("gaussian", list(nu = nu, q = q))
+  if (!is.null(sigma_hat) &&
+        !(is.character(sigma_hat) && length(sigma_hat) == 1L &&
+            sigma_hat %in% c("least_squares", "lasso"))) {
+    thiessen_abort('`sigma_hat` must be "least_squares" or "lasso".')
+  }
+  new_outcome("gaussian", list(nu = nu, q = q, sigma_hat = sigma_hat))
 }
 
 #' Outcome families behind the core's experimental feature
@@ -374,7 +387,11 @@ new_outcome <- function(kind, fields) {
 #' @return A one-entry named list.
 #' @noRd
 tagged_group <- function(x) {
-  stats::setNames(list(compact(unclass(x))), attr(x, "kind"))
+  fields <- compact(unclass(x))
+  if (inherits(fields$momentum, "momentum_params")) {
+    fields$momentum <- compact(unclass(fields$momentum))
+  }
+  stats::setNames(list(fields), attr(x, "kind"))
 }
 
 #' @export
