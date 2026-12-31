@@ -639,10 +639,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#thiessen.probit" class="md-nav__link">
+  <a href="#experimental-outcome-families" class="md-nav__link">
     <span class="md-ellipsis">
       
-        probit
+        Experimental outcome families
       
     </span>
   </a>
@@ -650,10 +650,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#experimental-outcome-families" class="md-nav__link">
+  <a href="#thiessen.probit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Experimental outcome families
+        probit
       
     </span>
   </a>
@@ -1633,10 +1633,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#thiessen.probit" class="md-nav__link">
+  <a href="#experimental-outcome-families" class="md-nav__link">
     <span class="md-ellipsis">
       
-        probit
+        Experimental outcome families
       
     </span>
   </a>
@@ -1644,10 +1644,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#experimental-outcome-families" class="md-nav__link">
+  <a href="#thiessen.probit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Experimental outcome families
+        probit
       
     </span>
   </a>
@@ -2690,7 +2690,11 @@ nu &gt; 2.</p>
 
     </div>
 
-</div>
+</div><h2 id="experimental-outcome-families">Experimental outcome families<a class="headerlink" href="#experimental-outcome-families" title="Permanent link">&para;</a></h2>
+<p>Compiled only into an extension built with the core's <code>experimental</code>
+feature; a configuration naming one otherwise raises
+<code>RequiresFeatureError</code>.</p>
+
 
 <div class="doc doc-object doc-function">
 
@@ -2705,8 +2709,9 @@ nu &gt; 2.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Return the binary probit outcome family.</p>
-<p>P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993) augmentation.
+        <p>Return the binary probit outcome family. Experimental.</p>
+<p>Binary AddiVortes (Stone, Ogundimu and Gosling, 2025):
+P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993) augmentation.
 The latent scale is fixed at 1 for identification, so a variance
 ensemble is not available under this family.</p>
 
@@ -2775,11 +2780,7 @@ ensemble is not available under this family.</p>
 
     </div>
 
-</div><h2 id="experimental-outcome-families">Experimental outcome families<a class="headerlink" href="#experimental-outcome-families" title="Permanent link">&para;</a></h2>
-<p>Compiled only into an extension built with the core's <code>experimental</code>
-feature; a configuration naming one otherwise raises
-<code>RequiresFeatureError</code>.</p>
-
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -4336,8 +4337,8 @@ with the sweep schedule that <code>fit</code> runs.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The outcome family, from <code>gaussian</code>, <code>probit</code> or one of the
-experimental constructors of <code>thiessen.families</code>. <code>None</code>, the
+                <p>The outcome family, from <code>gaussian</code> or one of the experimental
+constructors of <code>thiessen.families</code>. <code>None</code>, the
 default, takes the family the response selects at <code>fit</code>: the
 Gaussian family for a numeric array, the probit family for a
 boolean array or a two-category <code>Categorical</code>, the ordinal
@@ -7562,9 +7563,10 @@ over the kept draws (<code>GaussianProcessRegressor</code> precedent).</p>
 
 
 
-        <p>AddiVortes binary classification.</p>
+        <p>AddiVortes binary classification. Experimental.</p>
 <p>The probit model P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993)
-augmentation. Two classes only.</p>
+augmentation. Two classes only. Needs a core built with the
+<code>experimental</code> feature; <code>fit</code> raises <code>RequiresFeatureError</code> without it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

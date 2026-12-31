@@ -846,11 +846,11 @@
 
 
 <h1 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h1>
-<p>The outcome family selects the observation model: <code>gaussian()</code> or
-<code>probit()</code>, with the heteroscedastic extension of the Gaussian family
-selected by attaching <code>variance_params</code> with a positive tessellation count.
-The three are the published method: Stone and Gosling (2025) and CRAN
-AddiVortes.</p>
+<p>The outcome family selects the observation model: <code>gaussian()</code>, with the
+heteroscedastic extension selected by attaching <code>variance_params</code> with a
+positive tessellation count, are the published method of Stone and Gosling
+(2025). <code>probit()</code>, Binary AddiVortes (Stone, Ogundimu and Gosling, 2025),
+is experimental.</p>
 <table>
 <thead>
 <tr>
@@ -872,7 +872,7 @@ AddiVortes.</p>
 <td>sigma^2, constant in x</td>
 </tr>
 <tr>
-<td>probit</td>
+<td>probit (experimental)</td>
 <td><code>probit()</code></td>
 <td 0_ 1>labels in</td>
 <td>empty</td>
@@ -909,6 +909,8 @@ draws sigma^2 from its inverse-gamma conditional.</p>
 posterior mean sigma: 0.1005
 </code></pre></div>
 <h2 id="probit">Probit<a class="headerlink" href="#probit" title="Permanent link">&para;</a></h2>
+<p>Experimental: it needs an extension built with the core's <code>experimental</code>
+feature.</p>
 <p>P(y = 1 | x) = Phi(c + f(x)), with the Albert and Chib (1993) latent
 augmentation and unit latent variance. The offset c defaults to Phi^-1(ybar),
 the BART <code>binaryOffset</code> default, and is resolved at fit. <code>predict</code> gives the
@@ -1069,9 +1071,9 @@ exposed here as any other option, with no separate opt-in.</p>
 <h2 id="the-response-selects-the-family">The response selects the family<a class="headerlink" href="#the-response-selects-the-family" title="Permanent link">&para;</a></h2>
 <p><code>Model(outcome=None)</code>, the default, takes the family from the shape of
 <code>y</code> at <code>fit</code>, the rule of <code>glm</code> with "not declared" representable: a
-numeric array is the Gaussian family, a boolean array or a two-category
-pandas <code>Categorical</code> the probit family, and, in an experimental build,
-an ordered <code>Categorical</code> the ordinal family (its categories the category
+numeric array is the Gaussian family, and, in an experimental build, a
+boolean array or a two-category pandas <code>Categorical</code> the probit family, an
+ordered <code>Categorical</code> the ordinal family (its categories the category
 count), a structured array of a boolean event indicator and a time, the
 layout of <code>sksurv.util.Surv.from_arrays</code>, the AFT family, and an array of
 shape <code>(n, 2)</code> of lower and upper bounds the interval-censored family, an
