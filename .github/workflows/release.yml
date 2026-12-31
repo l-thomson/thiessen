@@ -2,8 +2,10 @@ name: release
 
 # A version tag builds the release assets and attaches them to a draft
 # GitHub release: the Python wheels and sdist, the R source tarball and
-# SHA256SUMS, and uploads the wheels and sdist to PyPI. A pull request
-# that changes this workflow builds the assets without a release.
+# SHA256SUMS. It uploads the wheels and sdist to PyPI, and the source
+# archive to Zenodo as a draft. A pull request that changes this workflow
+# builds the assets without a release. A manual run builds the assets and
+# uploads the draft to the Zenodo sandbox.
 on:
   push:
     tags: ["v*"]
@@ -11,6 +13,8 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - ".github/workflows/release-py.yml"
+      - "tools/zenodo.py"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -121,3 +125,47 @@ jobs:
           --title "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  zenodo-metadata:
+    name: zenodo-metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: yq -o=json CITATION.cff | python3 tools/zenodo.py metadata -
+
+  # Zenodo archives the release and mints its DOI when the maintainer
+  # publishes the draft. A tag uploads to zenodo.org in the `zenodo`
+  # environment; a manual run uploads to the sandbox in `zenodo-sandbox`.
+  # ZENODO_RECORD, a variable of the environment, names the latest published
+  # version, so that the draft becomes its next version.
+  zenodo:
+    name: zenodo
+    needs: [assets, zenodo-metadata]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'push' && 'zenodo' || 'zenodo-sandbox' }}
+    env:
+      ZENODO_URL: ${{ github.event_name == 'push' && 'https://zenodo.org' || 'https://sandbox.zenodo.org' }}
+      ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+      ZENODO_RECORD: ${{ vars.ZENODO_RECORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: source archive
+        id: archive
+        run: |
+          yq -o=json CITATION.cff > cff.json
+          version=$(jq -r .version cff.json)
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "CITATION.cff gives version $version, not $GITHUB_REF_NAME"
+            exit 1
+          fi
+          git archive --format=tar.gz --prefix="thiessen-$version/" \
+            -o "thiessen-$version.tar.gz" HEAD
+          echo "archive=thiessen-$version.tar.gz" >> "$GITHUB_OUTPUT"
+      - run: python3 tools/zenodo.py upload cff.json "$ARCHIVE"
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.archive }}
