@@ -21,6 +21,8 @@ pub(crate) mod cell_scale;
 #[cfg(feature = "experimental")]
 pub(crate) mod censoring;
 pub mod gaussian;
+#[cfg(feature = "experimental")]
+#[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
 pub mod heteroscedastic;
 #[cfg(feature = "experimental")]
 #[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]

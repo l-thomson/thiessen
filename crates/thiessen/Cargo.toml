@@ -21,9 +21,9 @@ include = [
 ]
 
 [features]
-# The binary probit model, and the components and models beyond Stone and
-# Gosling (2025) and CRAN AddiVortes; outside the semver promise
-# (docs/experimental.md).
+# The heteroscedastic and binary probit models, and the components and
+# models beyond Stone and Gosling (2025, JCGS) and CRAN AddiVortes; outside
+# the semver promise (docs/experimental.md).
 experimental = []
 
 [dependencies]

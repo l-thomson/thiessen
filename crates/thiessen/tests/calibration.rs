@@ -48,6 +48,7 @@ const ORDINAL_QUANTITIES: [&str; 8] = [
 ];
 /// Quantities of the heteroscedastic model: those of the mean ensemble,
 /// the total cells over the variance ensemble, and s^2 at the three rows.
+#[cfg(feature = "experimental")]
 const HETEROSCEDASTIC_QUANTITIES: [&str; 10] = [
     "cells", "dims", "f_a", "f_b", "f_c", "vcells", "s2_a", "s2_b", "s2_c", "y_mean",
 ];
@@ -107,6 +108,7 @@ const GAUSSIAN_GATES: Gates = Gates {
     geweke_alpha: 0.01 / 7.0,
 };
 
+#[cfg(feature = "experimental")]
 const HETEROSCEDASTIC_GATES: Gates = Gates {
     sbc_chi2_df19: 43.488,
     sbc_chi2_df99: 147.655,
@@ -120,6 +122,7 @@ enum Kind {
     Gaussian,
     #[cfg(feature = "experimental")]
     Probit,
+    #[cfg(feature = "experimental")]
     Heteroscedastic,
     #[cfg(feature = "experimental")]
     Tobit {
@@ -290,6 +293,7 @@ struct PriorDraw {
     sigma_sq: f64,
     /// The variance tessellations of the heteroscedastic model; empty
     /// otherwise.
+    #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
     variance: Vec<DrawnTessellation>,
     /// Sampled inclusion weights and their concentration; None under a
     /// fixed prior.
@@ -799,6 +803,7 @@ fn nominal_conjugate_model() -> Model {
 /// The heteroscedastic model at the calibration size: the Gaussian
 /// model's rows, structural prior and lambda, with m' = 2 variance
 /// tessellations (nu' = 2 / (1 - (2 / 3)^(1 / 2)), lambda' = 0.2).
+#[cfg(feature = "experimental")]
 fn heteroscedastic_model() -> Model {
     let gaussian = gaussian_model();
     Model {
@@ -828,7 +833,9 @@ impl Model {
     /// The prior standard deviation of a cell value where it is fixed.
     fn sigma_mu(&self) -> f64 {
         let scale = match self.kind {
-            Kind::Gaussian | Kind::Heteroscedastic => 0.5,
+            Kind::Gaussian => 0.5,
+            #[cfg(feature = "experimental")]
+            Kind::Heteroscedastic => 0.5,
             #[cfg(feature = "experimental")]
             Kind::Probit | Kind::Nominal => unreachable!("the model samples tau"),
             #[cfg(feature = "experimental")]
@@ -864,6 +871,7 @@ impl Model {
     }
 
     /// (nu', lambda') of one variance cell.
+    #[cfg(feature = "experimental")]
     fn variance_cell_prior(&self) -> (f64, f64) {
         let root = 1.0 / self.config.variance_tessellations() as f64;
         let (nu, _) = gaussian_prior(&self.config);
@@ -1043,15 +1051,15 @@ impl Model {
         #[cfg(not(feature = "experimental"))]
         let second_contrasts = Vec::new();
         let sigma_sq = match self.kind {
-            Kind::Heteroscedastic => 1.0,
             #[cfg(feature = "experimental")]
-            Kind::Probit | Kind::Ordinal | Kind::Nominal => 1.0,
+            Kind::Heteroscedastic | Kind::Probit | Kind::Ordinal | Kind::Nominal => 1.0,
             _ => {
                 let chi_sq = -2.0 * (rng.uniform().ln() + rng.uniform().ln() + rng.uniform().ln());
                 gaussian_prior(&self.config).0 * self.lambda / chi_sq
             }
         };
         let variance = match self.kind {
+            #[cfg(feature = "experimental")]
             Kind::Heteroscedastic => {
                 let (nu, lambda) = self.variance_cell_prior();
                 (0..self.config.variance_tessellations())
@@ -1152,8 +1160,10 @@ impl Model {
     }
 
     /// The variance of y_i given f at training row `i`.
+    #[cfg_attr(not(feature = "experimental"), allow(unused_variables))]
     fn variance_at(&self, draw: &PriorDraw, i: usize) -> f64 {
         match self.kind {
+            #[cfg(feature = "experimental")]
             Kind::Heteroscedastic => draw
                 .variance
                 .iter()
@@ -1298,9 +1308,9 @@ impl Model {
             .map(|i| {
                 let f = self.f_at(draw, i);
                 match self.kind {
-                    Kind::Gaussian | Kind::Heteroscedastic => {
-                        f + self.variance_at(draw, i).sqrt() * rng.normal()
-                    }
+                    Kind::Gaussian => f + self.variance_at(draw, i).sqrt() * rng.normal(),
+                    #[cfg(feature = "experimental")]
+                    Kind::Heteroscedastic => f + self.variance_at(draw, i).sqrt() * rng.normal(),
                     #[cfg(feature = "experimental")]
                     Kind::Probit => f64::from(rng.uniform() < normal_cdf(draw.offset + f)),
                     #[cfg(feature = "experimental")]
@@ -1402,6 +1412,7 @@ impl Model {
         if self.soft.is_some() {
             out.push(draw.tessellations[0].4.expect("soft bandwidth"));
         }
+        #[cfg(feature = "experimental")]
         if self.kind == Kind::Heteroscedastic {
             let vcells: usize = draw.variance.iter().map(|(_, _, v, _, _)| v.len()).sum();
             out.push(vcells as f64);
@@ -1448,6 +1459,7 @@ impl Model {
                     .expect("soft bandwidth"),
             );
         }
+        #[cfg(feature = "experimental")]
         if self.kind == Kind::Heteroscedastic {
             let vcells: usize = sampler
                 .variance_tessellations()
@@ -1482,7 +1494,9 @@ impl Model {
         let variances = sampler.noise_variances();
         for ((slot, f), v) in y.iter_mut().zip(&fit).zip(&variances) {
             *slot = match self.kind {
-                Kind::Gaussian | Kind::Heteroscedastic => f + v.sqrt() * rng.normal(),
+                Kind::Gaussian => f + v.sqrt() * rng.normal(),
+                #[cfg(feature = "experimental")]
+                Kind::Heteroscedastic => f + v.sqrt() * rng.normal(),
                 #[cfg(feature = "experimental")]
                 Kind::Probit => f64::from(rng.uniform() < normal_cdf(*f)),
                 #[cfg(feature = "experimental")]
@@ -1526,6 +1540,7 @@ impl Model {
     fn samples_sigma_sq(&self) -> bool {
         match self.kind {
             Kind::Gaussian => true,
+            #[cfg(feature = "experimental")]
             Kind::Heteroscedastic => false,
             #[cfg(feature = "experimental")]
             Kind::Probit => false,
@@ -1712,6 +1727,7 @@ fn sbc_small_ranks_are_uniform_nominal_conjugate() {
     assert_uniform(&model, &ranks, 19);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn sbc_small_ranks_are_uniform_heteroscedastic() {
     let model = heteroscedastic_model();
@@ -1926,6 +1942,7 @@ fn sbc_full_ranks_are_uniform_nominal_conjugate() {
     );
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 #[ignore = "full size, nightly"]
 fn sbc_full_ranks_are_uniform_heteroscedastic() {
@@ -2249,6 +2266,7 @@ fn geweke_small_simulators_agree_nominal_conjugate() {
     assert_simulators_agree(&model, &mc, &sc);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn geweke_small_simulators_agree_heteroscedastic() {
     let model = heteroscedastic_model();
@@ -2416,6 +2434,7 @@ fn geweke_full_simulators_agree_probit_conjugate() {
     );
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 #[ignore = "full size, nightly"]
 fn geweke_full_simulators_agree_heteroscedastic() {
@@ -2543,7 +2562,7 @@ fn calibrated_configuration_list_is_current() {
             "probit, conjugate updates alone (experimental)",
             probit_conjugate_model(),
         ),
-        ("heteroscedastic", heteroscedastic_model()),
+        ("heteroscedastic (experimental)", heteroscedastic_model()),
         ("tobit (experimental)", tobit_model()),
         ("aft (experimental)", aft_model()),
         (

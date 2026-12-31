@@ -21,7 +21,10 @@ the experimental constructors listed under Details.
 \code{\link[=term_params]{term_params()}}.}
 
 \item{variance_params}{The ensemble describing the spread, from
-\code{\link[=term_params]{term_params()}}. \code{NULL}, the default, keeps the spread constant.}
+\code{\link[=term_params]{term_params()}}. \code{NULL}, the default, keeps the spread constant.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} A positive tessellation count is
+rejected with the condition class \code{thiessen_requires_feature} unless
+\code{\link[=core_experimental]{core_experimental()}} is \code{TRUE}.}
 
 \item{general_params}{The sweep schedule, from \code{\link[=general_params]{general_params()}}.
 \code{NULL}, the default, is \code{general_params()}.}
@@ -48,8 +51,9 @@ schedule. An argument left at its default gives the core's default, so
 Attaching \code{variance_params} with a positive tessellation count selects
 the heteroscedastic model, in which the residual variance varies with
 x; it needs the Gaussian family with nu > 2, and the paper's count is
-40. The two ensembles share one covariate space: \code{geometry} and
-\code{structure} set on \code{mean_params} apply to \code{variance_params} as well.
+40. That model is experimental. The two ensembles share one covariate
+space: \code{geometry} and \code{structure} set on \code{mean_params} apply to
+\code{variance_params} as well.
 
 One shortcut: \code{thiessen_control(tessellations = 200)} sets the mean
 ensemble's size without spelling the group, since that count is the
@@ -63,9 +67,9 @@ more levels the nominal family, an ordered factor the ordinal family, and a
 named family is checked against the response and a mismatch is an error
 naming both; see \code{\link[=addivortes]{addivortes()}}.
 
-The models reachable with \code{\link[=gaussian_outcome]{gaussian_outcome()}} are the published
-method and follow semantic versioning. Everything else the core crate
-adds sits behind its \code{experimental} Cargo feature,
+The model of \code{\link[=gaussian_outcome]{gaussian_outcome()}} with a constant spread is the
+published method and follows semantic versioning. Everything else the
+core crate adds sits behind its \code{experimental} Cargo feature,
 which a released build does not enable, so a configuration or a saved
 fit naming such an option is rejected with the condition class
 \code{thiessen_requires_feature}. The families it gates each have a
@@ -91,7 +95,6 @@ thiessen_control(tessellations = 50)
 thiessen_control(
   outcome = gaussian_outcome(nu = 10),
   mean_params = term_params(tessellations = 200, lambda_c = 25),
-  variance_params = term_params(tessellations = 40),
   general_params = general_params(burn_in = 500, draws = 2000)
 )
 }

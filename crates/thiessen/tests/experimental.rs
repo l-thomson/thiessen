@@ -32,12 +32,11 @@ fn every_gated_item_names_itself_and_the_feature() {
 /// slot is: the slot is not a way past the gate.
 #[test]
 fn a_gated_value_on_the_variance_slot_is_reported() {
-    let json = r#"{"variance_params": {"tessellations": 4,
-        "structure": {"inclusion": {"dart": {}}}}}"#;
+    let json = r#"{"variance_params": {"structure": {"inclusion": {"dart": {}}}}}"#;
     let config: Config = serde_json::from_str(json).unwrap();
     assert!(matches!(
         config.validate(),
-        Err(Error::RequiresFeature { .. })
+        Err(Error::RequiresFeature { ref item, .. }) if item.contains("dart")
     ));
 }
 

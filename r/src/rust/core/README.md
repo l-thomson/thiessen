@@ -13,21 +13,20 @@ and Python packages.
 ## About
 
 `thiessen` fits AddiVortes, the Bayesian additive Voronoi tessellations
-of Stone and Gosling (2025), and its published variants. The method
-belongs to its authors. Their R package,
-[`AddiVortes`](https://CRAN.R-project.org/package=AddiVortes), is the
-reference implementation and is described by Iskauskas, Stone, Thomson,
+of Stone and Gosling (2025). The method belongs to its authors. Their R
+package, [`AddiVortes`](https://CRAN.R-project.org/package=AddiVortes),
+is the reference implementation and is described by Iskauskas, Stone, Thomson,
 Maltby and Gosling (2026). `thiessen` is a separate implementation of
-the same models; its test suite compares posterior summaries against
+the same model; its test suite compares posterior summaries against
 that package.
 
 | Model | Reference | R | Python |
 |---|---|---|---|
 | AddiVortes | Stone and Gosling (2025) | `addivortes()` | `AddiVortesRegressor` |
-| H-AddiVortes | Stone and Gosling (2025, arXiv:2503.13037) | `addivortes()`, `variance_params` in `thiessen_control()` | `AddiVortesRegressor(variance_params=)` |
 
-Models and options beyond these are experimental, Binary AddiVortes
-(Stone, Ogundimu and Gosling, 2025) among them; see
+Models and options beyond this one are experimental, H-AddiVortes (Stone
+and Gosling, 2025, arXiv:2503.13037) and Binary AddiVortes (Stone,
+Ogundimu and Gosling, 2025, arXiv:2503.21792) among them; see
 [docs/experimental.md](docs/experimental.md).
 
 The model is `Y = sum_{j=1..m} g(x | T_j, M_j) + e` with
@@ -105,11 +104,11 @@ draws; the full contract is in the crate-root documentation
 
 ## Models
 
-`Config::with_outcome` selects the model: `Outcome::gaussian()` for
-AddiVortes, with a variance ensemble (`Config::with_m_var` above 0) for
-H-AddiVortes. Their statements, priors and parameter correspondence with CRAN
-AddiVortes and the BART family are in [docs/models.md](docs/models.md).
-Components and models beyond the published method are compiled only with
+`Config::with_outcome` selects the model, `Outcome::gaussian()` for
+AddiVortes. The statement of each model, its priors and its parameter
+correspondence with CRAN AddiVortes and the BART family are in
+[docs/models.md](docs/models.md).
+Components and models beyond the published method are available only with
 the `experimental` Cargo feature and are outside the semver promise; see
 [docs/experimental.md](docs/experimental.md).
 

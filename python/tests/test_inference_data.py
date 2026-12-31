@@ -130,6 +130,7 @@ def test_the_probit_replicates_are_labels(probit_fixture):
     assert set(np.unique(replicates.values)) <= {0.0, 1.0}
 
 
+@experimental
 def test_the_heteroscedastic_model_carries_no_sigma(gaussian_fixture):
     x, y = gaussian_fixture
     fitted = Model(variance_params=TermParams(tessellations=5), **SMALL).fit(

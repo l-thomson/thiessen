@@ -31,7 +31,7 @@ The Gaussian observation model of Stone and Gosling (2025): one sigma^2
 drawn per sweep. Attaching a variance ensemble
 (\code{variance_params = term_params(tessellations = ...)} with a positive
 count) makes the model heteroscedastic, so the residual variance varies
-with x.
+with x; that model is experimental (see \code{\link[=thiessen_control]{thiessen_control()}}).
 }
 \examples{
 gaussian_outcome(nu = 3)

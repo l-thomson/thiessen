@@ -70,6 +70,7 @@ test_that("the probit draws equal the core's committed chain", {
 })
 
 test_that("the heteroscedastic draws equal the core's committed chain", {
+  skip_if_not(core_experimental())
   skip_off_reference_target()
   fixture <- core_fixture()
   stored <- stored_chain("core-heteroscedastic-chain.txt")

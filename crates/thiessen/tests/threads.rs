@@ -76,6 +76,7 @@ fn predictions_do_not_depend_on_the_thread_count() {
     assert_eq!(threaded.threads(), 1);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn the_heteroscedastic_variance_does_not_depend_on_the_thread_count() {
     let (config, x, y) = fixture();

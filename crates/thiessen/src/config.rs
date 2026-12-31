@@ -142,6 +142,8 @@ pub struct Gated(pub(crate) &'static str);
 
 #[cfg(not(feature = "experimental"))]
 impl Gated {
+    pub(crate) const VARIANCE_ENSEMBLE: Self =
+        Gated("a variance ensemble (`variance_params.tessellations` above 0)");
     pub(crate) const PROBIT: Self = Gated("the `probit` outcome");
     pub(crate) const TOBIT: Self = Gated("the `tobit` outcome");
     pub(crate) const AFT: Self = Gated("the `aft` outcome");
@@ -831,7 +833,8 @@ pub struct TermParams {
     /// Number of tessellations in the ensemble. `None` resolves at fit to
     /// 200 on the mean slot and to 0 on the variance slot; 0 on the
     /// variance slot is a constant spread, above 0 is H-AddiVortes (the
-    /// paper's count is 40).
+    /// paper's count is 40), which is experimental
+    /// (`docs/experimental.md`).
     pub tessellations: Option<usize>,
     /// Cell-value prior spread k: sigma_mu = w / (k sqrt m) with the
     /// half-width w the outcome model owns. Default 3. The variance
@@ -1414,7 +1417,8 @@ pub struct Config {
     /// The ensemble describing the average.
     pub mean_params: TermParams,
     /// The ensemble describing the spread; a resolved count of 0, the
-    /// default, is a constant spread.
+    /// default, is a constant spread. A count above 0 is experimental
+    /// (`docs/experimental.md`).
     pub variance_params: TermParams,
     /// Burn-in, draws, thinning, prior-only sampling.
     pub general_params: GeneralParams,
@@ -1460,7 +1464,8 @@ impl Config {
         self
     }
 
-    /// Variance-ensemble size m'; above 0 is H-AddiVortes.
+    /// Variance-ensemble size m'; above 0 is H-AddiVortes. Experimental.
+    #[cfg(feature = "experimental")]
     #[must_use]
     pub fn with_m_var(mut self, m_var: usize) -> Self {
         self.variance_params.tessellations = Some(m_var);
@@ -1758,10 +1763,11 @@ impl Config {
         structure.omega.unwrap_or_else(|| default.min(p as f64))
     }
 
-    /// The first value this build gates, if any: the outcome, then each
-    /// term group's metric entries, membership, precision, inclusion
-    /// prior and cell basis. `precision` has no published value, so any
-    /// value is gated.
+    /// The first value this build gates, if any: the outcome, then the
+    /// mean group's metric entries, membership, precision, inclusion
+    /// prior and cell basis, then a variance ensemble, then the variance
+    /// group's values. `precision` has no published value, so any value
+    /// is gated.
     #[cfg(not(feature = "experimental"))]
     fn gated(&self) -> Option<Gated> {
         fn in_term(params: &TermParams) -> Option<Gated> {
@@ -1799,7 +1805,9 @@ impl Config {
                 sigma_hat: SigmaHat::Gated(gated),
                 ..
             }) => Some(gated),
-            _ => in_term(&self.mean_params).or_else(|| in_term(&self.variance_params)),
+            _ => in_term(&self.mean_params)
+                .or_else(|| (self.variance_tessellations() > 0).then_some(Gated::VARIANCE_ENSEMBLE))
+                .or_else(|| in_term(&self.variance_params)),
         }
     }
 
@@ -2351,14 +2359,13 @@ mod tests {
         assert_eq!(Config::new().with_offset(0.3), Config::new());
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn the_variance_ensemble_derives_its_validity_from_the_mode() {
         let hetero = Config::new().with_m_var(4);
         assert!(hetero.validate().is_ok());
         assert_eq!(hetero.model_name(), "heteroscedastic");
         rejects(hetero.clone().with_nu(2.0), "nu");
-        // A zero-count variance slot is not validated.
-        assert!(Config::new().with_m_var(0).validate().is_ok());
     }
 
     #[cfg(feature = "experimental")]
@@ -2383,6 +2390,15 @@ mod tests {
     }
 
     #[test]
+    fn a_detached_variance_slot_is_not_checked() {
+        let mut detached = Config::new();
+        detached.variance_params.tessellations = Some(0);
+        detached.variance_params.geometry.sigma_c = 0.5;
+        assert!(detached.validate().is_ok());
+    }
+
+    #[cfg(feature = "experimental")]
+    #[test]
     fn the_slots_must_share_geometry_and_structure_when_attached() {
         let mut config = Config::new().with_m_var(4);
         config.variance_params.geometry.sigma_c = 0.5;
@@ -2390,9 +2406,6 @@ mod tests {
         let mut config = Config::new().with_m_var(4);
         config.variance_params.structure.omega = Some(1.0);
         rejects(config, "variance_params.structure");
-        let mut detached = Config::new();
-        detached.variance_params.geometry.sigma_c = 0.5;
-        assert!(detached.validate().is_ok());
     }
 
     #[test]
@@ -2485,7 +2498,8 @@ mod tests {
 
     #[test]
     fn resolve_writes_the_counts_and_omega_back() {
-        let mut config = Config::new().with_m_var(4);
+        let mut config = Config::new();
+        config.variance_params.tessellations = Some(4);
         config.resolve(2.5);
         assert_eq!(config.mean_params.tessellations, Some(200));
         assert_eq!(config.variance_params.tessellations, Some(4));

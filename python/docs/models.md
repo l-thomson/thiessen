@@ -1,16 +1,17 @@
 # Models
 
-The outcome family selects the observation model: `gaussian()`, with the
-heteroscedastic extension selected by attaching `variance_params` with a
-positive tessellation count, are the published method of Stone and Gosling
-(2025). `probit()`, Binary AddiVortes (Stone, Ogundimu and Gosling, 2025),
-is experimental.
+The outcome family selects the observation model. `gaussian()` is the
+published method of Stone and Gosling (2025). Two further models of the
+same authors are experimental: H-AddiVortes (Stone and Gosling, 2025,
+arXiv:2503.13037), the heteroscedastic extension selected by attaching
+`variance_params` with a positive tessellation count, and Binary AddiVortes
+(Stone, Ogundimu and Gosling, 2025, arXiv:2503.21792), `probit()`.
 
 | Model | Selected by | Response | `sigma()` | `predict` returns | `predict_variance` |
 | --- | --- | --- | --- | --- | --- |
 | gaussian | `gaussian()` | continuous | one sigma per draw | E[y \| x] | sigma^2, constant in x |
 | probit (experimental) | `probit()` | labels in {0, 1} | empty | P(y = 1 \| x) | not applicable |
-| heteroscedastic | `gaussian()` + `variance_params` | continuous | empty | E[y \| x] | s^2(x), varying in x |
+| heteroscedastic (experimental) | `gaussian()` + `variance_params` | continuous | empty | E[y \| x] | s^2(x), varying in x |
 
 ## Gaussian
 
@@ -76,6 +77,9 @@ print("posterior mean tau:", round(float(fitted.tau().mean()), 2))
 `prediction_interval` raise, as a two-point distribution has neither.
 
 ## Heteroscedastic
+
+Experimental: it needs an extension built with the core's `experimental`
+feature.
 
 y = f(x) + e with e ~ N(0, s^2(x)) and s^2 a multiplicative ensemble of
 inverse-gamma variance tessellations, sized by the `variance_params`

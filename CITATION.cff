@@ -10,9 +10,9 @@ abstract: >-
   (Stone and Gosling, 2025), and related Bayesian tessellation models: a
   regression model on a sum of Voronoi tessellations, a variant of BART in
   which a cell is a region of the covariate space rather than a box. It
-  provides the Gaussian and heteroscedastic models through a Rust core
-  with R and Python packages. The authors' R package AddiVortes is the
-  reference implementation.
+  provides the Gaussian model through a Rust core with R and Python
+  packages; further models are experimental. The authors' R package
+  AddiVortes is the reference implementation.
 authors:
   - family-names: Thomson
     given-names: Leo

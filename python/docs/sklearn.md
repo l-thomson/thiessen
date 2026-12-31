@@ -4,9 +4,10 @@
 contract, so they compose with `Pipeline`, `GridSearchCV`, `cross_val_score`
 and `sklearn.inspection`. They need the `sklearn` extra.
 
-`AddiVortesRegressor` fits the Gaussian and heteroscedastic models;
-`AddiVortesClassifier`, which is experimental, fits the probit model to two
-classes and the nominal model to more.
+`AddiVortesRegressor` fits the Gaussian model and, with `variance_params`
+in an experimental build, the heteroscedastic model; `AddiVortesClassifier`,
+which is experimental, fits the probit model to two classes and the nominal
+model to more.
 Both take the parameters of [Priors and scaling](priors.md) as explicit
 keyword arguments. `XAddiVortesRegressor`, the experimental fast fit, is
 described in [Fast fits and fast starts](fast-fits.md).

@@ -15,14 +15,27 @@ outcome_of <- function(kind) {
   do.call(paste0(kind, "_outcome"), list())
 }
 
-test_that("the published models are accepted in either build", {
+test_that("the published model is accepted in either build", {
   expect_s3_class(
     thiessen_control(outcome = gaussian_outcome()), "thiessen_control"
   )
   expect_s3_class(
-    thiessen_control(variance_params = term_params(tessellations = 40)),
+    thiessen_control(variance_params = term_params(tessellations = 0)),
     "thiessen_control"
   )
+})
+
+test_that("a variance ensemble needs the feature", {
+  condition <- rlang::catch_cnd(
+    thiessen_control(variance_params = term_params(tessellations = 40))
+  )
+
+  if (core_experimental()) {
+    expect_null(condition)
+  } else {
+    expect_s3_class(condition, "thiessen_requires_feature")
+    expect_match(conditionMessage(condition), "variance ensemble")
+  }
 })
 
 test_that("every family the core carries has a constructor", {

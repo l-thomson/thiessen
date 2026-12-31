@@ -10,6 +10,8 @@ knitr::opts_chunk$set(
 ggplot2::theme_set(ggplot2::theme_minimal())
 ```
 
+`r lifecycle::badge("experimental")`
+
 ## Introduction
 
 H-AddiVortes is the heteroscedastic variant of Stone and Gosling
@@ -19,7 +21,9 @@ George and McCulloch, 2020). It is selected by attaching a variance
 ensemble to the Gaussian family, a positive tessellation count on
 `variance_params`; the paper's count is 40. Reach for it where the
 spread of the response changes across the covariate space and a
-predictive interval of one width would be wrong somewhere.
+predictive interval of one width would be wrong somewhere. The model
+needs a build with the core's `experimental` feature, and
+`?experimental_outcomes` gives the install command.
 
 ## Likelihood
 

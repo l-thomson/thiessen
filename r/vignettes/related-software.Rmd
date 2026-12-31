@@ -54,30 +54,35 @@ behind the experimental build (`?experimental_outcomes`) until each
 is calibrated and derived.
 
 [dbarts](https://cran.r-project.org/package=dbarts) (Dorie and others)
-fits continuous and binary BART with a sampler object the caller can
-drive and modify between sweeps, the pattern this package's
-`thiessen_sampler()` follows.
+fits continuous and binary BART in its CRAN release (0.9-34) with a
+sampler object the caller can drive and modify between sweeps, the
+pattern this package's `thiessen_sampler()` follows. Version 1.0-0, on
+[GitHub](https://github.com/vdorie/dbarts) and not on CRAN as of
+December 2026, adds survival, multinomial, ordinal and count outcomes
+and a heteroscedastic variance model.
 
 [stochtree](https://stochtree.ai) (Herren and others) fits BART and
 Bayesian causal forests with a low-level interface for custom
 sampling loops and a multi-chain page with R-hat and effective sample
 sizes; its `bart()` also takes a `variance_forest_params` for a
-heteroscedastic model, as `variance_params` does here.
+heteroscedastic model, as the experimental `variance_params` does here.
 
 [bartMachine](https://cran.r-project.org/package=bartMachine)
 (Kapelner and Bleich 2016) fits continuous and binary BART in Java,
 with variable-selection procedures this package does not have.
 
 [rbart](https://cran.r-project.org/package=rbart) (Pratola and others)
-is HBART, the heteroscedastic tree model that H-AddiVortes follows;
+is HBART, the heteroscedastic tree model that H-AddiVortes
+(experimental here) follows;
 `rbart::rbart(ntreeh = )` is `variance_params` here.
 
 ## The Python package
 
 The same core is wrapped for Python, with the same configuration
-names, a scikit-learn estimator pair and an arviz conversion; a fit
-saved by one binding is read by the other, and an integer seed gives
-the same draws in both. Its documentation is under `python/` in the
+names, a scikit-learn estimator pair and an arviz conversion. An integer
+seed gives the same draws in both. The two save a fit in different file
+formats, so a fit saved from one is not read by the other. Its
+documentation is under `python/` in the
 [repository](https://github.com/l-thomson/thiessen).
 
 ## References

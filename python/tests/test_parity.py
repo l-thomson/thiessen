@@ -38,9 +38,9 @@ UNEXPOSED = {"mean_params.cell", "variance_params.cell"}
 OMITTED = {"gaussian": {"sigma_hat"}}
 
 
-def _full_term() -> TermParams:
+def _full_term(tessellations: int = 8) -> TermParams:
     return TermParams(
-        tessellations=8,
+        tessellations=tessellations,
         k=2.0,
         lambda_c=4.0,
         geometry=GeometryParams(metric=["euclidean", "euclidean"], sigma_c=0.7),
@@ -52,7 +52,8 @@ def _full_model() -> Model:
     return Model(
         outcome=gaussian(nu=5.0, q=0.9, sigma_hat="least_squares"),
         mean_params=_full_term(),
-        variance_params=_full_term(),
+        # A count above 0 on this slot needs the experimental feature.
+        variance_params=_full_term(8 if _native.EXPERIMENTAL else 0),
         burn_in=5,
         draws=6,
         thinning=2,

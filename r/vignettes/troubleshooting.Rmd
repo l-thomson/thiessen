@@ -114,12 +114,12 @@ kept. The message names the argument and what was passed:
 thiessen_control(outcome = gaussian_outcome(q = 1.5))
 ```
 
-One combination is refused by the model rather than by a bound: a
-variance ensemble with `nu` at or below 2, whose prior mean would not
-exist. In an experimental build a variance ensemble under the probit
-family, whose latent scale is fixed, is refused as well.
+In an experimental build two combinations are refused by the model
+rather than by a bound: a variance ensemble with `nu` at or below 2,
+whose prior mean would not exist, and a variance ensemble under the
+probit family, whose latent scale is fixed.
 
-```{r combination, error = TRUE}
+```{r combination, error = TRUE, eval = core_experimental()}
 thiessen_control(
   outcome = gaussian_outcome(nu = 2),
   variance_params = term_params(tessellations = 40)
@@ -146,8 +146,8 @@ page shows the count.
 
 ## An error names the core's `experimental` feature
 
-The configuration, or a saved fit, uses an outcome family or a
-component option compiled only into a build made with
+The configuration, or a saved fit, uses an outcome family, a variance
+ensemble or a component option available only in a build made with
 `THIESSEN_EXPERIMENTAL=1`. The condition carries the class
 `thiessen_requires_feature`, so it is told apart from an invalid
 configuration. `?experimental_outcomes` gives

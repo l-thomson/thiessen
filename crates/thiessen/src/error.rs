@@ -97,7 +97,7 @@ pub enum Error {
         /// The fitted model's name.
         model: String,
     },
-    /// An option is compiled only with a Cargo feature this build lacks.
+    /// An option needs a Cargo feature this build lacks.
     #[error("{item} requires the `{feature}` feature")]
     RequiresFeature {
         /// The option named as the caller supplied it.

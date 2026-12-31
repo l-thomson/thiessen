@@ -11,8 +11,9 @@
 #' Attaching `variance_params` with a positive tessellation count selects
 #' the heteroscedastic model, in which the residual variance varies with
 #' x; it needs the Gaussian family with nu > 2, and the paper's count is
-#' 40. The two ensembles share one covariate space: `geometry` and
-#' `structure` set on `mean_params` apply to `variance_params` as well.
+#' 40. That model is experimental. The two ensembles share one covariate
+#' space: `geometry` and `structure` set on `mean_params` apply to
+#' `variance_params` as well.
 #'
 #' One shortcut: `thiessen_control(tessellations = 200)` sets the mean
 #' ensemble's size without spelling the group, since that count is the
@@ -26,9 +27,9 @@
 #' named family is checked against the response and a mismatch is an error
 #' naming both; see [addivortes()].
 #'
-#' The models reachable with [gaussian_outcome()] are the published
-#' method and follow semantic versioning. Everything else the core crate
-#' adds sits behind its `experimental` Cargo feature,
+#' The model of [gaussian_outcome()] with a constant spread is the
+#' published method and follows semantic versioning. Everything else the
+#' core crate adds sits behind its `experimental` Cargo feature,
 #' which a released build does not enable, so a configuration or a saved
 #' fit naming such an option is rejected with the condition class
 #' `thiessen_requires_feature`. The families it gates each have a
@@ -55,6 +56,9 @@
 #'   [term_params()].
 #' @param variance_params The ensemble describing the spread, from
 #'   [term_params()]. `NULL`, the default, keeps the spread constant.
+#'   `r lifecycle::badge("experimental")` A positive tessellation count is
+#'   rejected with the condition class `thiessen_requires_feature` unless
+#'   [core_experimental()] is `TRUE`.
 #' @param general_params The sweep schedule, from [general_params()].
 #'   `NULL`, the default, is `general_params()`.
 #' @param tessellations Shortcut for the mean ensemble's size:
@@ -76,7 +80,6 @@
 #' thiessen_control(
 #'   outcome = gaussian_outcome(nu = 10),
 #'   mean_params = term_params(tessellations = 200, lambda_c = 25),
-#'   variance_params = term_params(tessellations = 40),
 #'   general_params = general_params(burn_in = 500, draws = 2000)
 #' )
 #' @export

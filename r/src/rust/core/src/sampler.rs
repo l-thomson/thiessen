@@ -2719,6 +2719,7 @@ impl Sampler {
         self.mean.family().sigma_mu_sq
     }
 
+    #[cfg(feature = "experimental")]
     pub(crate) fn variance_ensemble(&self) -> Option<&Ensemble<InverseGammaCells>> {
         self.variance.as_deref()
     }
@@ -2803,6 +2804,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn running_variance_product_matches_recomputation() {
         let (x, y) = toy(40);
@@ -2980,6 +2982,7 @@ mod tests {
         assert!(fitted.in_sample_rmse() < 0.5);
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn heteroscedastic_state() {
         let (x, y) = toy(30);
@@ -3156,6 +3159,7 @@ mod tests {
         // is sigma^2 under the same inverse-gamma prior.
         let configs = [
             Config::new().with_m(1),
+            #[cfg(feature = "experimental")]
             Config::new().with_m(1).with_m_var(1),
         ];
         for (config, (centres, seed)) in configs

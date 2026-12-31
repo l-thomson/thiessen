@@ -16,7 +16,7 @@ that scaled response, so their defaults do not depend on the units of the data.
 | `sigma_c` | `GeometryParams` | 0.8 | 0.8 | centre coordinates N(0, sigma_c^2), scaled space |
 | `omega` | `StructureParams` | min(3, p) | min(3, p) | dimension count, omega / p per covariate |
 | `lambda_c` | `TermParams` | 5 | 25 | cells per tessellation, b - 1 ~ Poisson(lambda_c) |
-| `tessellations` | `variance_params` | 0 | 40 | variance ensemble; a positive count is the heteroscedastic model |
+| `tessellations` | `variance_params` | 0 | 40 | variance ensemble; a positive count is the heteroscedastic model, which is experimental |
 
 `lambda_c` is the one default that departs from the paper: CRAN AddiVortes
 takes 5 from 0.6.8 onward, and this package follows the implementation. Pass

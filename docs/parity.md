@@ -9,8 +9,11 @@ so this file is regenerated, never edited.
 The rows are the published surface: an extension built with the core's
 `experimental` feature carries the further outcome families and component
 options of `docs/experimental.md`, whose table names the entry point of
-each; this table does not list them. R's `outcome` defaults to `NULL`
-and Python's to `None`, the family then taken from the response.
+each; this table does not list them. The `variance_params` rows are
+fields of the configuration in every build, and a
+`variance_params.tessellations` above 0 needs the feature. R's `outcome`
+defaults to `NULL` and Python's to `None`, the family then taken from the
+response.
 
 The serialised names, and so the stored configuration, are the same on
 every surface. Three constructors depart from them:

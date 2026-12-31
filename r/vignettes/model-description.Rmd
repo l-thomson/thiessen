@@ -90,7 +90,7 @@ each sweep, and the ensemble is updated as in the Gaussian model with
 z - c as the response and unit variance. tau is then drawn given the
 cell values, and once more jointly with them.
 
-### Heteroscedastic
+### Heteroscedastic (experimental)
 
     y_i = f(x_i) + s(x_i) e_i,   e_i ~ N(0, 1)
 
@@ -113,7 +113,7 @@ with per-observation precision 1 / s^2(x_i).
 | Symbol | Meaning | Argument | Default |
 |---|---|---|---|
 | m | mean tessellations | `term_params(tessellations = )` as `mean_params` | 200 |
-| m' | variance tessellations | `term_params(tessellations = )` as `variance_params` | 0, none |
+| m' | variance tessellations (experimental) | `term_params(tessellations = )` as `variance_params` | 0, none |
 | k | cell-value prior spread | `term_params(k = )` | 3 |
 | lambda_c | cell-count prior rate | `term_params(lambda_c = )` | 5 |
 | omega | prior mean active covariates | `structure_params(omega = )` | min(3, p) |
@@ -132,7 +132,7 @@ back from the core.
 
 ## What a fit returns
 
-| Quantity | Gaussian | Probit (experimental) | Heteroscedastic |
+| Quantity | Gaussian | Probit (experimental) | Heteroscedastic (experimental) |
 |---|---|---|---|
 | `predict()` | posterior mean of f(x) | posterior mean of Phi(c + f(x)) | posterior mean of f(x) |
 | `predict(type = "draws")` | f(x) per draw | Phi(c + f(x)) per draw | f(x) per draw |

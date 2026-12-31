@@ -78,9 +78,19 @@ def test_a_build_without_the_feature_reports_each_gated_family():
             Model(outcome=outcome_of(kind)).validate()
 
 
-def test_the_published_models_are_accepted():
+def test_the_published_model_is_accepted():
     Model().validate()
-    Model(variance_params=TermParams(tessellations=40)).validate()
+    Model(variance_params=TermParams(tessellations=0)).validate()
+
+
+def test_a_variance_ensemble_needs_the_feature():
+    hetero = Model(variance_params=TermParams(tessellations=40))
+
+    if _native.EXPERIMENTAL:
+        hetero.validate()
+    else:
+        with pytest.raises(RequiresFeatureError, match="variance ensemble"):
+            hetero.validate()
 
 
 @pytest.mark.skipif(not _native.EXPERIMENTAL, reason="built without the feature")

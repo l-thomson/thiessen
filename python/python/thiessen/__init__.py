@@ -2,17 +2,17 @@
 
 An implementation of Stone and Gosling (2025), *Journal of Computational and
 Graphical Statistics* 34(3), 859-871: Bayesian regression on a sum of
-Voronoi tessellations, with the Gaussian and heteroscedastic models.
+Voronoi tessellations, with Gaussian errors.
 
 The outcome model is a family object from `gaussian`, or the one the
 response selects; the two ensembles are `TermParams` groups. The
 names are those of the stored configuration and of the R package. The
-further families of `thiessen.families` and the component options
-`soft_membership`, `weighted_inclusion`, `dart_inclusion`,
+further families of `thiessen.families`, the variance ensemble
+(`variance_params` with a positive tessellation count) and the component
+options `soft_membership`, `weighted_inclusion`, `dart_inclusion`,
 `dirichlet_inclusion` and ``CellParams(basis='linear')`` are experimental
-and need an extension
-built with the core's ``experimental`` feature; a configuration naming
-one otherwise raises `RequiresFeatureError`.
+and need an extension built with the core's ``experimental`` feature; a
+configuration naming one otherwise raises `RequiresFeatureError`.
 
 The reproducibility contract, the input-data contract and the testing
 strategy are those of the core crate: the same seed, package version and

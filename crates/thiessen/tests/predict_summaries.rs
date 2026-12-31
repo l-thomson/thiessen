@@ -24,6 +24,7 @@ fn predict_with_interval_equals_the_separate_calls() {
     assert_eq!(prediction, fitted.prediction_interval(&x, 0.9).unwrap());
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn heteroscedastic_summaries_agree_too() {
     let (config, x, y) = fixture();

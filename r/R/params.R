@@ -11,7 +11,8 @@
 #' @param tessellations Number of tessellations in the ensemble. `NULL`,
 #'   the default, resolves at fit to 200 as `mean_params` and to 0 as
 #'   `variance_params`; a positive count as `variance_params` selects the
-#'   heteroscedastic model (the paper's count is 40).
+#'   heteroscedastic model (the paper's count is 40), which is
+#'   experimental.
 #' @param k Cell-value prior spread k: sigma_mu = w / (k sqrt(m)) with the
 #'   half-width w the outcome family owns (Chipman, George and McCulloch
 #'   2010, s. 4). Default 3. The variance ensemble's inverse-gamma cells

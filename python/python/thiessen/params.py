@@ -528,7 +528,7 @@ class TermParams(Params):
         Number of tessellations in the ensemble. `None` resolves at fit
         to 200 as ``mean_params`` and to 0 as ``variance_params``; a
         positive count as ``variance_params`` selects the heteroscedastic
-        model (the paper's count is 40).
+        model (the paper's count is 40), which is experimental.
     k : float, default=3.0
         Cell-value prior spread k: sigma_mu = w / (k sqrt(m)) with the
         half-width w the outcome family owns (Chipman, George and

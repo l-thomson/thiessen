@@ -190,6 +190,7 @@ mod tests {
     #[derive(Debug, Clone, Copy, PartialEq)]
     enum Model {
         Gaussian,
+        #[cfg(feature = "experimental")]
         Heteroscedastic,
     }
 
@@ -200,6 +201,7 @@ mod tests {
             .with_omega(OMEGA)
             .with_sigma_c(SIGMA_C);
         match model {
+            #[cfg(feature = "experimental")]
             Model::Heteroscedastic => config.with_m_var(1),
             Model::Gaussian => config,
         }
@@ -281,7 +283,10 @@ mod tests {
         let rows = rows();
         let x = Data::from_rows(&rows).unwrap();
         let config = config(model);
+        #[cfg(feature = "experimental")]
         let heteroscedastic = model == Model::Heteroscedastic;
+        #[cfg(not(feature = "experimental"))]
+        let heteroscedastic = false;
         let mut ranks = [[0.0_f64; 20]; 3];
         for sim in 0..SIMS {
             let mut rng = SimRng(4200 + sim as u64);
@@ -367,7 +372,11 @@ mod tests {
 
     #[test]
     fn unbroken_sampler_passes_the_small_sbc() {
-        for model in [Model::Gaussian, Model::Heteroscedastic] {
+        for model in [
+            Model::Gaussian,
+            #[cfg(feature = "experimental")]
+            Model::Heteroscedastic,
+        ] {
             let statistics = sbc_statistics(Breakage::None, model);
             for (q, statistic) in statistics.iter().enumerate() {
                 assert!(
@@ -394,6 +403,7 @@ mod tests {
         assert_rejected(Breakage::DroppedReverseBounds, Model::Gaussian);
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn dropped_cell_normaliser_is_rejected() {
         assert_rejected(Breakage::DroppedCellNormaliser, Model::Heteroscedastic);

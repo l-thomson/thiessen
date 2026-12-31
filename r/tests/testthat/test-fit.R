@@ -167,6 +167,7 @@ test_that("the probit model fits a binary response", {
 })
 
 test_that("the heteroscedastic model fits", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
 
   fit <- addivortes(
