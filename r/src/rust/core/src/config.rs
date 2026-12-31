@@ -311,11 +311,74 @@ pub struct GaussianParams {
     /// sigma^2 prior calibration quantile q, Pr(sigma < sigma_hat) = q.
     /// Default 0.85.
     pub q: f64,
+    /// The estimate sigma_hat the prior is calibrated to. Default least
+    /// squares, the published rule. Every other value is experimental
+    /// (`docs/experimental.md`).
+    #[serde(skip_serializing_if = "SigmaHat::is_least_squares")]
+    pub sigma_hat: SigmaHat,
 }
 
 impl Default for GaussianParams {
     fn default() -> Self {
-        Self { nu: 6.0, q: 0.85 }
+        Self {
+            nu: 6.0,
+            q: 0.85,
+            sigma_hat: SigmaHat::LeastSquares,
+        }
+    }
+}
+
+/// The estimate of sigma the sigma^2 prior is calibrated to,
+/// [`GaussianParams::sigma_hat`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(not(feature = "experimental"), serde(from = "StableSigmaHat"))]
+#[non_exhaustive]
+pub enum SigmaHat {
+    /// The residual standard deviation of a least-squares fit, or the
+    /// standard deviation of y where there are not enough rows for one
+    /// (n <= p + 1). The default.
+    #[default]
+    LeastSquares,
+    /// An estimate this build gates; [`Config::validate`] reports it.
+    #[cfg(not(feature = "experimental"))]
+    #[doc(hidden)]
+    #[serde(skip)]
+    Gated(Gated),
+    /// The ten-fold cross-validated root mean squared error of a Lasso fit
+    /// at its best penalty, the steps of `cv.glmnet` (Friedman, Hastie and
+    /// Tibshirani 2010), for designs with more columns than rows. The
+    /// folds are drawn from a fixed seed. Where the error is not positive
+    /// the least-squares rule applies. Experimental
+    /// (`docs/experimental.md`).
+    #[cfg(feature = "experimental")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
+    Lasso,
+}
+
+impl SigmaHat {
+    /// Whether this is the default, for compact serialisation.
+    fn is_least_squares(&self) -> bool {
+        matches!(self, SigmaHat::LeastSquares)
+    }
+}
+
+/// The published estimate plus the gated names; as [`StableOutcome`].
+#[cfg(not(feature = "experimental"))]
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum StableSigmaHat {
+    LeastSquares,
+    Lasso,
+}
+
+#[cfg(not(feature = "experimental"))]
+impl From<StableSigmaHat> for SigmaHat {
+    fn from(sigma_hat: StableSigmaHat) -> Self {
+        match sigma_hat {
+            StableSigmaHat::LeastSquares => SigmaHat::LeastSquares,
+            StableSigmaHat::Lasso => SigmaHat::Gated(Gated("the `lasso` sigma_hat")),
+        }
     }
 }
 
@@ -875,6 +938,163 @@ pub enum Inclusion {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rho: Option<f64>,
     },
+    /// The sparsity prior of Dirichlet AddiVortes (Stone and Gosling, in
+    /// preparation): the weights are a sampled vector
+    /// s ~ Dirichlet(alpha / p, ..., alpha / p) with
+    /// alpha ~ Gamma(`shape`, `rate`), and a tessellation's covariates are
+    /// the first d distinct ones drawn one at a time with weights s. Under
+    /// it omega defaults to min(1.5, p) and is at most 6 where p is above
+    /// 16, the largest dimension count: the cost of the subset probability
+    /// doubles with each dimension. See
+    /// [`models::sparse`](crate::models::sparse). Experimental
+    /// (`docs/experimental.md`).
+    #[cfg(feature = "experimental")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
+    Dirichlet(DirichletParams),
+}
+
+/// The Dirichlet inclusion prior's parameters. Experimental.
+#[cfg(feature = "experimental")]
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct DirichletParams {
+    /// The shape of alpha ~ Gamma(shape, rate). Default 0.5.
+    pub shape: f64,
+    /// The rate of alpha ~ Gamma(shape, rate). Default 1.
+    pub rate: f64,
+    /// The adaptation of the covariate proposals. `None`, the default,
+    /// proposes the incoming covariate in proportion to its weight.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub momentum: Option<MomentumParams>,
+}
+
+#[cfg(feature = "experimental")]
+impl Default for DirichletParams {
+    fn default() -> Self {
+        Self {
+            shape: 0.5,
+            rate: 1.0,
+            momentum: None,
+        }
+    }
+}
+
+#[cfg(feature = "experimental")]
+impl DirichletParams {
+    /// These parameters with alpha ~ Gamma(`shape`, `rate`).
+    #[must_use]
+    pub fn with_concentration(mut self, shape: f64, rate: f64) -> Self {
+        self.shape = shape;
+        self.rate = rate;
+        self
+    }
+
+    /// These parameters with the covariate proposals adapted.
+    #[must_use]
+    pub fn with_momentum(mut self, momentum: MomentumParams) -> Self {
+        self.momentum = Some(momentum);
+        self
+    }
+}
+
+/// The adaptation of the covariate proposals under the Dirichlet
+/// inclusion prior, over the first sweeps of the burn-in: `uniform` sweeps
+/// that propose the incoming covariate uniformly, then `adapt` sweeps that
+/// learn a momentum nu from the acceptance probabilities, after which nu
+/// is held at its mean over the last `average` of them. Experimental.
+#[cfg(feature = "experimental")]
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MomentumParams {
+    /// The gain beta of a covariate whose addition is accepted, or whose
+    /// removal is not. Default 0.1.
+    pub boost: f64,
+    /// The loss gamma of a covariate whose removal is accepted. Default
+    /// 0.08.
+    pub penalty: f64,
+    /// The factor delta in (0, 1) the momentum keeps at each sweep.
+    /// Default 0.2.
+    pub decay: f64,
+    /// Sweeps of uniform proposals. `None` is a twentieth of the burn-in.
+    pub uniform: Option<usize>,
+    /// Sweeps of adaptation. `None` is three quarters of the burn-in.
+    pub adapt: Option<usize>,
+    /// Sweeps nu is averaged over. `None` is two thirds of `adapt`.
+    pub average: Option<usize>,
+}
+
+#[cfg(feature = "experimental")]
+impl Default for MomentumParams {
+    fn default() -> Self {
+        Self {
+            boost: 0.1,
+            penalty: 0.08,
+            decay: 0.2,
+            uniform: None,
+            adapt: None,
+            average: None,
+        }
+    }
+}
+
+#[cfg(feature = "experimental")]
+impl MomentumParams {
+    /// These parameters with the numbers of uniform, adapting and averaged
+    /// sweeps given.
+    #[must_use]
+    pub fn with_schedule(mut self, uniform: usize, adapt: usize, average: usize) -> Self {
+        self.uniform = Some(uniform);
+        self.adapt = Some(adapt);
+        self.average = Some(average);
+        self
+    }
+
+    /// These parameters with the boost, the penalty and the decay given.
+    #[must_use]
+    pub fn with_rates(mut self, boost: f64, penalty: f64, decay: f64) -> Self {
+        self.boost = boost;
+        self.penalty = penalty;
+        self.decay = decay;
+        self
+    }
+
+    fn validate(&self, burn_in: usize) -> Result<()> {
+        let name = |field: &str| format!("mean_params.structure.inclusion.momentum{field}");
+        positive(&name(".boost"), self.boost)?;
+        positive(&name(".penalty"), self.penalty)?;
+        if !(self.decay > 0.0 && self.decay < 1.0) {
+            return Err(invalid(
+                &name(".decay"),
+                format!("must be in the open interval (0, 1), got {}", self.decay),
+            ));
+        }
+        let (uniform, adapt, average) = self.schedule(burn_in);
+        if uniform + adapt > burn_in {
+            return Err(invalid(
+                &name(""),
+                format!(
+                    "{uniform} uniform and {adapt} adapting sweeps exceed the burn-in of {burn_in}"
+                ),
+            ));
+        }
+        if average > adapt || (average == 0 && adapt > 0) {
+            return Err(invalid(
+                &name(".average"),
+                format!("must be between 1 and the {adapt} adapting sweeps, got {average}"),
+            ));
+        }
+        Ok(())
+    }
+
+    /// The uniform, adapting and averaged sweeps in force.
+    pub(crate) fn schedule(&self, burn_in: usize) -> (usize, usize, usize) {
+        let uniform = self.uniform.unwrap_or(burn_in / 20);
+        let adapt = self.adapt.unwrap_or(3 * burn_in / 4);
+        let average = self.average.unwrap_or((2 * adapt).div_ceil(3));
+        (uniform, adapt, average)
+    }
 }
 
 #[cfg(feature = "experimental")]
@@ -902,6 +1122,7 @@ enum StableInclusion {
     Uniform,
     Weighted(serde::de::IgnoredAny),
     Dart(serde::de::IgnoredAny),
+    Dirichlet(serde::de::IgnoredAny),
 }
 
 #[cfg(not(feature = "experimental"))]
@@ -911,6 +1132,7 @@ impl From<StableInclusion> for Inclusion {
             StableInclusion::Uniform => Inclusion::Uniform,
             StableInclusion::Weighted(_) => Inclusion::Gated(Gated("`weighted` inclusion")),
             StableInclusion::Dart(_) => Inclusion::Gated(Gated("`dart` inclusion")),
+            StableInclusion::Dirichlet(_) => Inclusion::Gated(Gated("`dirichlet` inclusion")),
         }
     }
 }
@@ -926,9 +1148,10 @@ pub struct StructureParams {
     #[serde(skip_serializing_if = "Inclusion::is_uniform")]
     pub inclusion: Inclusion,
     /// Dimension-count prior parameter omega; omega / p is the prior
-    /// probability of including a covariate. `None` resolves to
-    /// min(3, p) at fit. Must satisfy 0 < omega <= p; at omega = p the
-    /// dimension count saturates at p.
+    /// probability of including a covariate. `None` resolves at fit to
+    /// min(3, p), or to min(1.5, p) under the Dirichlet inclusion prior.
+    /// Must satisfy 0 < omega <= p; at omega = p the dimension count
+    /// saturates at p.
     pub omega: Option<f64>,
 }
 
@@ -1089,6 +1312,20 @@ impl Config {
         Self::default().with_lambda_c(25.0)
     }
 
+    /// The settings of Dirichlet AddiVortes (Stone and Gosling, in
+    /// preparation) for many covariates of which few matter: the defaults
+    /// with the Dirichlet inclusion prior, under which omega is
+    /// min(1.5, p), lambda_c = 4 on both slots and sigma_hat from a Lasso
+    /// fit. Experimental.
+    #[cfg(feature = "experimental")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
+    pub fn sparse() -> Self {
+        Self::default()
+            .with_inclusion(Inclusion::Dirichlet(DirichletParams::default()))
+            .with_lambda_c(4.0)
+            .with_sigma_hat(SigmaHat::Lasso)
+    }
+
     /// The observation model.
     #[must_use]
     pub fn with_outcome(mut self, outcome: Outcome) -> Self {
@@ -1148,6 +1385,17 @@ impl Config {
             #[cfg(feature = "experimental")]
             Outcome::Laplace(params) => params.q = q,
             _ => {}
+        }
+        self
+    }
+
+    /// The estimate the sigma^2 prior of the Gaussian outcome is calibrated
+    /// to; no effect under another outcome. Experimental.
+    #[cfg(feature = "experimental")]
+    #[must_use]
+    pub fn with_sigma_hat(mut self, sigma_hat: SigmaHat) -> Self {
+        if let Outcome::Gaussian(params) = &mut self.outcome {
+            params.sigma_hat = sigma_hat;
         }
         self
     }
@@ -1375,12 +1623,17 @@ impl Config {
     }
 
     /// The omega in force for p covariates: the mean slot's field, or
-    /// min(3, p).
+    /// min(3, p), min(1.5, p) under the Dirichlet inclusion prior.
     pub(crate) fn omega_for(&self, p: usize) -> f64 {
-        self.mean_params
-            .structure
-            .omega
-            .unwrap_or_else(|| 3.0_f64.min(p as f64))
+        let structure = &self.mean_params.structure;
+        #[cfg(feature = "experimental")]
+        let default = match structure.inclusion {
+            Inclusion::Dirichlet(_) => 1.5,
+            _ => 3.0_f64,
+        };
+        #[cfg(not(feature = "experimental"))]
+        let default = 3.0_f64;
+        structure.omega.unwrap_or_else(|| default.min(p as f64))
     }
 
     /// The first value this build gates, if any: the outcome, then each
@@ -1420,6 +1673,10 @@ impl Config {
         }
         match self.outcome {
             Outcome::Gated(gated) => Some(gated),
+            Outcome::Gaussian(GaussianParams {
+                sigma_hat: SigmaHat::Gated(gated),
+                ..
+            }) => Some(gated),
             _ => in_term(&self.mean_params).or_else(|| in_term(&self.variance_params)),
         }
     }
@@ -1449,6 +1706,12 @@ impl Config {
             return Err(invalid("mean_params.tessellations", "must be at least 1"));
         }
         validate_term("mean_params", &self.mean_params)?;
+        #[cfg(feature = "experimental")]
+        if let Inclusion::Dirichlet(params) = &self.mean_params.structure.inclusion {
+            if let Some(momentum) = &params.momentum {
+                momentum.validate(self.general_params.burn_in)?;
+            }
+        }
         #[cfg(feature = "experimental")]
         if matches!(
             self.mean_params.geometry.membership,
@@ -1803,6 +2066,10 @@ fn validate_term(slot: &str, params: &TermParams) -> Result<()> {
             if let Some(rho) = rho {
                 positive(&format!("{slot}.structure.inclusion.rho"), *rho)?;
             }
+        }
+        Inclusion::Dirichlet(params) => {
+            positive(&format!("{slot}.structure.inclusion.shape"), params.shape)?;
+            positive(&format!("{slot}.structure.inclusion.rate"), params.rate)?;
         }
     }
     #[cfg(feature = "experimental")]

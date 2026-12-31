@@ -22,6 +22,11 @@ pub(crate) enum Breakage {
     /// update's acceptance ratio, so every proposal is accepted.
     #[cfg(feature = "experimental")]
     DroppedSubsetNormaliser,
+    /// The columns of a subset kept at risk to its last arrival in the
+    /// update of the Dirichlet weights, so that s given the subsets is the
+    /// Dirichlet of the selection counts, as for draws with replacement.
+    #[cfg(feature = "experimental")]
+    DroppedArrivalTimes,
     /// The determinant term dropped from the linear-basis integrated
     /// likelihood, mispricing every structural move.
     DroppedTiltDeterminant,
@@ -71,7 +76,7 @@ pub(crate) fn log_alpha_shift(
         },
         // Acts in the weight update, not in the structural moves.
         #[cfg(feature = "experimental")]
-        Breakage::DroppedSubsetNormaliser => 0.0,
+        Breakage::DroppedSubsetNormaliser | Breakage::DroppedArrivalTimes => 0.0,
         // Acts inside the linear-basis marginal, not here.
         Breakage::DroppedTiltDeterminant => 0.0,
         // Acts inside the soft-membership marginal, not here.
@@ -621,6 +626,140 @@ mod tests {
         #[test]
         fn dropped_subset_normaliser_is_rejected() {
             let statistics = sbc_statistics(Breakage::DroppedSubsetNormaliser);
+            let max = statistics.iter().cloned().fold(0.0, f64::max);
+            assert!(max > CRITICAL, "{statistics:?}");
+        }
+    }
+
+    #[cfg(feature = "experimental")]
+    mod dirichlet {
+        use super::*;
+        use crate::config::{DirichletParams, Inclusion};
+
+        const SHAPE: f64 = 3.0;
+        const RATE: f64 = 1.0;
+        /// A single draw carries no wait and a subset of all three columns
+        /// has probability 1, so the defect acts through pairs alone.
+        const DIRICHLET_OMEGA: f64 = 1.5;
+        const DIRICHLET_M: usize = 6;
+        const DIRICHLET_THIN: usize = 30;
+
+        /// One prior tessellation whose dimensions are the first distinct
+        /// draws under `s`, truncated to full occupancy.
+        fn prior_tessellation(
+            rows: &[[f64; 3]],
+            s: &[f64; 3],
+            rng: &mut SimRng,
+        ) -> (Vec<usize>, Vec<f64>, Vec<f64>) {
+            let sigma_mu = 0.5 / (3.0 * (DIRICHLET_M as f64).sqrt());
+            loop {
+                let b = 1 + rng.poisson(LAMBDA_C);
+                let mut d = 1;
+                for _ in 0..P - 1 {
+                    d += usize::from(rng.uniform() < DIRICHLET_OMEGA / P as f64);
+                }
+                let mut left = *s;
+                let mut dims = Vec::new();
+                for _ in 0..d {
+                    let mut target = rng.uniform() * left.iter().sum::<f64>();
+                    let mut col = 0;
+                    for (i, &v) in left.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+                        col = i;
+                        target -= v;
+                        if target < 0.0 {
+                            break;
+                        }
+                    }
+                    left[col] = 0.0;
+                    dims.push(col);
+                }
+                let centres: Vec<f64> = (0..b * d).map(|_| SIGMA_C * rng.normal()).collect();
+                let mut occupied = vec![false; b];
+                for row in rows {
+                    occupied[nearest(row, &dims, &centres)] = true;
+                }
+                if occupied.iter().all(|&o| o) {
+                    let mus = (0..b).map(|_| sigma_mu * rng.normal()).collect();
+                    return (dims, centres, mus);
+                }
+            }
+        }
+
+        /// SBC rank statistics for (max s, alpha) with the breakage in
+        /// force.
+        fn sbc_statistics(breakage: Breakage) -> [f64; 2] {
+            let rows = rows();
+            let x = Data::from_rows(&rows).unwrap();
+            let params = DirichletParams::default().with_concentration(SHAPE, RATE);
+            let config = config(Model::Gaussian)
+                .with_m(DIRICHLET_M)
+                .with_omega(DIRICHLET_OMEGA)
+                .with_inclusion(Inclusion::Dirichlet(params));
+            let largest = |s: &[f64]| s.iter().copied().fold(0.0, f64::max);
+            let mut ranks = [[0.0_f64; 20]; 2];
+            for sim in 0..SIMS {
+                let mut rng = SimRng(9100 + sim as u64);
+                let alpha = rng.gamma(SHAPE) / RATE;
+                let g = [0; 3].map(|_| rng.gamma(alpha / 3.0).max(f64::MIN_POSITIVE));
+                let total: f64 = g.iter().sum();
+                let s = g.map(|v| v / total);
+                let ensemble: Vec<_> = (0..DIRICHLET_M)
+                    .map(|_| prior_tessellation(&rows, &s, &mut rng))
+                    .collect();
+                let sigma_sq = prior_variance(&mut rng);
+                let truth = [largest(&s), alpha];
+                let y: Vec<f64> = rows
+                    .iter()
+                    .map(|row| {
+                        let f: f64 = ensemble
+                            .iter()
+                            .map(|(dims, centres, mus)| mus[nearest(row, dims, centres)])
+                            .sum();
+                        f + sigma_sq.sqrt() * rng.normal()
+                    })
+                    .collect();
+
+                let mut sampler =
+                    Sampler::pinned_prior(&config, &x, &y, LAMBDA, sim as u64).unwrap();
+                sampler.breakage = breakage;
+                for _ in 0..BURN {
+                    sampler.step();
+                }
+                let mut below = [0_usize; 2];
+                for _ in 0..KEPT {
+                    for _ in 0..DIRICHLET_THIN {
+                        sampler.step();
+                    }
+                    let (weights, alpha) = sampler.inclusion_state().unwrap();
+                    let state = [largest(weights), alpha];
+                    for q in 0..2 {
+                        below[q] += usize::from(state[q] < truth[q]);
+                    }
+                }
+                for q in 0..2 {
+                    ranks[q][below[q]] += 1.0;
+                }
+            }
+            let expected = SIMS as f64 / 20.0;
+            ranks.map(|counts| {
+                counts
+                    .iter()
+                    .map(|c| (c - expected) * (c - expected) / expected)
+                    .sum()
+            })
+        }
+
+        #[test]
+        fn unbroken_dirichlet_passes_the_small_sbc() {
+            let statistics = sbc_statistics(Breakage::None);
+            for (q, statistic) in statistics.iter().enumerate() {
+                assert!(*statistic < CRITICAL, "quantity {q}: {statistic}");
+            }
+        }
+
+        #[test]
+        fn dropped_arrival_times_are_rejected() {
+            let statistics = sbc_statistics(Breakage::DroppedArrivalTimes);
             let max = statistics.iter().cloned().fold(0.0, f64::max);
             assert!(max > CRITICAL, "{statistics:?}");
         }

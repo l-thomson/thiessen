@@ -6,6 +6,12 @@
   other than its default is rejected. The draws of both are in the draws
   object.
 
+* (experimental) `dirichlet_inclusion()`, the sparsity prior of Dirichlet
+  AddiVortes (Stone and Gosling, in preparation), for many covariates of
+  which few matter; `momentum_params()` adapts its covariate proposals over
+  the burn-in. `gaussian_outcome(sigma_hat = "lasso")` calibrates the
+  sigma^2 prior with a Lasso fit.
+
 # thiessen 0.4.0
 
 First release, built against the core crate 0.4.0 without its

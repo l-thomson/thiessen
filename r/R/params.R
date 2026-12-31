@@ -125,14 +125,16 @@ geometry_params <- function(metric = NULL, sigma_c = 0.8, membership = NULL,
 #'
 #' @param omega Dimension-count prior parameter omega; omega / p is the
 #'   prior probability of including a covariate. `NULL`, the default,
-#'   resolves to min(3, p) at fit. Must satisfy 0 < omega <= p.
+#'   resolves to min(3, p) at fit, or to min(1.5, p) under
+#'   [dirichlet_inclusion()]. Must satisfy 0 < omega <= p.
 #' @param inclusion The prior weight of each covariate: `"uniform"`, the
-#'   published prior, [weighted_inclusion()] or [dart_inclusion()].
-#'   `NULL`, the default, is `"uniform"`.
+#'   published prior, [weighted_inclusion()], [dart_inclusion()] or
+#'   [dirichlet_inclusion()]. `NULL`, the default, is `"uniform"`.
 #'
 #' @return An object of class `"structure_params"`.
 #'
-#' @seealso [term_params()], [weighted_inclusion()], [dart_inclusion()]
+#' @seealso [term_params()], [weighted_inclusion()], [dart_inclusion()],
+#'   [dirichlet_inclusion()]
 #' @examples
 #' structure_params(omega = 2)
 #' @export
@@ -140,7 +142,7 @@ structure_params <- function(omega = NULL, inclusion = NULL) {
   check_number(omega, allow_null = TRUE)
   check_option(
     inclusion, "inclusion", "uniform",
-    c("weighted_inclusion", "dart_inclusion")
+    c("weighted_inclusion", "dart_inclusion", "dirichlet_inclusion")
   )
   structure(list(inclusion = inclusion, omega = omega),
             class = "structure_params")
@@ -267,7 +269,7 @@ soft_membership <- function(rate = 10) {
 #' 70(4), 1-40. \doi{10.18637/jss.v070.i04}
 #'
 #' @seealso [structure_params()], [dart_inclusion()],
-#'   [core_experimental()]
+#'   [dirichlet_inclusion()], [core_experimental()]
 #' @examplesIf core_experimental()
 #' structure_params(inclusion = weighted_inclusion(c(2, 1, 1)))
 #' @export
@@ -293,10 +295,8 @@ weighted_inclusion <- function(weights) {
 #' are carried by [posterior::as_draws_df()] as `inclusion_weight[j]` and
 #' `concentration`.
 #'
-#' This is the prior of Linero (2018) carried over from trees. It is not the
-#' Dirichlet AddiVortes of Stone and Gosling (in preparation), whose subset
-#' prior draws covariates sequentially without replacement and whose weights
-#' have an exact Gibbs update by latent augmentation.
+#' This is the prior of Linero (2018) carried over from trees; the prior of
+#' Dirichlet AddiVortes is [dirichlet_inclusion()].
 #'
 #' @inheritSection experimental_outcomes Experimental
 #' @param a Beta shape a of the concentration prior. Default 0.5.
@@ -315,7 +315,7 @@ weighted_inclusion <- function(weights) {
 #' \doi{10.1080/01621459.2016.1264957}
 #'
 #' @seealso [structure_params()], [weighted_inclusion()],
-#'   [core_experimental()]
+#'   [dirichlet_inclusion()], [core_experimental()]
 #' @examplesIf core_experimental()
 #' structure_params(inclusion = dart_inclusion())
 #' @export
@@ -325,6 +325,110 @@ dart_inclusion <- function(a = 0.5, b = 1, rho = NULL) {
   check_number(b)
   check_number(rho, allow_null = TRUE)
   new_option("dart", list(a = a, b = b, rho = rho), "inclusion")
+}
+
+#' The sparsity prior of Dirichlet AddiVortes over the covariates
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' Dirichlet AddiVortes (Stone and Gosling, in preparation), for many
+#' covariates of which few matter. The weights are a sampled vector
+#' s ~ Dirichlet(alpha / p, ..., alpha / p) with
+#' alpha ~ Gamma(`shape`, `rate`), and the covariates of a tessellation
+#' that uses d of them are the first d distinct ones drawn one at a time
+#' with weights s. The sampled weights and concentration alpha are carried
+#' by [posterior::as_draws_df()] as `inclusion_weight[j]` and
+#' `concentration`.
+#'
+#' The settings of the paper also set `lambda_c = 4` and calibrate the
+#' sigma^2 prior with a Lasso fit, as in the example. The weights can mix
+#' slowly: run several chains and compare them.
+#'
+#' The cost of the prior doubles with each covariate a tessellation uses,
+#' so the number used is at most 16, and `omega` at most 6 where the design
+#' has more than 16 columns.
+#'
+#' @inheritSection experimental_outcomes Experimental
+#' @param shape,rate The shape and the rate of the gamma prior on the
+#'   concentration alpha. Defaults 0.5 and 1.
+#' @param momentum The adaptation of the covariate proposals over the
+#'   burn-in, from [momentum_params()]. `NULL`, the default, proposes the
+#'   incoming covariate in proportion to its weight. The posterior is the
+#'   same either way.
+#'
+#' @return An object of class
+#'   `c("thiessen_dirichlet", "thiessen_inclusion", "thiessen_option")`,
+#'   for the `inclusion` argument of [structure_params()].
+#'
+#' @seealso [structure_params()], [momentum_params()], [gaussian_outcome()],
+#'   [core_experimental()]
+#' @examplesIf core_experimental()
+#' thiessen_control(
+#'   outcome = gaussian_outcome(sigma_hat = "lasso"),
+#'   mean_params = term_params(
+#'     lambda_c = 4,
+#'     structure = structure_params(inclusion = dirichlet_inclusion())
+#'   )
+#' )
+#' @export
+dirichlet_inclusion <- function(shape = 0.5, rate = 1, momentum = NULL) {
+  lifecycle::signal_stage("experimental", "dirichlet_inclusion()")
+  check_number(shape)
+  check_number(rate)
+  if (!is.null(momentum) && !inherits(momentum, "momentum_params")) {
+    thiessen_abort("`momentum` must come from `momentum_params()`.")
+  }
+  new_option(
+    "dirichlet", list(shape = shape, rate = rate, momentum = momentum),
+    "inclusion"
+  )
+}
+
+#' The adaptation of the covariate proposals of Dirichlet AddiVortes
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' Under [dirichlet_inclusion()] the covariate a move brings into a
+#' tessellation can be drawn in proportion to s_i exp(nu_i) in place of the
+#' weight s_i, with nu learnt over the burn-in (Stone and Gosling, in
+#' preparation). `uniform` sweeps propose the covariate uniformly; each of
+#' the next `adapt` sweeps adds to nu_i `boost` times the acceptance
+#' probability of a proposal to use covariate i, `boost` times the rejection
+#' probability of a proposal to drop it and minus `penalty` times the
+#' acceptance probability of one, then multiplies nu by `decay`; nu is then
+#' held at its mean over the last `average` of them.
+#'
+#' @inheritSection experimental_outcomes Experimental
+#' @param boost,penalty The gain and the loss of a covariate. Defaults 0.1
+#'   and 0.08.
+#' @param decay The factor in (0, 1) nu keeps at each sweep. Default 0.2.
+#' @param uniform,adapt,average Numbers of sweeps of the burn-in. `NULL`,
+#'   the default, is a twentieth and three quarters of the burn-in, and two
+#'   thirds of `adapt`.
+#'
+#' @return An object of class `"momentum_params"`, for the `momentum`
+#'   argument of [dirichlet_inclusion()].
+#'
+#' @seealso [dirichlet_inclusion()], [core_experimental()]
+#' @examplesIf core_experimental()
+#' dirichlet_inclusion(momentum = momentum_params(boost = 0.6, penalty = 0.5))
+#' @export
+momentum_params <- function(boost = 0.1, penalty = 0.08, decay = 0.2,
+                            uniform = NULL, adapt = NULL, average = NULL) {
+  lifecycle::signal_stage("experimental", "momentum_params()")
+  check_number(boost)
+  check_number(penalty)
+  check_number(decay)
+  check_whole_number(uniform, min = 0, allow_null = TRUE)
+  check_whole_number(adapt, min = 0, allow_null = TRUE)
+  check_whole_number(average, min = 0, allow_null = TRUE)
+  structure(
+    list(
+      boost = boost, penalty = penalty, decay = decay,
+      uniform = uniform, adapt = adapt, average = average
+    ),
+    class = "momentum_params"
+  )
 }
 
 #' Construct a classed component option
@@ -400,6 +504,11 @@ format.general_params <- function(x, ...) {
 }
 
 #' @export
+format.momentum_params <- function(x, ...) {
+  constructor_call("momentum_params", compact(unclass(x)))
+}
+
+#' @export
 format.thiessen_option <- function(x, ...) {
   constructor_call(
     paste0(attr(x, "kind"), "_", attr(x, "slot")), compact(unclass(x))
@@ -411,8 +520,8 @@ format.thiessen_option <- function(x, ...) {
 #' Prints the settings of the group on one line.
 #'
 #' @param x A parameter group from [term_params()], [geometry_params()],
-#'   [structure_params()], [cell_params()], [general_params()] or
-#'   [xaddivortes_params()].
+#'   [structure_params()], [cell_params()], [general_params()],
+#'   [momentum_params()] or [xaddivortes_params()].
 #' @param ... Ignored.
 #' @return `x`, invisibly.
 #' @examples
@@ -443,12 +552,16 @@ print.cell_params <- print.term_params
 #' @export
 print.general_params <- print.term_params
 
+#' @rdname print.params
+#' @export
+print.momentum_params <- print.term_params
+
 #' Print a component option
 #'
 #' Prints the option and its settings on one line.
 #'
-#' @param x An option from [soft_membership()], [weighted_inclusion()] or
-#'   [dart_inclusion()].
+#' @param x An option from [soft_membership()], [weighted_inclusion()],
+#'   [dart_inclusion()] or [dirichlet_inclusion()].
 #' @param ... Ignored.
 #' @return `x`, invisibly.
 #' @examplesIf core_experimental()
@@ -459,7 +572,7 @@ print.thiessen_option <- print.term_params
 # The classes a constructor call renders as a nested call.
 NESTED_CLASSES <- c(
   "term_params", "geometry_params", "structure_params", "cell_params",
-  "thiessen_option"
+  "momentum_params", "thiessen_option"
 )
 
 #' Drop the `NULL` entries of a list

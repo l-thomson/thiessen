@@ -720,27 +720,27 @@ class FittedModel:
     def inclusion_weights(self) -> npt.NDArray[np.float64]:
         """Return the sampled inclusion weight of each covariate per draw.
 
-        Experimental, with `dart_inclusion`. The prior weight the sampler
-        drew, the quantity Linero (2018) reports; not
+        Experimental, with `dart_inclusion` and `dirichlet_inclusion`. The
+        prior weight the sampler drew, the quantity Linero (2018) reports; not
         `variable_inclusion_proportions`, which counts the usage the
         tessellations realised.
 
         Returns
         -------
         numpy.ndarray of shape (n_draws, n_features)
-            Each row sums to one. Empty outside the DART prior.
+            Each row sums to one. Empty under another prior.
         """
         return self._fitted.inclusion_weights()
 
     def concentrations(self) -> npt.NDArray[np.float64]:
-        """Return the Dirichlet concentration theta per kept draw.
+        """Return the Dirichlet concentration of the weights per kept draw.
 
-        Experimental, with `dart_inclusion`.
+        Experimental, with `dart_inclusion` and `dirichlet_inclusion`.
 
         Returns
         -------
         numpy.ndarray of shape (n_draws,)
-            Empty outside the DART prior.
+            Empty under another prior.
         """
         return self._fitted.concentrations()
 

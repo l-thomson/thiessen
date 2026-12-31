@@ -87,6 +87,19 @@ catalogue_rows <- function() {
       },
       y = y
     ),
+    dirichlet = list(
+      control = function() {
+        small_control(
+          outcome = gaussian_outcome(sigma_hat = "lasso"),
+          mean_params = term_params(
+            structure = structure_params(
+              inclusion = dirichlet_inclusion(momentum = momentum_params())
+            )
+          )
+        )
+      },
+      y = y
+    ),
     linear = list(
       control = function() {
         small_control(
@@ -253,12 +266,15 @@ test_that("the draws carry the quantities the experimental models sample", {
   expect_true("df" %in% variables(
     small_control(outcome = student_t_outcome(df = c(3, 6, 12)))
   ))
-  dart <- variables(small_control(mean_params = term_params(
-    structure = structure_params(inclusion = dart_inclusion())
-  )))
-  expect_true(all(
-    c("inclusion_weight[1]", "inclusion_weight[2]", "concentration") %in% dart
-  ))
+  for (prior in list(dart_inclusion(), dirichlet_inclusion())) {
+    sampled <- variables(small_control(mean_params = term_params(
+      structure = structure_params(inclusion = prior)
+    )))
+    expect_true(all(
+      c("inclusion_weight[1]", "inclusion_weight[2]", "concentration") %in%
+        sampled
+    ))
+  }
   expect_true("bandwidth[1]" %in% variables(
     small_control(mean_params = term_params(
       geometry = geometry_params(membership = soft_membership())

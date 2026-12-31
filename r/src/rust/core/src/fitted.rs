@@ -22,7 +22,7 @@ use crate::threads;
 /// error degrees of freedom per draw under the Student-t model with a
 /// grid; tau^2 and the intercept per draw where the probit model samples
 /// them; the inclusion weights and their concentration per draw under
-/// the DART inclusion prior.
+/// an inclusion prior that samples them.
 ///
 /// The soft-membership bandwidth is not here: it belongs to a
 /// tessellation and is kept on it, one per tessellation per draw.
@@ -148,14 +148,14 @@ impl Posterior {
     }
 
     /// The sampled inclusion weight of each covariate, in column order,
-    /// per draw; empty outside the DART inclusion prior. Each draw sums
-    /// to one.
+    /// per draw; empty under an inclusion prior that does not sample them.
+    /// Each draw sums to one.
     pub fn inclusion_weights(&self) -> &[Vec<f64>] {
         &self.inclusion_weights
     }
 
-    /// The Dirichlet concentration theta of each draw; empty outside the
-    /// DART inclusion prior.
+    /// The Dirichlet concentration of the inclusion weights at each draw;
+    /// empty under an inclusion prior that does not sample them.
     pub fn concentration(&self) -> &[f64] {
         &self.concentration
     }
@@ -506,13 +506,13 @@ impl TryFrom<FittedParts> for Fitted {
         #[cfg(feature = "experimental")]
         let expects_inclusion = matches!(
             config.mean_params.structure.inclusion,
-            Inclusion::Dart { .. }
+            Inclusion::Dart { .. } | Inclusion::Dirichlet(_)
         );
         #[cfg(not(feature = "experimental"))]
         let expects_inclusion = false;
         if (posterior.inclusion_weights().len() == n_draws) != expects_inclusion {
             return Err(bad(
-                "inclusion-weight draws are present exactly under the dart inclusion prior",
+                "inclusion-weight draws are present exactly under a prior that samples the weights",
             ));
         }
         if posterior
@@ -1658,8 +1658,8 @@ impl Fitted {
     }
 
     /// The sampled inclusion weight of each covariate, in column order,
-    /// per kept draw under the DART inclusion prior; empty under another
-    /// inclusion prior. Each draw sums to one.
+    /// per kept draw under the DART and Dirichlet inclusion priors; empty
+    /// under another inclusion prior. Each draw sums to one.
     ///
     /// This is the prior weight s the sampler drew, the quantity Linero
     /// (2018) reports; it is not
@@ -1670,10 +1670,10 @@ impl Fitted {
         self.posterior.inclusion_weights()
     }
 
-    /// The Dirichlet concentration theta of each kept draw under the DART
-    /// inclusion prior; empty under another inclusion prior. One value
-    /// per draw, not one per covariate. Experimental
-    /// (`docs/experimental.md`).
+    /// The Dirichlet concentration of the inclusion weights at each kept
+    /// draw, theta of the DART inclusion prior and alpha of the Dirichlet
+    /// one; empty under another inclusion prior. One value per draw, not
+    /// one per covariate. Experimental (`docs/experimental.md`).
     pub fn concentration_draws(&self) -> &[f64] {
         self.posterior.concentration()
     }

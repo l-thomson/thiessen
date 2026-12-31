@@ -287,13 +287,13 @@ impl Fitted {
     }
 
     /// The sampled inclusion weight of each covariate per kept draw,
-    /// draw-major; empty outside the DART inclusion prior.
+    /// draw-major; empty under a prior that does not sample them.
     fn inclusion_weights<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray2<f64>>> {
         matrix(py, self.inner.inclusion_weight_draws().to_vec())
     }
 
-    /// The Dirichlet concentration per kept draw; empty outside the DART
-    /// inclusion prior.
+    /// The Dirichlet concentration of the inclusion weights per kept draw;
+    /// empty under a prior that does not sample them.
     fn concentrations<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
         PyArray1::from_vec(py, self.inner.concentration_draws().to_vec())
     }

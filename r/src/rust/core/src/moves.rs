@@ -10,6 +10,8 @@
 use crate::geometry::{CoordinateLaw, Geometry};
 use crate::maths;
 use crate::rng::{uniform, uniform_index, Rng};
+#[cfg(feature = "experimental")]
+use crate::sequential::{self, Weights};
 use crate::tessellation::{Delta, Tessellation};
 
 /// The move kinds, in selection-table order.
@@ -48,10 +50,89 @@ pub(crate) struct Prior {
     pub geometry: Geometry,
     /// The centre-coordinate law of each column.
     pub laws: Vec<CoordinateLaw>,
-    /// The weighted inclusion prior; `None` is the uniform prior,
-    /// including a weight vector whose entries are all equal.
+    /// The subset prior given the dimension count; `None` is the uniform
+    /// prior, including a weight vector whose entries are all equal.
     #[cfg(feature = "experimental")]
-    pub weights: Option<InclusionWeights>,
+    pub subsets: Option<SubsetPrior>,
+}
+
+/// A prior over the subsets of a given size, with the law the incoming
+/// covariate of a proposal is drawn from.
+#[cfg(feature = "experimental")]
+#[derive(Debug, Clone)]
+pub(crate) enum SubsetPrior {
+    /// P(S | d) proportional to the product of the member weights; the
+    /// incoming covariate drawn in proportion to its weight.
+    Product(InclusionWeights),
+    /// The first d distinct draws under the weights `s`; the incoming
+    /// covariate drawn from `proposals`, or from `s` when `None`.
+    Sequential {
+        s: Weights,
+        proposals: Option<Weights>,
+    },
+}
+
+#[cfg(feature = "experimental")]
+impl SubsetPrior {
+    /// The largest dimension count the prior gives mass to.
+    fn max_dims(&self) -> usize {
+        match self {
+            SubsetPrior::Product(_) => usize::MAX,
+            SubsetPrior::Sequential { .. } => sequential::MAX_DIMS,
+        }
+    }
+
+    /// Whether a covariate can be drawn from those not in `dims`, some
+    /// column being outside.
+    fn permits_incoming(&self, dims: &[usize]) -> bool {
+        match self {
+            SubsetPrior::Product(weights) => weights.has_positive_unused(dims),
+            SubsetPrior::Sequential { .. } => true,
+        }
+    }
+
+    fn draw_incoming(&self, dims: &[usize], rng: &mut Rng) -> usize {
+        match self {
+            SubsetPrior::Product(weights) => weights.draw_unused(dims, rng),
+            SubsetPrior::Sequential { s, proposals } => {
+                proposals.as_ref().unwrap_or(s).draw_outside(dims, rng)
+            }
+        }
+    }
+
+    /// ln P(S + i | d + 1) - ln P(S | d) - ln q(i | S) for the d covariates
+    /// S = `dims` and i = `incoming`, q being the law of the incoming one.
+    fn log_add_ratio(&self, dims: &[usize], incoming: usize) -> f64 {
+        match self {
+            // The incoming weight cancels between the prior and the draw.
+            SubsetPrior::Product(weights) => {
+                let d = dims.len();
+                weights.log_e(d) - weights.log_e(d + 1) + maths::ln(weights.unused_weight(dims))
+            }
+            SubsetPrior::Sequential { s, proposals } => {
+                let q = proposals.as_ref().unwrap_or(s);
+                let larger = [dims, &[incoming]].concat();
+                s.ln_subset_prob(&larger) - s.ln_subset_prob(dims) - q.ln_pick(incoming, dims)
+            }
+        }
+    }
+
+    /// ln P(S' | d) - ln P(S | d) + ln q(outgoing | S') - ln q(incoming | S)
+    /// for the replacement of position `k` of S = `from`, giving S' = `to`.
+    fn log_swap_ratio(&self, from: &[usize], to: &[usize], k: usize) -> f64 {
+        match self {
+            SubsetPrior::Product(weights) => {
+                let before = weights.unused_weight(from);
+                let after = before - weights.w[to[k]] + weights.w[from[k]];
+                maths::ln(before) - maths::ln(after)
+            }
+            SubsetPrior::Sequential { s, proposals } => {
+                let q = proposals.as_ref().unwrap_or(s);
+                s.ln_subset_prob(to) - s.ln_subset_prob(from) + q.ln_pick(from[k], to)
+                    - q.ln_pick(to[k], from)
+            }
+        }
+    }
 }
 
 /// A fixed inclusion weight per column with its elementary symmetric
@@ -150,7 +231,7 @@ impl Prior {
                 p
             ],
             #[cfg(feature = "experimental")]
-            weights: None,
+            subsets: None,
         }
     }
 
@@ -181,32 +262,63 @@ impl Prior {
     /// uniform: uniform over columns, or the inclusion weights.
     pub(crate) fn initial_dim(&self, rng: &mut Rng) -> usize {
         #[cfg(feature = "experimental")]
-        if let Some(weights) = &self.weights {
-            return weights.draw_unused(&[], rng);
+        if let Some(subsets) = &self.subsets {
+            return subsets.draw_incoming(&[], rng);
         }
         uniform_index(self.p, rng)
     }
 
-    /// ln[prior x proposal] for adding a dimension to a subset of `d`
-    /// dims under the weighted prior: the count ratio, the subset-prior
-    /// normalisers e_d / e_(d+1), the forward pick's total unused weight,
-    /// and the reverse uniform removal 1 / (d + 1). The incoming weight
-    /// cancels between the subset prior and the forward pick.
-    #[cfg(feature = "experimental")]
-    fn log_weighted_add_ratio(&self, d: usize, unused_weight: f64) -> f64 {
-        let weights = self.weights.as_ref().expect("weighted prior");
-        self.log_dim_count_ratio(d + 1) + maths::ln(weights.e[d]) - maths::ln(weights.e[d + 1])
-            + maths::ln(unused_weight)
-            - maths::ln((d + 1) as f64)
+    /// The covariate a move brings into `dims`.
+    fn draw_incoming(&self, dims: &[usize], rng: &mut Rng) -> usize {
+        #[cfg(feature = "experimental")]
+        if let Some(subsets) = &self.subsets {
+            return subsets.draw_incoming(dims, rng);
+        }
+        unused_column(dims, self.p, uniform_index(self.p - dims.len(), rng))
     }
 
-    /// Whether `m` may be proposed from dims `dims` as far as the
-    /// inclusion prior is concerned.
-    fn inclusion_permits(&self, m: Move, dims: &[usize]) -> bool {
+    /// ln[prior x proposal] for adding `incoming` to `dims`. A subset prior
+    /// other than the uniform one contributes its own ratio against the
+    /// draw of the incoming covariate and the reverse uniform removal
+    /// 1 / (d + 1), which the count ratio has cancelled for the uniform.
+    #[cfg_attr(not(feature = "experimental"), allow(unused_variables))]
+    fn log_add_ratio(&self, dims: &[usize], incoming: usize) -> f64 {
+        let d = dims.len();
+        let count = self.log_dim_count_ratio(d + 1);
         #[cfg(feature = "experimental")]
-        if let Some(weights) = &self.weights {
+        if let Some(subsets) = &self.subsets {
+            return count + subsets.log_add_ratio(dims, incoming) - maths::ln((d + 1) as f64);
+        }
+        count
+    }
+
+    /// ln[prior x proposal] for the replacement of position `k` of `from`,
+    /// giving `to`; the uniform prior and picks cancel.
+    #[cfg_attr(not(feature = "experimental"), allow(unused_variables))]
+    fn log_swap_ratio(&self, from: &[usize], to: &[usize], k: usize) -> f64 {
+        #[cfg(feature = "experimental")]
+        if let Some(subsets) = &self.subsets {
+            return subsets.log_swap_ratio(from, to, k);
+        }
+        0.0
+    }
+
+    /// The largest dimension count a tessellation can have.
+    fn max_dims(&self) -> usize {
+        #[cfg(feature = "experimental")]
+        if let Some(subsets) = &self.subsets {
+            return self.p.min(subsets.max_dims());
+        }
+        self.p
+    }
+
+    /// Whether `m` may be proposed from dims `dims`, fewer than p, as far
+    /// as the subset prior is concerned.
+    fn subsets_permit(&self, m: Move, dims: &[usize]) -> bool {
+        #[cfg(feature = "experimental")]
+        if let Some(subsets) = &self.subsets {
             if matches!(m, Move::AddDimension | Move::Swap) {
-                return weights.has_positive_unused(dims);
+                return subsets.permits_incoming(dims);
             }
         }
         let _ = (m, dims);
@@ -220,9 +332,10 @@ impl Move {
         match self {
             Move::AddCentre | Move::Change => true,
             Move::RemoveCentre => t.n_cells() >= 2,
-            Move::AddDimension | Move::Swap => {
-                t.n_dims() < prior.p && prior.inclusion_permits(self, &t.dims)
+            Move::AddDimension => {
+                t.n_dims() < prior.max_dims() && prior.subsets_permit(self, &t.dims)
             }
+            Move::Swap => t.n_dims() < prior.p && prior.subsets_permit(self, &t.dims),
             Move::RemoveDimension => t.n_dims() >= 2,
         }
     }
@@ -301,6 +414,23 @@ pub(crate) fn select(t: &Tessellation, prior: &Prior, rng: &mut Rng) -> Move {
 pub(crate) struct Proposal {
     pub delta: Delta,
     pub log_structure_ratio: f64,
+    /// The covariates the move brings in and takes out.
+    #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
+    pub incoming: Option<usize>,
+    #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
+    pub outgoing: Option<usize>,
+}
+
+impl Proposal {
+    /// A move that leaves the covariates as they are.
+    fn new(delta: Delta, log_structure_ratio: f64) -> Self {
+        Self {
+            delta,
+            log_structure_ratio,
+            incoming: None,
+            outgoing: None,
+        }
+    }
 }
 
 /// Propose `m` from `t` into `out`, which keeps its capacity across
@@ -325,39 +455,21 @@ pub(crate) fn propose(
             out.centres
                 .extend(t.dims.iter().map(|&dim| prior.coordinate(dim, rng)));
             out.mus.push(0.0);
-            Proposal {
-                delta: Delta::CentreAdded,
-                log_structure_ratio: prior.log_cell_count_ratio(b + 1),
-            }
+            Proposal::new(Delta::CentreAdded, prior.log_cell_count_ratio(b + 1))
         }
         Move::RemoveCentre => {
             let removed = uniform_index(b, rng);
             out.centres.drain(removed * d..(removed + 1) * d);
             out.mus.remove(removed);
-            Proposal {
-                delta: Delta::CentreRemoved(removed),
-                log_structure_ratio: -prior.log_cell_count_ratio(b),
-            }
+            Proposal::new(
+                Delta::CentreRemoved(removed),
+                -prior.log_cell_count_ratio(b),
+            )
         }
-        // The incoming covariate is picked uniformly among the p - d unused
-        // ones and each centre gets one coordinate from the prior.
+        // Each centre gets one coordinate from the prior on the incoming
+        // covariate.
         Move::AddDimension => {
-            #[cfg(feature = "experimental")]
-            let (incoming, log_structure_ratio) = match &prior.weights {
-                Some(weights) => (
-                    weights.draw_unused(&t.dims, rng),
-                    prior.log_weighted_add_ratio(d, weights.unused_weight(&t.dims)),
-                ),
-                None => (
-                    unused_column(&t.dims, prior.p, uniform_index(prior.p - d, rng)),
-                    prior.log_dim_count_ratio(d + 1),
-                ),
-            };
-            #[cfg(not(feature = "experimental"))]
-            let (incoming, log_structure_ratio) = (
-                unused_column(&t.dims, prior.p, uniform_index(prior.p - d, rng)),
-                prior.log_dim_count_ratio(d + 1),
-            );
+            let incoming = prior.draw_incoming(&t.dims, rng);
             out.dims.push(incoming);
             out.centres.clear();
             for k in 0..b {
@@ -365,8 +477,8 @@ pub(crate) fn propose(
                 out.centres.push(prior.coordinate(incoming, rng));
             }
             Proposal {
-                delta: Delta::Full,
-                log_structure_ratio,
+                incoming: Some(incoming),
+                ..Proposal::new(Delta::Full, prior.log_add_ratio(&t.dims, incoming))
             }
         }
         Move::RemoveDimension => {
@@ -380,19 +492,10 @@ pub(crate) fn propose(
                     }
                 }
             }
+            let outgoing = t.dims[removed];
             Proposal {
-                delta: Delta::Full,
-                log_structure_ratio: {
-                    #[cfg(feature = "experimental")]
-                    match &prior.weights {
-                        Some(weights) => {
-                            -prior.log_weighted_add_ratio(d - 1, weights.unused_weight(&out.dims))
-                        }
-                        None => -prior.log_dim_count_ratio(d),
-                    }
-                    #[cfg(not(feature = "experimental"))]
-                    -prior.log_dim_count_ratio(d)
-                },
+                outgoing: Some(outgoing),
+                ..Proposal::new(Delta::Full, -prior.log_add_ratio(&out.dims, outgoing))
             }
         }
         // Counts unchanged; the pick is 1 / b both ways and the old and new
@@ -405,40 +508,23 @@ pub(crate) fn propose(
             {
                 *c = prior.coordinate(dim, rng);
             }
-            Proposal {
-                delta: Delta::CentreMoved(cell),
-                log_structure_ratio: 0.0,
-            }
+            Proposal::new(Delta::CentreMoved(cell), 0.0)
         }
-        // Outgoing pick 1 / d, incoming pick 1 / (p - d), mirrored by the
-        // reverse; the subset prior is uniform.
+        // The outgoing pick is 1 / d both ways.
         Move::Swap => {
             let removed = uniform_index(d, rng);
-            #[cfg(feature = "experimental")]
-            let (incoming, log_structure_ratio) = match &prior.weights {
-                Some(weights) => {
-                    let incoming = weights.draw_unused(&t.dims, rng);
-                    let before = weights.unused_weight(&t.dims);
-                    let after = before - weights.w[incoming] + weights.w[t.dims[removed]];
-                    (incoming, maths::ln(before) - maths::ln(after))
-                }
-                None => (
-                    unused_column(&t.dims, prior.p, uniform_index(prior.p - d, rng)),
-                    0.0,
-                ),
-            };
-            #[cfg(not(feature = "experimental"))]
-            let (incoming, log_structure_ratio) = (
-                unused_column(&t.dims, prior.p, uniform_index(prior.p - d, rng)),
-                0.0,
-            );
+            let incoming = prior.draw_incoming(&t.dims, rng);
             out.dims[removed] = incoming;
             for k in 0..b {
                 out.centres[k * d + removed] = prior.coordinate(incoming, rng);
             }
             Proposal {
-                delta: Delta::Full,
-                log_structure_ratio,
+                incoming: Some(incoming),
+                outgoing: Some(t.dims[removed]),
+                ..Proposal::new(
+                    Delta::Full,
+                    prior.log_swap_ratio(&t.dims, &out.dims, removed),
+                )
             }
         }
     }
@@ -518,11 +604,95 @@ mod tests {
         #[test]
         fn a_zero_weight_blocks_add_and_swap() {
             let mut prior = prior(2);
-            prior.weights = InclusionWeights::new(&[1.0, 0.0]);
+            prior.subsets = InclusionWeights::new(&[1.0, 0.0]).map(SubsetPrior::Product);
             let t = tess(1, vec![0]);
             let probs = selection_probs(&t, &prior);
             assert_eq!(probs[Move::AddDimension.index()], 0.0);
             assert_eq!(probs[Move::Swap.index()], 0.0);
+        }
+    }
+
+    #[cfg(feature = "experimental")]
+    mod sequential_draws {
+        use super::*;
+
+        fn weights(values: &[f64]) -> Weights {
+            Weights::new(values.iter().map(|&v| maths::ln(v)).collect())
+        }
+
+        fn with_subsets(p: usize, s: &Weights, proposals: Option<Weights>) -> Prior {
+            let mut prior = prior(p);
+            prior.subsets = Some(SubsetPrior::Sequential {
+                s: s.clone(),
+                proposals,
+            });
+            prior
+        }
+
+        /// ln of the count prior, at `d` dimensions, up to its constant.
+        fn ln_count(prior: &Prior, d: usize) -> f64 {
+            (2..=d).map(|d| prior.log_dim_count_ratio(d)).sum()
+        }
+
+        /// ln P(d) + ln P(S | d), up to the constant of the count prior.
+        fn ln_prior(prior: &Prior, s: &Weights, dims: &[usize]) -> f64 {
+            let (p, d) = (prior.p, dims.len());
+            let picks: f64 = (1..d).map(|k| (((p - k) as f64) / k as f64).ln()).sum();
+            let theta = prior.omega / p as f64;
+            picks + (d as f64 - 1.0) * (theta / (1.0 - theta)).ln() + s.ln_subset_prob(dims)
+        }
+
+        /// Every ratio is that of the prior times that of the proposal
+        /// probabilities, with the picks from s and from other weights.
+        #[test]
+        fn the_ratios_are_the_prior_times_the_proposal() {
+            let s = weights(&[0.4, 0.05, 0.25, 0.1, 0.2]);
+            let other = weights(&[0.1, 0.3, 0.1, 0.3, 0.2]);
+            for proposals in [None, Some(other)] {
+                let prior = with_subsets(5, &s, proposals.clone());
+                let q = proposals.as_ref().unwrap_or(&s);
+                let mut rng = chain_rng(12);
+                let t = tess(3, vec![3, 0]);
+                for _ in 0..50 {
+                    for m in [Move::AddDimension, Move::RemoveDimension, Move::Swap] {
+                        let (new, proposal) = propose_owned(m, &t, &prior, &mut rng);
+                        let d = t.n_dims() as f64;
+                        let (forward, back) = match (proposal.incoming, proposal.outgoing) {
+                            (Some(i), None) => (q.ln_pick(i, &t.dims), -(d + 1.0).ln()),
+                            (None, Some(o)) => (-d.ln(), q.ln_pick(o, &new.dims)),
+                            (Some(i), Some(o)) => (q.ln_pick(i, &t.dims), q.ln_pick(o, &new.dims)),
+                            (None, None) => unreachable!(),
+                        };
+                        let expected =
+                            ln_prior(&prior, &s, &new.dims) - ln_prior(&prior, &s, &t.dims) + back
+                                - forward;
+                        close(proposal.log_structure_ratio, expected);
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn equal_weights_give_the_uniform_ratios() {
+            let subsets = with_subsets(6, &Weights::uniform(6), None);
+            let uniform = prior(6);
+            for d in 1..6 {
+                let dims: Vec<usize> = (0..d).collect();
+                let expected = ln_count(&uniform, d + 1) - ln_count(&uniform, d);
+                close(subsets.log_add_ratio(&dims, d), expected);
+            }
+            close(subsets.log_swap_ratio(&[0, 1], &[0, 4], 1), 0.0);
+        }
+
+        #[test]
+        fn no_dimension_is_added_past_the_largest_subset() {
+            let p = sequential::MAX_DIMS + 4;
+            let prior = with_subsets(p, &Weights::uniform(p), None);
+            let largest = tess(2, (0..sequential::MAX_DIMS).collect());
+            assert!(!Move::AddDimension.valid(&largest, &prior));
+            assert!(Move::Swap.valid(&largest, &prior));
+            let below = tess(2, (0..sequential::MAX_DIMS - 1).collect());
+            assert!(Move::AddDimension.valid(&below, &prior));
         }
     }
 

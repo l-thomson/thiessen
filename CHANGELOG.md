@@ -17,6 +17,14 @@ says "Sampled values changed" with the reason.
   `joint_updates` adds two generalised Gibbs steps (Liu and Sabatti, 2000).
   The draws are `Fitted::tau` and `Fitted::offset_draws`, the current values
   `Sampler::tau_sq` and `Sampler::sampled_offset`.
+- (experimental) `Inclusion::Dirichlet`, the inclusion prior of Dirichlet
+  AddiVortes (Stone and Gosling, in preparation).
+  `DirichletParams::momentum` adapts the covariate proposals over the
+  burn-in.
+- (experimental) `SigmaHat::Lasso` calibrates the sigma^2 prior of the
+  Gaussian model to the cross-validated error of a Lasso fit, for designs
+  with more columns than rows. `Config::sparse()` holds the settings of
+  Dirichlet AddiVortes.
 
 ### Changed
 

@@ -54,5 +54,5 @@ Bayesian additive regression trees. \emph{Journal of Statistical Software}
 }
 \seealso{
 \code{\link[=structure_params]{structure_params()}}, \code{\link[=dart_inclusion]{dart_inclusion()}},
-\code{\link[=core_experimental]{core_experimental()}}
+\code{\link[=dirichlet_inclusion]{dirichlet_inclusion()}}, \code{\link[=core_experimental]{core_experimental()}}
 }

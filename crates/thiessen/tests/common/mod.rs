@@ -253,6 +253,14 @@ pub const GATED_CONFIGS: &[(&str, &str)] = &[
         "dart",
     ),
     (
+        r#"{"mean_params": {"structure": {"inclusion": {"dirichlet": {}}}}}"#,
+        "dirichlet",
+    ),
+    (
+        r#"{"outcome": {"gaussian": {"sigma_hat": "lasso"}}}"#,
+        "lasso",
+    ),
+    (
         r#"{"mean_params": {"geometry": {"membership": {"soft": {}}}}}"#,
         "soft",
     ),
@@ -279,5 +287,9 @@ pub const PUBLISHED_DEFAULTS: &[(&str, &str)] = &[
     (
         r#"{"mean_params": {"cell": {"basis": "constant"}}}"#,
         "basis",
+    ),
+    (
+        r#"{"outcome": {"gaussian": {"sigma_hat": "least_squares"}}}"#,
+        "sigma_hat",
     ),
 ];

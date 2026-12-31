@@ -9,10 +9,11 @@ routes into them with keys of the form ``mean_params__tessellations``.
 
 The component options behind the core's ``experimental`` feature, the
 distance metrics beyond the published three, `soft_membership`,
-`weighted_inclusion`, `dart_inclusion` and the linear cell basis, follow
-the outcome-family idiom: a constructor returns a classed value carrying
-its parameters and serialising as the configuration's tagged form. Each
-exists in every build; a configuration naming one is rejected with
+`weighted_inclusion`, `dart_inclusion`, `dirichlet_inclusion` and the
+linear cell basis, follow the outcome-family idiom: a constructor returns
+a classed value carrying its parameters and serialising as the
+configuration's tagged form. Each exists in every build; a configuration
+naming one is rejected with
 `RequiresFeatureError` unless the extension was built with
 ``--features experimental`` (``docs/experimental.md`` in the repository).
 """
@@ -29,12 +30,15 @@ from ._params import Params, Tagged, _dense
 __all__ = [
     "CellParams",
     "DartInclusion",
+    "DirichletInclusion",
     "GeometryParams",
+    "MomentumParams",
     "SoftMembership",
     "StructureParams",
     "TermParams",
     "WeightedInclusion",
     "dart_inclusion",
+    "dirichlet_inclusion",
     "soft_membership",
     "weighted_inclusion",
 ]
@@ -124,6 +128,103 @@ class DartInclusion(Option):
         self.rho = rho
 
 
+class MomentumParams(Params):
+    """The adaptation of the covariate proposals of `dirichlet_inclusion`.
+
+    The covariate a move brings into a tessellation is drawn in proportion
+    to s_i exp(nu_i) in place of the weight s_i, with nu learnt over the
+    burn-in (Stone and Gosling, in preparation). ``uniform`` sweeps propose
+    the covariate uniformly; each of the next ``adapt`` sweeps adds to nu_i
+    ``boost`` times the acceptance probability of a proposal to use
+    covariate i, ``boost`` times the rejection probability of a proposal to
+    drop it and minus ``penalty`` times the acceptance probability of one,
+    then multiplies nu by ``decay``; nu is then held at its mean over the
+    last ``average`` of them. The posterior is that of the unadapted
+    proposals. Experimental.
+
+    Parameters
+    ----------
+    boost : float, default=0.1
+        The gain of a covariate.
+    penalty : float, default=0.08
+        The loss of a covariate.
+    decay : float, default=0.2
+        The factor in (0, 1) nu keeps at each sweep.
+    uniform : int, optional
+        Sweeps of uniform proposals. `None` is a twentieth of the burn-in.
+    adapt : int, optional
+        Sweeps of adaptation. `None` is three quarters of the burn-in.
+    average : int, optional
+        Sweeps nu is averaged over. `None` is two thirds of `adapt`.
+
+    Examples
+    --------
+    >>> from thiessen import MomentumParams, dirichlet_inclusion
+    >>> dirichlet_inclusion(momentum=MomentumParams(boost=0.6, penalty=0.5))
+    dirichlet_inclusion(momentum=MomentumParams(boost=0.6, penalty=0.5))
+    """
+
+    def __init__(
+        self,
+        boost: float = 0.1,
+        penalty: float = 0.08,
+        decay: float = 0.2,
+        uniform: int | None = None,
+        adapt: int | None = None,
+        average: int | None = None,
+    ) -> None:
+        self.boost = boost
+        self.penalty = penalty
+        self.decay = decay
+        self.uniform = uniform
+        self.adapt = adapt
+        self.average = average
+
+    def _core(self) -> dict[str, Any]:
+        return _dense(self.get_params(deep=False))
+
+
+class DirichletInclusion(Option):
+    """The Dirichlet AddiVortes inclusion prior. Experimental.
+
+    Returned by `dirichlet_inclusion`.
+
+    Parameters
+    ----------
+    shape : float, default=0.5
+        Shape of the gamma prior on the concentration alpha.
+    rate : float, default=1.0
+        Rate of the gamma prior on the concentration alpha.
+    momentum : MomentumParams, optional
+        The adaptation of the covariate proposals over the burn-in. `None`
+        proposes the incoming covariate in proportion to its weight.
+    """
+
+    _tag = "dirichlet"
+    _constructor = "dirichlet_inclusion"
+
+    def __init__(
+        self,
+        shape: float = 0.5,
+        rate: float = 1.0,
+        momentum: MomentumParams | None = None,
+    ) -> None:
+        self.shape = shape
+        self.rate = rate
+        self.momentum = momentum
+
+    def _core(self) -> dict[str, Any]:
+        momentum: Any = self.momentum
+        if isinstance(momentum, MomentumParams):
+            momentum = momentum._core()
+        elif momentum is not None:
+            raise TypeError(
+                f"momentum must be MomentumParams(...) or None; got {momentum!r}"
+            )
+        fields = {"shape": self.shape, "rate": self.rate, "momentum": momentum}
+        return {self._tag: _dense(fields)}
+
+
 def soft_membership(rate: float = 10.0) -> SoftMembership:
     """Return kernel-weighted membership. Experimental.
 
@@ -200,10 +301,8 @@ def dart_inclusion(
     weights and concentration are `FittedModel.inclusion_weights` and
     `FittedModel.concentrations`.
 
-    This is the prior of Linero (2018) carried over from trees. It is not the
-    Dirichlet AddiVortes of Stone and Gosling (in preparation), whose subset
-    prior draws covariates sequentially without replacement and whose
-    weights have an exact Gibbs update by latent augmentation.
+    This is the prior of Linero (2018) carried over from trees; the prior of
+    Dirichlet AddiVortes is `dirichlet_inclusion`.
 
     Parameters
     ----------
@@ -233,6 +332,54 @@ def dart_inclusion(
     dart_inclusion()
     """
     return DartInclusion(a=a, b=b, rho=rho)
+
+
+def dirichlet_inclusion(
+    shape: float = 0.5,
+    rate: float = 1.0,
+    momentum: MomentumParams | None = None,
+) -> DirichletInclusion:
+    """Return the inclusion prior of Dirichlet AddiVortes. Experimental.
+
+    Dirichlet AddiVortes (Stone and Gosling, in preparation), for many
+    covariates of which few matter. The weights are a sampled vector
+    s ~ Dirichlet(alpha / p, ..., alpha / p) with alpha ~ Gamma(`shape`,
+    `rate`), and the covariates of a tessellation that uses d of them are
+    the first d distinct ones drawn one at a time with weights s. The
+    sampled weights and concentration are `FittedModel.inclusion_weights`
+    and `FittedModel.concentrations`.
+
+    The settings of the paper also set ``lambda_c=4`` and calibrate the
+    sigma^2 prior with a Lasso fit, ``gaussian(sigma_hat='lasso')``. The
+    weights can mix slowly: run several chains and compare them.
+
+    The cost of the prior doubles with each covariate a tessellation uses,
+    so the number used is at most 16, and ``omega`` at most 6 where the
+    design has more than 16 columns.
+
+    Parameters
+    ----------
+    shape : float, default=0.5
+        Shape of the gamma prior on the concentration alpha.
+    rate : float, default=1.0
+        Rate of the gamma prior on the concentration alpha.
+    momentum : MomentumParams, optional
+        The adaptation of the covariate proposals over the burn-in. `None`
+        proposes the incoming covariate in proportion to its weight. The
+        posterior is the same either way.
+
+    Returns
+    -------
+    DirichletInclusion
+        The option, for ``StructureParams(inclusion=)``.
+
+    Examples
+    --------
+    >>> from thiessen import dirichlet_inclusion
+    >>> dirichlet_inclusion()
+    dirichlet_inclusion()
+    """
+    return DirichletInclusion(shape=shape, rate=rate, momentum=momentum)
 
 
 class GeometryParams(Params):
@@ -312,29 +459,35 @@ class StructureParams(Params):
     omega : float, optional
         Dimension-count prior parameter omega; omega / p is the prior
         probability of including a covariate. `None` resolves to
-        min(3, p) at fit. Must satisfy 0 < omega <= p.
-    inclusion : str, WeightedInclusion or DartInclusion, optional
+        min(3, p) at fit, or to min(1.5, p) under `dirichlet_inclusion`.
+        Must satisfy 0 < omega <= p.
+    inclusion : str or option, optional
         The prior weight of each covariate: ``'uniform'``, the published
-        prior, `weighted_inclusion` or `dart_inclusion`. `None` is
-        ``'uniform'``.
+        prior, `weighted_inclusion`, `dart_inclusion` or
+        `dirichlet_inclusion`. `None` is ``'uniform'``.
     """
 
     def __init__(
         self,
         omega: float | None = None,
-        inclusion: str | WeightedInclusion | DartInclusion | None = None,
+        inclusion: (
+            str | WeightedInclusion | DartInclusion | DirichletInclusion | None
+        ) = None,
     ) -> None:
         self.omega = omega
         self.inclusion = inclusion
 
     def _core(self) -> dict[str, Any]:
         inclusion: Any = self.inclusion
-        if isinstance(inclusion, (WeightedInclusion, DartInclusion)):
+        if isinstance(
+            inclusion, (WeightedInclusion, DartInclusion, DirichletInclusion)
+        ):
             inclusion = inclusion._core()
         elif inclusion is not None and not isinstance(inclusion, str):
             raise TypeError(
                 "inclusion must be 'uniform', weighted_inclusion(...), "
-                f"dart_inclusion(...) or None; got {inclusion!r}"
+                "dart_inclusion(...), dirichlet_inclusion(...) or None; "
+                f"got {inclusion!r}"
             )
         return _dense({"omega": self.omega, "inclusion": inclusion})
 

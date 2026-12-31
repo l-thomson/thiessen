@@ -10,16 +10,23 @@ from thiessen import (
     CellParams,
     GeometryParams,
     Model,
+    MomentumParams,
     StructureParams,
     TermParams,
     dart_inclusion,
+    dirichlet_inclusion,
     gaussian,
     probit,
     soft_membership,
     weighted_inclusion,
 )
 from thiessen.families import Gaussian, Probit
-from thiessen.params import DartInclusion, SoftMembership, WeightedInclusion
+from thiessen.params import (
+    DartInclusion,
+    DirichletInclusion,
+    SoftMembership,
+    WeightedInclusion,
+)
 
 
 def test_the_constructors_return_their_family_objects():
@@ -141,6 +148,7 @@ def test_the_option_constructors_return_their_objects():
     assert isinstance(soft_membership(), SoftMembership)
     assert isinstance(weighted_inclusion([1.0]), WeightedInclusion)
     assert isinstance(dart_inclusion(), DartInclusion)
+    assert isinstance(dirichlet_inclusion(), DirichletInclusion)
 
 
 def test_the_options_serialise_as_the_tagged_form():
@@ -150,6 +158,17 @@ def test_the_options_serialise_as_the_tagged_form():
     }
     assert dart_inclusion()._core() == {"dart": {"a": 0.5, "b": 1.0}}
     assert dart_inclusion(rho=3.0)._core() == {"dart": {"a": 0.5, "b": 1.0, "rho": 3.0}}
+    assert dirichlet_inclusion()._core() == {"dirichlet": {"shape": 0.5, "rate": 1.0}}
+    adapted = dirichlet_inclusion(momentum=MomentumParams(adapt=30, average=20))
+    assert adapted._core()["dirichlet"]["momentum"] == {
+        "boost": 0.1,
+        "penalty": 0.08,
+        "decay": 0.2,
+        "adapt": 30,
+        "average": 20,
+    }
+    assert gaussian()._core() == {"gaussian": {"nu": 6.0, "q": 0.85}}
+    assert gaussian(sigma_hat="lasso")._core()["gaussian"]["sigma_hat"] == "lasso"
 
 
 def test_the_option_repr_reads_as_the_constructor():
@@ -191,6 +210,8 @@ def test_an_option_of_the_wrong_kind_is_rejected():
         GeometryParams(membership=dart_inclusion())._core()  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="inclusion"):
         StructureParams(inclusion=soft_membership())._core()  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="momentum"):
+        dirichlet_inclusion(momentum=0.1)._core()  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="cell"):
         TermParams(cell=GeometryParams())._core()  # type: ignore[arg-type]
 

@@ -28,8 +28,8 @@ the fit has them: \code{tau}, the prior standard deviation of f(x), and
 \code{offset}, the intercept, of the probit model; \code{df}, the error degrees of
 freedom under a Student-t grid; \code{cutpoint[k]}, the interior cutpoints of the ordinal model;
 \code{bandwidth[j]}, the soft-membership bandwidth of tessellation j;
-\code{inclusion_weight[j]} and \code{concentration}, the DART inclusion weight of
-covariate j and the Dirichlet concentration.
+\code{inclusion_weight[j]} and \code{concentration}, the sampled inclusion weight of
+covariate j and its Dirichlet concentration.
 }
 \details{
 The chain dimension holds the chains of the fit. A fit of one chain has

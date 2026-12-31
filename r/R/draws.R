@@ -77,8 +77,8 @@ chain_array <- function(draws, chains) {
 #' `offset`, the intercept, of the probit model; `df`, the error degrees of
 #' freedom under a Student-t grid; `cutpoint[k]`, the interior cutpoints of the ordinal model;
 #' `bandwidth[j]`, the soft-membership bandwidth of tessellation j;
-#' `inclusion_weight[j]` and `concentration`, the DART inclusion weight of
-#' covariate j and the Dirichlet concentration.
+#' `inclusion_weight[j]` and `concentration`, the sampled inclusion weight of
+#' covariate j and its Dirichlet concentration.
 #'
 #' The chain dimension holds the chains of the fit. A fit of one chain has
 #' one chain, and `posterior::summarise_draws()` then reports R-hat as `NA`;
