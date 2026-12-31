@@ -20,9 +20,9 @@ gated items.
 The response selects the family where `thiessen.Model` names none, and a
 named family is checked against the response: a numeric array is the
 Gaussian family, a boolean array or two-category ``Categorical`` the
-probit family, an ordered ``Categorical`` the ordinal family, a structured
-survival array the AFT family and a two-column array of bounds the
-interval-censored family.
+probit family, any other unordered ``Categorical`` the nominal family, an
+ordered ``Categorical`` the ordinal family, a structured survival array the
+AFT family and a two-column array of bounds the interval-censored family.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ __all__ = [
     "Gaussian",
     "IntervalCensored",
     "Laplace",
+    "Nominal",
     "Ordinal",
     "Outcome",
     "Probit",
@@ -45,6 +46,7 @@ __all__ = [
     "gaussian",
     "interval_censored",
     "laplace",
+    "nominal",
     "ordinal",
     "probit",
     "student_t",
@@ -214,6 +216,44 @@ class Ordinal(Outcome):
         self.categories = categories
         self.offset = offset
         self.cutpoint_sd = cutpoint_sd
+
+
+class Nominal(Outcome):
+    """The nominal outcome, returned by `nominal`. Experimental.
+
+    Parameters
+    ----------
+    categories : int, optional
+        Number of classes K, at least 2. `None` takes the category count of
+        a ``Categorical`` response, and is an error over integer codes.
+    tau : float, default=1.0
+        The prior standard deviation of each contrast.
+    sample_tau : bool, default=False
+        Whether tau is sampled in place of the value `tau`.
+    tau_shape, tau_scale : float
+        Shape and scale of the inverse gamma prior of a sampled tau^2.
+        Default 2 and 1.
+    joint_updates : bool, default=True
+        Whether a sampled tau also moves jointly with the cell values.
+    """
+
+    _tag = "nominal"
+
+    def __init__(
+        self,
+        categories: int | None = None,
+        tau: float = 1.0,
+        sample_tau: bool = False,
+        tau_shape: float = 2.0,
+        tau_scale: float = 1.0,
+        joint_updates: bool = True,
+    ) -> None:
+        self.categories = categories
+        self.tau = tau
+        self.sample_tau = sample_tau
+        self.tau_shape = tau_shape
+        self.tau_scale = tau_scale
+        self.joint_updates = joint_updates
 
 
 class StudentT(Outcome):
@@ -504,6 +544,72 @@ def ordinal(
     ordinal(categories=4)
     """
     return Ordinal(categories=categories, offset=offset, cutpoint_sd=cutpoint_sd)
+
+
+def nominal(
+    categories: int | None = None,
+    tau: float = 1.0,
+    sample_tau: bool = False,
+    tau_shape: float = 2.0,
+    tau_scale: float = 1.0,
+    joint_updates: bool = True,
+) -> Nominal:
+    """Return the nominal outcome family. Experimental.
+
+    The label-symmetric multinomial probit model of Stone and Gosling (in
+    preparation), for an unordered ``Categorical`` response or integer codes
+    0 to K - 1. Each class has a latent utility, normal with unit variance
+    about its mean G_k(x), and the class of the largest is observed. The K
+    means are the K - 1 normalised Helmert contrasts of one ensemble whose
+    cells hold vectors, so the classes share their tessellations and none of
+    them is a reference: the posterior does not depend on the order of the
+    classes.
+
+    Each contrast of a cell has the prior N(0, tau^2 / m), so that tau is the
+    prior standard deviation of a contrast, and ``k`` of `TermParams` is
+    rejected. At K = 2 the model is ``probit(offset=0.0)``. A variance
+    ensemble, soft membership and the linear basis are not available under
+    this family.
+
+    `FittedModel.predict` gives the class probabilities, one column per
+    class, and `FittedModel.predict_draws` and `FittedModel.predict_latent`
+    have the classes as their last dimension.
+
+    Parameters
+    ----------
+    categories : int, optional
+        Number of classes K, at least 2. `None` takes the category count of
+        a ``Categorical`` response.
+    tau : float, default=1.0
+        The value of tau.
+    sample_tau : bool, default=False
+        Whether tau is sampled in place of the value `tau`.
+    tau_shape, tau_scale : float
+        Shape and scale of the inverse gamma prior of a sampled tau^2.
+        Default 2 and 1.
+    joint_updates : bool, default=True
+        Whether a sampled tau also moves jointly with the cell values, as in
+        `probit`.
+
+    Returns
+    -------
+    Nominal
+        The family object.
+
+    Examples
+    --------
+    >>> from thiessen import nominal
+    >>> nominal(categories=3)
+    nominal(categories=3)
+    """
+    return Nominal(
+        categories=categories,
+        tau=tau,
+        sample_tau=sample_tau,
+        tau_shape=tau_shape,
+        tau_scale=tau_scale,
+        joint_updates=joint_updates,
+    )
 
 
 def student_t(

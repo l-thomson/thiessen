@@ -10,6 +10,10 @@ use crate::data::{self, Data, Warning};
 use crate::error::{Error, Result};
 use crate::geometry::Geometry;
 use crate::maths;
+#[cfg(feature = "experimental")]
+use crate::models::nominal::{self, Helmert};
+#[cfg(feature = "experimental")]
+use crate::sampler::validate_codes;
 use crate::sampler::Sampler;
 use crate::scaler::{Scaler, ScalerParts};
 use crate::tessellation::{Tessellation, TessellationParts};
@@ -20,9 +24,10 @@ use crate::threads;
 /// tessellations per draw under the heteroscedastic model; the interior
 /// cutpoints per draw under the ordinal model above two categories; the
 /// error degrees of freedom per draw under the Student-t model with a
-/// grid; tau^2 and the intercept per draw where the probit model samples
-/// them; the inclusion weights and their concentration per draw under
-/// an inclusion prior that samples them.
+/// grid; tau^2 per draw where the probit or the nominal model samples it,
+/// and the intercept where the probit model does; the inclusion weights
+/// and their concentration per draw under an inclusion prior that samples
+/// them.
 ///
 /// The soft-membership bandwidth is not here: it belongs to a
 /// tessellation and is kept on it, one per tessellation per draw.
@@ -135,8 +140,9 @@ impl Posterior {
         &self.dfs
     }
 
-    /// tau^2, the prior variance of f(x), of each draw; empty outside the
-    /// probit model and where it holds tau fixed.
+    /// tau^2, the prior variance of f(x), or of each contrast under the
+    /// nominal model, of each draw; empty outside the probit and nominal
+    /// models and where they hold tau fixed.
     pub fn tau_sq(&self) -> &[f64] {
         &self.tau_sq
     }
@@ -489,13 +495,14 @@ impl TryFrom<FittedParts> for Fitted {
         #[cfg(feature = "experimental")]
         let (expects_tau, expects_offsets) = match &config.outcome {
             Outcome::Probit(params) => (params.tau.is_none(), params.offset.is_none()),
+            Outcome::Nominal(params) => (params.sample_tau, false),
             _ => (false, false),
         };
         #[cfg(not(feature = "experimental"))]
         let (expects_tau, expects_offsets) = (false, false);
         if (posterior.tau_sq().len() == n_draws) != expects_tau {
             return Err(bad(
-                "tau^2 draws are present exactly under a probit model that samples tau",
+                "tau^2 draws are present exactly under an outcome that samples tau",
             ));
         }
         if (posterior.offsets().len() == n_draws) != expects_offsets {
@@ -521,6 +528,19 @@ impl TryFrom<FittedParts> for Fitted {
             .any(|draw| draw.len() != p)
         {
             return Err(bad("each draw holds one inclusion weight per covariate"));
+        }
+        let holds = |draws: &[Vec<Tessellation>], contrasts: usize| {
+            draws
+                .iter()
+                .flatten()
+                .all(|t| t.contrasts.len() == t.n_cells() * (contrasts - 1))
+        };
+        if !(holds(posterior.tessellations(), config.outcome.contrasts())
+            && holds(posterior.variance_tessellations(), 1))
+        {
+            return Err(bad(
+                "a cell holds one value, or K - 1 under the nominal model",
+            ));
         }
         #[cfg(feature = "experimental")]
         let expects_bandwidth = matches!(
@@ -662,9 +682,10 @@ impl Fitted {
     }
 
     /// Run `fill` over the rows of `x` in at most [`threads`](Self::threads)
-    /// contiguous chunks, each on a thread of its own, with `out[d]`
-    /// split at the chunk boundaries: `fill(chunk, pieces)` receives the
-    /// chunk's rows and, per draw, its slice of `out[d]`.
+    /// contiguous chunks, each on a thread of its own, with `out[d]`, the
+    /// same number of values for every row, split at the chunk boundaries:
+    /// `fill(chunk, pieces)` receives the chunk's rows and, per draw, its
+    /// slice of `out[d]`.
     fn over_row_chunks(
         &self,
         x: &Data,
@@ -678,6 +699,7 @@ impl Fitted {
             fill(x, &mut pieces);
             return;
         }
+        let width = self.config.outcome.values_per_row();
         let per = n.div_ceil(threads);
         let chunks: Vec<Data> = (0..n)
             .step_by(per)
@@ -690,7 +712,7 @@ impl Fitted {
         for row in out.iter_mut() {
             let mut rest = row.as_mut_slice();
             for (chunk, piece) in chunks.iter().zip(&mut pieces) {
-                let (head, tail) = rest.split_at_mut(chunk.n_rows());
+                let (head, tail) = rest.split_at_mut(chunk.n_rows() * width);
                 piece.push(head);
                 rest = tail;
             }
@@ -737,7 +759,8 @@ impl Fitted {
     }
 
     /// The kept draws of `samplers`, in chain order, as one fitted model,
-    /// with the posterior mean at the rows of `x`: the fitted values.
+    /// with the posterior mean at the rows of `x`: the fitted values, laid
+    /// out as [`predict`](Self::predict).
     ///
     /// # Arguments
     ///
@@ -758,9 +781,12 @@ impl Fitted {
     /// [`pool`](Self::pool) errors.
     pub fn pool_samplers(samplers: Vec<Sampler>, x: &Data, y: &[f64]) -> Result<(Self, Vec<f64>)> {
         let n_draws: usize = samplers.iter().map(Sampler::n_kept).sum();
+        let width = samplers
+            .first()
+            .map_or(1, |s| s.config().outcome.values_per_row());
         let mean = samplers
             .iter()
-            .try_fold(vec![0.0; x.n_rows()], |mut acc, sampler| {
+            .try_fold(vec![0.0; x.n_rows() * width], |mut acc, sampler| {
                 let sum = sampler.fit_sum_response()?;
                 if sum.len() != acc.len() {
                     return None;
@@ -841,6 +867,12 @@ impl Fitted {
             }
             None => pooled.predict(x)?,
         };
+        #[cfg(feature = "experimental")]
+        if let Outcome::Nominal(params) = &pooled.config.outcome {
+            validate_codes(y, params.categories)?;
+            pooled.in_sample_rmse = nominal::in_sample_rmse(&mean, y);
+            return Ok((pooled, mean));
+        }
         let n = y.len() as f64;
         pooled.in_sample_rmse = (mean
             .iter()
@@ -866,17 +898,24 @@ impl Fitted {
     /// f(x), the latent mean; under the AFT model it is f(x) on the
     /// log-time scale (the BART package's `yhat` convention for `abart`);
     /// under the ordinal model it is the expected category
-    /// E[y | x] = sum_{k >= 1} Phi(c + f(x) - gamma_k).
+    /// E[y | x] = sum_{k >= 1} Phi(c + f(x) - gamma_k). Under the nominal
+    /// model it is the K class probabilities, row-major (`n_rows` by K).
     ///
     /// # Errors
     ///
     /// `FeatureCountMismatch`, `NonFiniteFeature`, `InvalidCategoryCode`.
     pub fn predict(&self, x: &Data) -> Result<Vec<f64>> {
-        Ok(column_means(&self.predict_draws(x)?, x.n_rows()))
+        Ok(column_means(&self.predict_draws(x)?, self.n_values(x)))
+    }
+
+    /// The values a prediction holds at the rows of `x`.
+    fn n_values(&self, x: &Data) -> usize {
+        x.n_rows() * self.config.outcome.values_per_row()
     }
 
     /// The quantity of [`predict`](Self::predict) at each row of `x` for
-    /// every kept draw, draw-major (`n_draws` by `n_rows`), caller scale.
+    /// every kept draw, draw-major (`n_draws` by `n_rows`, or by `n_rows`
+    /// times K under the nominal model), caller scale.
     ///
     /// # Errors
     ///
@@ -892,6 +931,17 @@ impl Fitted {
                     *v = maths::normal_cdf(*v);
                 }
             }
+        }
+        #[cfg(feature = "experimental")]
+        if let Outcome::Nominal(params) = &self.config.outcome {
+            let k = params.categories;
+            self.over_row_chunks(x, &mut latent, |_, pieces| {
+                let (mut cdf, mut p) = (vec![0.0; k], vec![0.0; k]);
+                for row in pieces.iter_mut().flat_map(|draw| draw.chunks_exact_mut(k)) {
+                    nominal::class_probabilities(row, &mut cdf, &mut p);
+                    row.copy_from_slice(&p);
+                }
+            });
         }
         // The expected category sum_{k >= 1} Phi(c + f - gamma_k) with
         // the draw's own cutpoints, gamma_1 = 0.
@@ -915,7 +965,8 @@ impl Fitted {
 
     /// The mean function at each row of `x` for every kept draw, draw-major
     /// (`n_draws` by `n_rows`), caller scale: f(x), or the latent mean
-    /// c + f(x) under the probit model.
+    /// c + f(x) under the probit model, or the K utilities of each row in
+    /// turn under the nominal model.
     ///
     /// # Errors
     ///
@@ -925,9 +976,31 @@ impl Fitted {
         let geometry = self.geometry()?;
         geometry.check_codes(x)?;
         let x_scaled = self.scaler.scale_x(x);
-        let n = x.n_rows();
         let draws = self.posterior.tessellations();
-        let mut out = vec![vec![0.0; n]; draws.len()];
+        let mut out = vec![vec![0.0; self.n_values(x)]; draws.len()];
+        #[cfg(feature = "experimental")]
+        if let Outcome::Nominal(params) = &self.config.outcome {
+            let k = params.categories;
+            let helmert = Helmert::new(k);
+            self.over_row_chunks(&x_scaled, &mut out, |chunk, pieces| {
+                let mut keys = Vec::new();
+                let mut f = vec![0.0; k - 1];
+                for (draw, sums) in draws.iter().zip(pieces.iter_mut()) {
+                    for t in draw {
+                        t.for_each_cell(chunk, &geometry, &mut keys, |i, cell| {
+                            for (r, sum) in sums[i * k..(i + 1) * k - 1].iter_mut().enumerate() {
+                                *sum += t.contrast(r)[cell];
+                            }
+                        });
+                    }
+                    for row in sums.chunks_exact_mut(k) {
+                        f.copy_from_slice(&row[..k - 1]);
+                        helmert.utilities(&f, row);
+                    }
+                }
+            });
+            return Ok(out);
+        }
         self.over_row_chunks(&x_scaled, &mut out, |chunk, pieces| {
             let mut keys = Vec::new();
             for (d, (draw, sums)) in draws.iter().zip(pieces.iter_mut()).enumerate() {
@@ -967,20 +1040,16 @@ impl Fitted {
     ///
     /// # Errors
     ///
-    /// `NotApplicable` under the probit model, and under the Student-t
-    /// model where the configuration admits df <= 2, whose t has no
-    /// variance; `FeatureCountMismatch`, `NonFiniteFeature`,
+    /// `NotApplicable` under the probit, ordinal and nominal models, and
+    /// under the Student-t model where the configuration admits df <= 2,
+    /// whose t has no variance; `FeatureCountMismatch`, `NonFiniteFeature`,
     /// `InvalidCategoryCode`.
     pub fn predict_variance(&self, x: &Data) -> Result<Vec<Vec<f64>>> {
         data::validate_predict(x, self.scaler.n_cols())?;
         let n = x.n_rows();
         let range_sq = self.scaler.y_range() * self.scaler.y_range();
         #[cfg(feature = "experimental")]
-        if matches!(self.config.outcome, Outcome::Probit(_)) {
-            return Err(self.not_applicable("predict_variance"));
-        }
-        #[cfg(feature = "experimental")]
-        if matches!(self.config.outcome, Outcome::Ordinal(_)) {
+        if self.categorical() {
             return Err(self.not_applicable("predict_variance"));
         }
         #[cfg(feature = "experimental")]
@@ -1038,7 +1107,8 @@ impl Fitted {
     /// Posterior quantiles of the quantity of [`predict`](Self::predict) at
     /// each row of `x` for each probability in `probs`, row-major
     /// (`n_rows` by `probs.len()`), caller scale; type 7 interpolation over
-    /// the kept draws.
+    /// the kept draws. Under the nominal model each class of each row in
+    /// turn takes the place of a row.
     ///
     /// # Errors
     ///
@@ -1049,7 +1119,7 @@ impl Fitted {
         let per_draw = self.predict_draws(x)?;
         Ok(quantiles_from_draws(
             &per_draw,
-            x.n_rows(),
+            self.n_values(x),
             probs,
             self.threads,
         ))
@@ -1058,7 +1128,8 @@ impl Fitted {
     /// Central credible interval for the quantity of
     /// [`predict`](Self::predict) at each row of `x` at `level` (the
     /// (1 - level) / 2 and (1 + level) / 2 posterior quantiles); on the
-    /// probability scale under the probit model.
+    /// probability scale under the probit model, and under the nominal
+    /// model, where each class of each row in turn has an interval.
     ///
     /// # Errors
     ///
@@ -1068,7 +1139,7 @@ impl Fitted {
         let per_draw = self.predict_draws(x)?;
         Ok(credible_from_draws(
             &per_draw,
-            x.n_rows(),
+            self.n_values(x),
             level,
             self.threads,
         ))
@@ -1085,9 +1156,9 @@ impl Fitted {
     ///
     /// # Errors
     ///
-    /// `NotApplicable` under the probit model, which has no continuous
-    /// predictive distribution; `InvalidProbability` for `level` outside
-    /// (0, 1); the predict errors.
+    /// `NotApplicable` under the probit, ordinal and nominal models, which
+    /// have no continuous predictive distribution; `InvalidProbability` for
+    /// `level` outside (0, 1); the predict errors.
     ///
     /// # Examples
     ///
@@ -1133,7 +1204,7 @@ impl Fitted {
             self.prediction_interval_applies()?;
         }
         let per_draw = self.predict_draws(x)?;
-        let n = x.n_rows();
+        let n = self.n_values(x);
         let mean = column_means(&per_draw, n);
         let intervals = match kind {
             IntervalKind::Credible => credible_from_draws(&per_draw, n, level, self.threads),
@@ -1146,14 +1217,19 @@ impl Fitted {
     /// the response scale.
     fn prediction_interval_applies(&self) -> Result<()> {
         #[cfg(feature = "experimental")]
-        if matches!(self.config.outcome, Outcome::Probit(_)) {
-            return Err(self.not_applicable("prediction_interval"));
-        }
-        #[cfg(feature = "experimental")]
-        if matches!(self.config.outcome, Outcome::Ordinal(_)) {
+        if self.categorical() {
             return Err(self.not_applicable("prediction_interval"));
         }
         Ok(())
+    }
+
+    /// Whether the response is a class code.
+    #[cfg(feature = "experimental")]
+    fn categorical(&self) -> bool {
+        matches!(
+            self.config.outcome,
+            Outcome::Probit(_) | Outcome::Ordinal(_) | Outcome::Nominal(_)
+        )
     }
 
     /// The central predictive interval at `level` at each row of `x`, from
@@ -1261,9 +1337,10 @@ impl Fitted {
     /// ln Phi((f_d - upper) / s_d), and the Normal log density otherwise.
     /// Under the ordinal model the term is the ordinal likelihood,
     /// ln(Phi(gamma_{y+1} - c - f_d) - Phi(gamma_y - c - f_d)) with the
-    /// draw's own cutpoints. Under the Student-t model the term is the
-    /// location-scale t log density with the draw's scale sigma_d and
-    /// degrees of freedom df_d, and under the Laplace model the Laplace
+    /// draw's own cutpoints, and under the nominal model ln P(y_i | x_i).
+    /// Under the Student-t model the term is the location-scale t log
+    /// density with the draw's scale sigma_d and degrees of freedom df_d,
+    /// and under the Laplace model the Laplace
     /// log density with the draw's scale. `NotApplicable` under the AFT
     /// model, whose
     /// pointwise likelihood needs the event indicator
@@ -1276,8 +1353,8 @@ impl Fitted {
     ///
     /// `RowCountMismatch`, `NonFiniteResponse`, `InvalidLabel` under the
     /// probit model, `ResponseBeyondLimit` under the tobit model,
-    /// `InvalidOrdinalLabel` under the ordinal model; the predict
-    /// errors.
+    /// `InvalidOrdinalLabel` under the ordinal and nominal models; the
+    /// predict errors.
     pub fn log_likelihood(&self, x: &Data, y: &[f64]) -> Result<Vec<Vec<f64>>> {
         #[cfg(feature = "experimental")]
         if matches!(
@@ -1298,12 +1375,7 @@ impl Fitted {
         #[cfg(feature = "experimental")]
         if let Outcome::Ordinal(params) = &self.config.outcome {
             let categories = params.categories;
-            if let Some(row) = y
-                .iter()
-                .position(|&v| !(v.fract() == 0.0 && v >= 0.0 && v < categories as f64))
-            {
-                return Err(Error::InvalidOrdinalLabel { row, categories });
-            }
+            validate_codes(y, categories)?;
             let latent = self.predict_latent(x)?;
             return Ok(latent
                 .iter()
@@ -1331,6 +1403,20 @@ impl Fitted {
                             };
                             maths::ln(above - below)
                         })
+                        .collect()
+                })
+                .collect());
+        }
+        #[cfg(feature = "experimental")]
+        if let Outcome::Nominal(params) = &self.config.outcome {
+            validate_codes(y, params.categories)?;
+            return Ok(self
+                .predict_draws(x)?
+                .iter()
+                .map(|probs| {
+                    y.iter()
+                        .zip(probs.chunks_exact(params.categories))
+                        .map(|(&yi, row)| maths::ln(row[yi as usize]))
                         .collect()
                 })
                 .collect());
@@ -1599,7 +1685,8 @@ impl Fitted {
     /// Posterior-mean category probabilities under the ordinal model,
     /// row-major (`n_rows` by `categories`): the average over kept draws
     /// of P(y = k | x) = Phi(gamma_{k+1} - c - f_d(x)) -
-    /// Phi(gamma_k - c - f_d(x)) with the draw's own cutpoints.
+    /// Phi(gamma_k - c - f_d(x)) with the draw's own cutpoints. Under the
+    /// nominal model the values of [`predict`](Self::predict).
     /// Experimental
     /// (`docs/experimental.md`); `RequiresFeature` in a build without the
     /// feature.
@@ -1613,6 +1700,13 @@ impl Fitted {
         return Err(crate::config::Gated::ORDINAL.requires_feature());
         #[cfg(feature = "experimental")]
         {
+            if let Outcome::Nominal(params) = &self.config.outcome {
+                return Ok(self
+                    .predict(x)?
+                    .chunks_exact(params.categories)
+                    .map(<[f64]>::to_vec)
+                    .collect());
+            }
             let Outcome::Ordinal(params) = &self.config.outcome else {
                 return Err(self.not_applicable("predict_category_probabilities"));
             };
@@ -1708,8 +1802,9 @@ impl Fitted {
             .collect()
     }
 
-    /// tau, the prior standard deviation of f(x), per draw, where the
-    /// probit model samples it; empty otherwise. Experimental
+    /// tau, the prior standard deviation of f(x), or of each contrast
+    /// under the nominal model, per draw, where the probit or the nominal
+    /// model samples it; empty otherwise. Experimental
     /// (`docs/experimental.md`).
     pub fn tau(&self) -> Vec<f64> {
         self.posterior.tau_sq().iter().map(|v| v.sqrt()).collect()

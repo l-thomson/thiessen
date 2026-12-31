@@ -17,7 +17,8 @@ use common::TestRng;
 use std::f64::consts::PI;
 #[cfg(feature = "experimental")]
 use thiessen::{
-    Basis, DirichletParams, GowerKind, Inclusion, Membership, MomentumParams, ProbitParams,
+    Basis, DirichletParams, GowerKind, Inclusion, Membership, MomentumParams, NominalParams,
+    ProbitParams,
 };
 use thiessen::{Config, Data, Metric, Sampler};
 
@@ -32,6 +33,12 @@ const GAUSSIAN_QUANTITIES: [&str; 7] = ["sigma_sq", "cells", "dims", "f_a", "f_b
 const PROBIT_QUANTITIES: [&str; 8] = [
     "tau_sq", "offset", "cells", "dims", "f_a", "f_b", "f_c", "y_mean",
 ];
+
+/// Quantities of the nominal model at three classes: no sigma^2; tau^2;
+/// the utility of a different class at each of the three rows; y_mean is
+/// the mean class code.
+#[cfg(feature = "experimental")]
+const NOMINAL_QUANTITIES: [&str; 7] = ["tau_sq", "cells", "dims", "g1_a", "g2_b", "g3_c", "y_mean"];
 
 /// Quantities of the ordinal model: the probit model's plus the two
 /// interior cutpoints of K = 4.
@@ -134,6 +141,9 @@ enum Kind {
     /// sampled parameters of the test.
     #[cfg(feature = "experimental")]
     Ordinal,
+    /// The nominal model with three classes.
+    #[cfg(feature = "experimental")]
+    Nominal,
     /// Student-t errors with fixed degrees of freedom: the generators
     /// draw sigma t_df directly, the weights marginalised.
     #[cfg(feature = "experimental")]
@@ -287,7 +297,11 @@ struct PriorDraw {
     /// The interior cutpoints of the ordinal model; empty otherwise.
     #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
     cutpoints: Vec<f64>,
-    /// tau^2 of the probit model; None elsewhere.
+    /// The second contrast of each cell of each tessellation under the
+    /// nominal model, the cell values holding the first; empty elsewhere.
+    #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
+    second_contrasts: Vec<Vec<f64>>,
+    /// tau^2 of the probit and nominal models; None elsewhere.
     #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
     tau_sq: Option<f64>,
     /// The intercept c of the probit and ordinal models; 0 elsewhere.
@@ -748,6 +762,40 @@ fn ordinal_model() -> Model {
     }
 }
 
+/// The nominal model at the calibration size with three classes: the
+/// Gaussian model's rows and structural prior, no sigma^2,
+/// tau^2 ~ Inv-Gamma(2, 1).
+#[cfg(feature = "experimental")]
+fn nominal_model() -> Model {
+    let gaussian = gaussian_model();
+    let params = NominalParams::new(3).with_tau_prior(2.0, 1.0);
+    Model {
+        kind: Kind::Nominal,
+        config: gaussian
+            .config
+            .with_outcome(thiessen::Outcome::Nominal(params)),
+        lambda: 1.0,
+        quantities: &NOMINAL_QUANTITIES,
+        n_sbc: 6,
+        ..gaussian
+    }
+}
+
+/// The nominal model with the conjugate update of tau^2 alone.
+#[cfg(feature = "experimental")]
+fn nominal_conjugate_model() -> Model {
+    let nominal = nominal_model();
+    let params = NominalParams::new(3)
+        .with_tau_prior(2.0, 1.0)
+        .with_joint_updates(false);
+    Model {
+        config: nominal
+            .config
+            .with_outcome(thiessen::Outcome::Nominal(params)),
+        ..nominal
+    }
+}
+
 /// The heteroscedastic model at the calibration size: the Gaussian
 /// model's rows, structural prior and lambda, with m' = 2 variance
 /// tessellations (nu' = 2 / (1 - (2 / 3)^(1 / 2)), lambda' = 0.2).
@@ -768,13 +816,21 @@ fn normal_cdf(z: f64) -> f64 {
     0.5 * libm::erfc(-z * std::f64::consts::FRAC_1_SQRT_2)
 }
 
+/// The class of the largest of the utilities z_k ~ N(g_k, 1).
+#[cfg(feature = "experimental")]
+fn largest_utility(g: &[f64], rng: &mut TestRng) -> f64 {
+    let z: Vec<f64> = g.iter().map(|g| g + rng.normal()).collect();
+    let largest = (0..z.len()).max_by(|&a, &b| z[a].total_cmp(&z[b]));
+    largest.expect("at least one class") as f64
+}
+
 impl Model {
     /// The prior standard deviation of a cell value where it is fixed.
     fn sigma_mu(&self) -> f64 {
         let scale = match self.kind {
             Kind::Gaussian | Kind::Heteroscedastic => 0.5,
             #[cfg(feature = "experimental")]
-            Kind::Probit => unreachable!("the probit model samples tau"),
+            Kind::Probit | Kind::Nominal => unreachable!("the model samples tau"),
             #[cfg(feature = "experimental")]
             Kind::Tobit { .. } => 0.5,
             #[cfg(feature = "experimental")]
@@ -791,13 +847,17 @@ impl Model {
         scale / (self.config.mean_params.k * (self.config.mean_tessellations() as f64).sqrt())
     }
 
-    /// (tau^2, c) from the prior: tau^2 ~ Inv-Gamma(a, b) and
-    /// c ~ N(0, offset_sd^2) under the probit model.
+    /// (tau^2, c) from the prior: tau^2 ~ Inv-Gamma(a, b) under the probit
+    /// and nominal models and c ~ N(0, offset_sd^2) under the former.
     fn prior_scale_and_offset(&self, rng: &mut TestRng) -> (Option<f64>, f64) {
         #[cfg(feature = "experimental")]
         if let thiessen::Outcome::Probit(params) = &self.config.outcome {
             let tau_sq = params.tau_scale / rng.gamma(params.tau_shape);
             return (Some(tau_sq), params.offset_sd * rng.normal());
+        }
+        #[cfg(feature = "experimental")]
+        if let thiessen::Outcome::Nominal(params) = &self.config.outcome {
+            return (Some(params.tau_scale / rng.gamma(params.tau_shape)), 0.0);
         }
         let _ = rng;
         (None, self.config.offset().unwrap_or(0.0))
@@ -964,17 +1024,28 @@ impl Model {
             Some((s, _)) => Some(s.as_slice()),
             None => self.weights.as_deref(),
         };
-        let tessellations = (0..self.config.mean_tessellations())
+        let tessellations: Vec<DrawnTessellation> = (0..self.config.mean_tessellations())
             .map(|_| {
                 self.prior_tessellation(weights, self.linear, self.soft, rng, &|rng| {
                     sigma_mu * rng.normal()
                 })
             })
             .collect();
+        #[cfg(feature = "experimental")]
+        let second_contrasts = if self.kind == Kind::Nominal {
+            tessellations
+                .iter()
+                .map(|(_, _, mus, _, _)| mus.iter().map(|_| sigma_mu * rng.normal()).collect())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        #[cfg(not(feature = "experimental"))]
+        let second_contrasts = Vec::new();
         let sigma_sq = match self.kind {
             Kind::Heteroscedastic => 1.0,
             #[cfg(feature = "experimental")]
-            Kind::Probit | Kind::Ordinal => 1.0,
+            Kind::Probit | Kind::Ordinal | Kind::Nominal => 1.0,
             _ => {
                 let chi_sq = -2.0 * (rng.uniform().ln() + rng.uniform().ln() + rng.uniform().ln());
                 gaussian_prior(&self.config).0 * self.lambda / chi_sq
@@ -1018,9 +1089,27 @@ impl Model {
             variance,
             inclusion,
             cutpoints,
+            second_contrasts,
             tau_sq,
             offset,
         }
+    }
+
+    /// The utilities of the three classes at training row `i` under the
+    /// nominal model: H times the two contrasts.
+    #[cfg(feature = "experimental")]
+    fn utilities_at(&self, draw: &PriorDraw, i: usize) -> [f64; 3] {
+        let first = self.f_at(draw, i) / 2.0_f64.sqrt();
+        let second: f64 = draw
+            .tessellations
+            .iter()
+            .zip(&draw.second_contrasts)
+            .map(|((dims, centres, _, _, _), values)| {
+                values[self.nearest(&self.rows[i], dims, centres)]
+            })
+            .sum::<f64>()
+            / 6.0_f64.sqrt();
+        [first + second, second - first, -2.0 * second]
     }
 
     /// The mean ensemble value at training row `i`, tilted by the cell's
@@ -1228,6 +1317,8 @@ impl Model {
                     #[cfg(feature = "experimental")]
                     Kind::IntervalCensored => f + self.variance_at(draw, i).sqrt() * rng.normal(),
                     #[cfg(feature = "experimental")]
+                    Kind::Nominal => largest_utility(&self.utilities_at(draw, i), rng),
+                    #[cfg(feature = "experimental")]
                     Kind::Ordinal => {
                         let z = draw.offset + f + rng.normal();
                         let mut k = 0.0;
@@ -1289,11 +1380,20 @@ impl Model {
         if self.samples_sigma_sq() {
             out.push(draw.sigma_sq);
         }
-        if let Some(tau_sq) = draw.tau_sq {
-            out.extend([tau_sq, draw.offset]);
+        out.extend(draw.tau_sq);
+        #[cfg(feature = "experimental")]
+        if self.kind == Kind::Probit {
+            out.push(draw.offset);
         }
         out.push(cells as f64);
         out.push(dims as f64);
+        #[cfg(feature = "experimental")]
+        if self.kind == Kind::Nominal {
+            let utilities = (0..3).map(|class| self.utilities_at(draw, F_ROWS[class])[class]);
+            out.extend(utilities);
+            out.push(y.iter().sum::<f64>() / y.len() as f64);
+            return out;
+        }
         out.extend(F_ROWS.iter().map(|&r| draw.offset + self.f_at(draw, r)));
         #[cfg(feature = "experimental")]
         if self.kind == Kind::Ordinal {
@@ -1329,6 +1429,12 @@ impl Model {
         out.extend(sampler.sampled_offset());
         out.push(cells as f64);
         out.push(dims as f64);
+        #[cfg(feature = "experimental")]
+        if self.kind == Kind::Nominal {
+            out.extend((0..3).map(|class| fit[3 * F_ROWS[class] + class]));
+            out.push(y.iter().sum::<f64>() / y.len() as f64);
+            return out;
+        }
         out.extend(F_ROWS.iter().map(|&r| fit[r]));
         #[cfg(feature = "experimental")]
         if self.kind == Kind::Ordinal {
@@ -1366,6 +1472,13 @@ impl Model {
     /// from the sampler's current state.
     fn regenerate_y(&self, sampler: &Sampler, y: &mut [f64], rng: &mut TestRng) {
         let fit = sampler.fitted_values();
+        #[cfg(feature = "experimental")]
+        if self.kind == Kind::Nominal {
+            for (slot, utilities) in y.iter_mut().zip(fit.chunks_exact(3)) {
+                *slot = largest_utility(utilities, rng);
+            }
+            return;
+        }
         let variances = sampler.noise_variances();
         for ((slot, f), v) in y.iter_mut().zip(&fit).zip(&variances) {
             *slot = match self.kind {
@@ -1378,6 +1491,8 @@ impl Model {
                 Kind::Aft { threshold } => (f + v.sqrt() * rng.normal()).min(threshold),
                 #[cfg(feature = "experimental")]
                 Kind::IntervalCensored => f + v.sqrt() * rng.normal(),
+                #[cfg(feature = "experimental")]
+                Kind::Nominal => unreachable!("regenerated from every utility of a row"),
                 #[cfg(feature = "experimental")]
                 Kind::Ordinal => {
                     let z = f + rng.normal();
@@ -1421,7 +1536,7 @@ impl Model {
             #[cfg(feature = "experimental")]
             Kind::IntervalCensored => true,
             #[cfg(feature = "experimental")]
-            Kind::Ordinal => false,
+            Kind::Ordinal | Kind::Nominal => false,
             #[cfg(feature = "experimental")]
             Kind::StudentT { .. } => true,
             #[cfg(feature = "experimental")]
@@ -1578,6 +1693,22 @@ fn sbc_small_ranks_are_uniform_probit() {
 fn sbc_small_ranks_are_uniform_probit_conjugate() {
     let model = probit_conjugate_model();
     let ranks = sbc_ranks(&model, 160, 19, 15, 150, 431);
+    assert_uniform(&model, &ranks, 19);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+fn sbc_small_ranks_are_uniform_nominal() {
+    let model = nominal_model();
+    let ranks = sbc_ranks(&model, 160, 19, 15, 150, 435);
+    assert_uniform(&model, &ranks, 19);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+fn sbc_small_ranks_are_uniform_nominal_conjugate() {
+    let model = nominal_conjugate_model();
+    let ranks = sbc_ranks(&model, 160, 19, 15, 150, 436);
     assert_uniform(&model, &ranks, 19);
 }
 
@@ -1774,6 +1905,24 @@ fn sbc_full_ranks_are_uniform_probit_conjugate() {
         &probit_conjugate_model(),
         "sbc_ranks_probit_conjugate.csv",
         431,
+    );
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn sbc_full_ranks_are_uniform_nominal() {
+    sbc_full(&nominal_model(), "sbc_ranks_nominal.csv", 435);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn sbc_full_ranks_are_uniform_nominal_conjugate() {
+    sbc_full(
+        &nominal_conjugate_model(),
+        "sbc_ranks_nominal_conjugate.csv",
+        436,
     );
 }
 
@@ -2084,6 +2233,22 @@ fn geweke_small_simulators_agree_probit_conjugate() {
     assert_simulators_agree(&model, &mc, &sc);
 }
 
+#[cfg(feature = "experimental")]
+#[test]
+fn geweke_small_simulators_agree_nominal() {
+    let model = nominal_model();
+    let (mc, sc) = geweke_samples(&model, 2000, 800, 45, 200, 935);
+    assert_simulators_agree(&model, &mc, &sc);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+fn geweke_small_simulators_agree_nominal_conjugate() {
+    let model = nominal_conjugate_model();
+    let (mc, sc) = geweke_samples(&model, 2000, 800, 45, 200, 936);
+    assert_simulators_agree(&model, &mc, &sc);
+}
+
 #[test]
 fn geweke_small_simulators_agree_heteroscedastic() {
     let model = heteroscedastic_model();
@@ -2225,6 +2390,24 @@ fn geweke_full_simulators_agree_probit() {
 #[cfg(feature = "experimental")]
 #[test]
 #[ignore = "full size, nightly"]
+fn geweke_full_simulators_agree_nominal() {
+    geweke_full(&nominal_model(), "geweke_samples_nominal.csv", 935);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn geweke_full_simulators_agree_nominal_conjugate() {
+    geweke_full(
+        &nominal_conjugate_model(),
+        "geweke_samples_nominal_conjugate.csv",
+        936,
+    );
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
 fn geweke_full_simulators_agree_probit_conjugate() {
     geweke_full(
         &probit_conjugate_model(),
@@ -2353,7 +2536,7 @@ fn write_csv(name: &str, lines: &[String]) {
 #[cfg(feature = "experimental")]
 #[test]
 fn calibrated_configuration_list_is_current() {
-    let entries: [(&str, Model); 23] = [
+    let entries: [(&str, Model); 25] = [
         ("gaussian", gaussian_model()),
         ("probit (experimental)", probit_model()),
         (
@@ -2370,6 +2553,11 @@ fn calibrated_configuration_list_is_current() {
         ("student_t (experimental)", student_t_model()),
         ("laplace (experimental)", laplace_model()),
         ("ordinal (experimental)", ordinal_model()),
+        ("nominal (experimental)", nominal_model()),
+        (
+            "nominal, conjugate update alone (experimental)",
+            nominal_conjugate_model(),
+        ),
         ("spherical metric", spherical_model()),
         ("categorical metric", categorical_model()),
         ("minkowski metric (experimental)", minkowski_model()),

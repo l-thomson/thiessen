@@ -144,7 +144,7 @@ pub enum Error {
         /// Zero-based row.
         row: usize,
     },
-    /// An ordinal response value is not one of the category codes.
+    /// An ordinal or nominal response value is not one of the category codes.
     #[cfg(feature = "experimental")]
     #[error("response value in row {row} is not an integer category code below {categories}")]
     InvalidOrdinalLabel {

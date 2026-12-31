@@ -68,9 +68,9 @@ A factor covariate becomes d - 1 treatment-contrast indicators, the
 first level as reference, as `model.matrix()` and CRAN AddiVortes
 encode one. Each indicator is then a Euclidean column, so a
 tessellation can split on it, and the levels are ordered by nothing.
-A two-level factor response selects the probit model and an ordered
-factor the ordinal model; both need the experimental build
-(`?experimental_outcomes`).
+A two-level factor response selects the probit model, an unordered one
+of more levels the nominal model and an ordered factor the ordinal model;
+all three need the experimental build (`?experimental_outcomes`).
 
 The alternative is to declare a `metric`, one entry per column, and
 mark the factor `"categorical"`: the column then passes as integer

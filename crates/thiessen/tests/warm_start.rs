@@ -41,8 +41,8 @@ mod experimental {
     use super::*;
     use common::TestRng;
     use thiessen::{
-        Basis, Config, Data, DirichletParams, EnsembleState, Inclusion, Init, Membership, Outcome,
-        ProbitParams,
+        Basis, Config, Data, DirichletParams, EnsembleState, Inclusion, Init, Membership,
+        NominalParams, Outcome, ProbitParams,
     };
 
     const N: usize = 80;
@@ -175,6 +175,13 @@ mod experimental {
             plain(
                 "ordinal",
                 base.clone().with_outcome(Outcome::ordinal(3)),
+                codes.clone(),
+            ),
+            plain(
+                "nominal",
+                base.clone().with_outcome(Outcome::Nominal(
+                    NominalParams::new(3).with_tau_prior(2.0, 1.0),
+                )),
                 codes,
             ),
             plain(

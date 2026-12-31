@@ -34,6 +34,8 @@ use crate::models::interval_censored::IntervalCensoredOutcome;
 #[cfg(feature = "experimental")]
 use crate::models::laplace::LaplaceOutcome;
 #[cfg(feature = "experimental")]
+use crate::models::nominal::{self, NominalOutcome};
+#[cfg(feature = "experimental")]
 use crate::models::ordinal::OrdinalOutcome;
 #[cfg(feature = "experimental")]
 use crate::models::probit::ProbitOutcome;
@@ -71,6 +73,8 @@ enum Outcome {
     #[cfg(feature = "experimental")]
     Ordinal(OrdinalOutcome),
     #[cfg(feature = "experimental")]
+    Nominal(NominalOutcome),
+    #[cfg(feature = "experimental")]
     StudentT(StudentTOutcome),
     #[cfg(feature = "experimental")]
     Laplace(LaplaceOutcome),
@@ -91,6 +95,8 @@ macro_rules! each_outcome {
             Outcome::IntervalCensored($outcome) => $body,
             #[cfg(feature = "experimental")]
             Outcome::Ordinal($outcome) => $body,
+            #[cfg(feature = "experimental")]
+            Outcome::Nominal($outcome) => $body,
             #[cfg(feature = "experimental")]
             Outcome::StudentT($outcome) => $body,
             #[cfg(feature = "experimental")]
@@ -131,6 +137,8 @@ impl Outcome {
             Outcome::IntervalCensored(outcome) => Some(outcome.observed()),
             #[cfg(feature = "experimental")]
             Outcome::Ordinal(outcome) => Some(outcome.labels()),
+            #[cfg(feature = "experimental")]
+            Outcome::Nominal(outcome) => Some(outcome.labels()),
             Outcome::Gaussian(_) => None,
             #[cfg(feature = "experimental")]
             Outcome::StudentT(_) => None,
@@ -151,6 +159,22 @@ impl Outcome {
     fn as_ordinal_mut(&mut self) -> Option<&mut OrdinalOutcome> {
         match self {
             Outcome::Ordinal(outcome) => Some(outcome),
+            _ => None,
+        }
+    }
+
+    #[cfg(feature = "experimental")]
+    fn as_nominal(&self) -> Option<&NominalOutcome> {
+        match self {
+            Outcome::Nominal(outcome) => Some(outcome),
+            _ => None,
+        }
+    }
+
+    #[cfg(feature = "experimental")]
+    fn as_nominal_mut(&mut self) -> Option<&mut NominalOutcome> {
+        match self {
+            Outcome::Nominal(outcome) => Some(outcome),
             _ => None,
         }
     }
@@ -259,7 +283,8 @@ pub struct Sampler {
     /// Scaled design.
     x: Data,
     /// Scaled working response: the scaled y, or under the probit model the
-    /// latent z - c.
+    /// latent z - c, or under the nominal model the K - 1 contrasts of the
+    /// latent utilities, the rows of one after those of another.
     y: Vec<f64>,
     mean: Ensemble<GaussianCells>,
     outcome: Outcome,
@@ -301,7 +326,8 @@ pub struct Sampler {
 /// consumers average: `scaled` is what [`Sampler::finish`] averages for
 /// its in-sample RMSE (f, or the probit or ordinal response of f + c),
 /// and `response` is what [`Fitted::predict`] returns per draw at the
-/// training rows (the same on the caller's scale).
+/// training rows (the same on the caller's scale). Under the nominal model
+/// `response` holds the class probabilities and `scaled` is empty.
 #[derive(Debug, Clone)]
 struct FitSums {
     scaled: Vec<f64>,
@@ -446,9 +472,9 @@ fn interval_working(lower: &[f64], upper: &[f64]) -> Result<Vec<f64>> {
         .collect()
 }
 
-/// Validated ordinal codes: integers in 0..categories.
+/// Validated ordinal or nominal codes: integers in 0..categories.
 #[cfg(feature = "experimental")]
-fn validate_ordinal_labels(y: &[f64], categories: usize) -> Result<()> {
+pub(crate) fn validate_codes(y: &[f64], categories: usize) -> Result<()> {
     if let Some(row) = y
         .iter()
         .position(|&v| !(v.fract() == 0.0 && v >= 0.0 && v < categories as f64))
@@ -491,7 +517,13 @@ fn log_times(times: &[f64], events: &[bool]) -> Result<Vec<f64>> {
 /// Why `t` cannot be a tessellation of a sampler over `p` columns with
 /// this cell basis and membership rule; `None` when it can.
 #[cfg(feature = "experimental")]
-fn structure_mismatch(t: &Tessellation, p: usize, linear: bool, soft: bool) -> Option<String> {
+fn structure_mismatch(
+    t: &Tessellation,
+    p: usize,
+    linear: bool,
+    soft: bool,
+    contrasts: usize,
+) -> Option<String> {
     let (b, d) = (t.n_cells(), t.n_dims());
     if b == 0 || d == 0 {
         return Some("needs at least one cell and one dimension".into());
@@ -508,6 +540,9 @@ fn structure_mismatch(t: &Tessellation, p: usize, linear: bool, soft: bool) -> O
     if linear != (t.betas.len() == b * d) || (!linear && !t.betas.is_empty()) {
         return Some("does not match the cell basis".into());
     }
+    if t.contrasts.len() != b * (contrasts - 1) {
+        return Some("does not hold the contrasts of the outcome".into());
+    }
     if soft != t.tau.is_some() {
         return Some("does not match the membership rule".into());
     }
@@ -515,7 +550,10 @@ fn structure_mismatch(t: &Tessellation, p: usize, linear: bool, soft: bool) -> O
         return Some("the bandwidth is not positive and finite".into());
     }
     let finite = |v: &[f64]| v.iter().all(|x| x.is_finite());
-    if !(finite(&t.centres) && finite(&t.mus) && finite(&t.betas)) {
+    if ![&t.centres, &t.mus, &t.betas, &t.contrasts]
+        .into_iter()
+        .all(|v| finite(v))
+    {
         return Some("a value is not finite".into());
     }
     None
@@ -793,8 +831,11 @@ impl Sampler {
             }
         }
         #[cfg(feature = "experimental")]
-        if let OutcomeConfig::Ordinal(params) = &config.outcome {
-            validate_ordinal_labels(y, params.categories)?;
+        if let OutcomeConfig::Ordinal(crate::config::OrdinalParams { categories, .. })
+        | OutcomeConfig::Nominal(crate::config::NominalParams { categories, .. }) =
+            &config.outcome
+        {
+            validate_codes(y, *categories)?;
         }
         #[cfg(feature = "experimental")]
         if matches!(config.outcome, OutcomeConfig::Aft(_)) && !matches!(extra, Extra::Events(_)) {
@@ -830,7 +871,7 @@ impl Sampler {
         let n = x.n_rows();
 
         // Response scaling, lambda and the initial sigma^2 at the model
-        // boundary: the probit and ordinal models keep the response
+        // boundary: the probit, ordinal and nominal models keep the response
         // unscaled and their initial scale is the mode's fixed value.
         let fixed_scale = match config.outcome.sigma2_mode() {
             Sigma2Mode::Fixed(value) => value,
@@ -840,7 +881,7 @@ impl Sampler {
         let latent_label = |outcome: &OutcomeConfig| {
             matches!(
                 outcome,
-                OutcomeConfig::Probit(_) | OutcomeConfig::Ordinal(_)
+                OutcomeConfig::Probit(_) | OutcomeConfig::Ordinal(_) | OutcomeConfig::Nominal(_)
             )
         };
         #[cfg(not(feature = "experimental"))]
@@ -882,6 +923,10 @@ impl Sampler {
         let sigma_mu_sq = match &config.outcome {
             #[cfg(feature = "experimental")]
             OutcomeConfig::Probit(params) => ProbitOutcome::cell_scale(params).tau_sq() / m as f64,
+            #[cfg(feature = "experimental")]
+            OutcomeConfig::Nominal(params) => {
+                NominalOutcome::cell_scale(params).tau_sq() / m as f64
+            }
             OutcomeConfig::Gaussian(_) => scaled(GaussianOutcome::CELL_PRIOR_HALF_WIDTH),
             #[cfg(not(feature = "experimental"))]
             OutcomeConfig::Gated(gated) => gated.unreachable(),
@@ -967,8 +1012,8 @@ impl Sampler {
 
         // Initial state: m single-cell tessellations on one covariate each,
         // every cell mean ybar / m so the ensemble fit starts at ybar;
-        // under the probit and ordinal models f starts at 0 and the
-        // offset carries the mean.
+        // under the probit, ordinal and nominal models f starts at 0, and
+        // the offset of the first two carries the mean.
         let (cell_value, total) = if latent_label(&config.outcome) {
             (0.0, 0.0)
         } else {
@@ -978,6 +1023,7 @@ impl Sampler {
             GaussianCells {
                 sigma_mu_sq,
                 linear,
+                contrasts: config.outcome.contrasts(),
             },
             prior.clone(),
             soft_rate,
@@ -1010,6 +1056,12 @@ impl Sampler {
                 outcome.init(&y_scaled);
                 config.set_offset(outcome.offset());
                 Outcome::Ordinal(outcome)
+            }
+            #[cfg(feature = "experimental")]
+            OutcomeConfig::Nominal(params) => {
+                let mut outcome = NominalOutcome::new(params);
+                outcome.init(&y_scaled);
+                Outcome::Nominal(outcome)
             }
             // The limits cross to the scaled response space by the same
             // frozen affine map as the response, so a value at a limit
@@ -1102,12 +1154,17 @@ impl Sampler {
         };
         // Under a censored outcome the vector starts at the working
         // response, censored rows at a value inside their bounds, a
-        // valid latent initialisation; under the probit and ordinal
-        // models at 0, refreshed before anything conditions on it.
+        // valid latent initialisation; under the probit, ordinal and
+        // nominal models at 0, refreshed before anything conditions on it.
         let y = if latent_label(&config.outcome) {
-            vec![0.0; n]
+            vec![0.0; n * config.outcome.contrasts()]
         } else {
             y_scaled
+        };
+        let width = config.outcome.values_per_row();
+        let fit_sums = FitSums {
+            scaled: vec![0.0; if width == 1 { n } else { 0 }],
+            response: vec![0.0; n * width],
         };
 
         Ok(Self {
@@ -1125,10 +1182,7 @@ impl Sampler {
             lambda,
             kept: Posterior::empty(),
             cold: true,
-            fit_sums: Some(FitSums {
-                scaled: vec![0.0; n],
-                response: vec![0.0; n],
-            }),
+            fit_sums: Some(fit_sums),
             #[cfg(feature = "experimental")]
             dart,
             #[cfg(feature = "experimental")]
@@ -1160,6 +1214,8 @@ impl Sampler {
         #[cfg(feature = "experimental")]
         self.update_probit_prior();
         #[cfg(feature = "experimental")]
+        self.update_nominal_prior();
+        #[cfg(feature = "experimental")]
         self.update_inclusion();
         #[cfg(feature = "experimental")]
         self.update_dirichlet();
@@ -1190,6 +1246,29 @@ impl Sampler {
         if factor.is_some() || shift.is_some() {
             let (factor, shift) = (factor.unwrap_or(1.0), shift.unwrap_or(0.0));
             self.mean.transform(&self.x, factor, shift / m);
+        }
+        self.mean.set_sigma_mu_sq(outcome.tau_sq() / m);
+    }
+
+    /// The nominal model's updates of tau (`models/nominal.rs`), which
+    /// leave the working response stale as the probit model's do. Draw
+    /// order: the gamma of tau^2, the uniforms of the slice.
+    #[cfg(feature = "experimental")]
+    fn update_nominal_prior(&mut self) {
+        let Outcome::Nominal(outcome) = &mut self.outcome else {
+            return;
+        };
+        let prior_only = self.config.general_params.prior_only;
+        let m = self.mean.tessellations().len() as f64;
+        let (count, sum_sq) = self.mean.coefficient_sum_sq();
+        #[cfg(test)]
+        if self.breakage == crate::broken::Breakage::UncancelledScaleJacobian {
+            outcome.uncancelled_jacobian = count as f64;
+        }
+        outcome.draw_tau_sq(count, 0.5 * m * sum_sq, &mut self.rng);
+        if let Some(factor) = outcome.draw_joint_scale(self.mean.total(), prior_only, &mut self.rng)
+        {
+            self.mean.transform(&self.x, factor, 0.0);
         }
         self.mean.set_sigma_mu_sq(outcome.tau_sq() / m);
     }
@@ -1398,7 +1477,7 @@ impl Sampler {
                             .map(|((y, f), w)| w * (y - f) * (y - f))
                             .sum(),
                     };
-                    let n = self.y.len();
+                    let n = self.x.n_rows();
                     (0.5 * (nu + n as f64), 2.0 / (nu * self.lambda + rss))
                 };
                 self.sigma_sq = 1.0 / rng::gamma(shape, scale, &mut self.rng);
@@ -1602,6 +1681,16 @@ impl Sampler {
         if self.mean.tessellations().iter().any(|t| t.tau.is_some()) {
             return;
         }
+        #[cfg(feature = "experimental")]
+        if let Some(outcome) = self.outcome.as_nominal() {
+            let values = self
+                .mean
+                .folded_total()
+                .map_or_else(|| self.mean.hard_values(&self.x), <[f64]>::to_vec);
+            outcome.add_class_probabilities(&values, &mut sums.response);
+            self.fit_sums = Some(sums);
+            return;
+        }
         let offset = self.offset();
         #[cfg(feature = "experimental")]
         let probit = self.outcome.as_probit().is_some();
@@ -1625,12 +1714,11 @@ impl Sampler {
         let tessellations = self.mean.tessellations();
         let assignments = self.mean.assignments();
         let unassigned = (assignments.len() != tessellations.len()).then(|| {
-            self.mean.folded_total().map_or_else(
-                || self.mean.hard_values_unassigned(&self.x),
-                <[f64]>::to_vec,
-            )
+            self.mean
+                .folded_total()
+                .map_or_else(|| self.mean.hard_values(&self.x), <[f64]>::to_vec)
         });
-        for i in 0..self.y.len() {
+        for i in 0..self.x.n_rows() {
             let row = self.x.row(i);
             let f = match &unassigned {
                 Some(values) => values[i],
@@ -1683,16 +1771,19 @@ impl Sampler {
         }
     }
 
-    /// The current tau^2, the prior variance of f(x), where the probit
-    /// model samples it; `None` otherwise, and in a build without the
-    /// feature. Experimental (`docs/experimental.md`).
+    /// The current tau^2, the prior variance of f(x), or of each contrast
+    /// under the nominal model, where the probit or the nominal model
+    /// samples it; `None` otherwise, and in a build without the feature.
+    /// Experimental (`docs/experimental.md`).
     pub fn tau_sq(&self) -> Option<f64> {
         #[cfg(not(feature = "experimental"))]
         return None;
         #[cfg(feature = "experimental")]
-        self.outcome
-            .as_probit()
-            .and_then(ProbitOutcome::sampled_tau_sq)
+        match &self.outcome {
+            Outcome::Probit(outcome) => outcome.sampled_tau_sq(),
+            Outcome::Nominal(outcome) => outcome.sampled_tau_sq(),
+            _ => None,
+        }
     }
 
     /// The current intercept c, where the probit model samples it; `None`
@@ -2009,7 +2100,12 @@ impl Sampler {
             self.config.mean_params.geometry.membership,
             crate::config::Membership::Soft { .. }
         );
-        let check = |kind: &str, ts: &[Tessellation], want: usize, linear: bool, soft: bool| {
+        let check = |kind: &str,
+                     ts: &[Tessellation],
+                     want: usize,
+                     linear: bool,
+                     soft: bool,
+                     contrasts: usize| {
             if ts.len() != want {
                 return Err(bad(format!(
                     "{} {kind} tessellations for an ensemble of {want}",
@@ -2017,7 +2113,7 @@ impl Sampler {
                 )));
             }
             for (j, t) in ts.iter().enumerate() {
-                if let Some(reason) = structure_mismatch(t, p, linear, soft) {
+                if let Some(reason) = structure_mismatch(t, p, linear, soft, contrasts) {
                     return Err(bad(format!("{kind} tessellation {j}: {reason}")));
                 }
                 if kind == "variance" && t.mus.iter().any(|&v| v <= 0.0) {
@@ -2034,6 +2130,7 @@ impl Sampler {
             self.mean.tessellations().len(),
             linear,
             soft,
+            self.config.outcome.contrasts(),
         )?;
         let m_var = self
             .variance
@@ -2045,6 +2142,7 @@ impl Sampler {
             m_var,
             false,
             false,
+            1,
         )?;
 
         let global =
@@ -2083,12 +2181,7 @@ impl Sampler {
             (None, Some(_)) => return Err(bad("the model draws no degrees of freedom".into())),
             (None, None) => {}
         }
-        let sampled = outcome.as_probit().map_or((false, false), |probit| {
-            (
-                probit.sampled_tau_sq().is_some(),
-                probit.sampled_offset().is_some(),
-            )
-        });
+        let sampled = (self.tau_sq().is_some(), self.sampled_offset().is_some());
         if sampled != (state.tau_sq().is_some(), state.offset().is_some()) {
             return Err(bad(
                 "the state holds tau^2 and the intercept exactly where the model samples them"
@@ -2103,6 +2196,9 @@ impl Sampler {
         }
         if let Some(probit) = outcome.as_probit_mut() {
             probit.restore(state.tau_sq(), state.offset());
+        }
+        if let (Some(nominal), Some(tau_sq)) = (outcome.as_nominal_mut(), state.tau_sq()) {
+            nominal.set_tau_sq(tau_sq);
         }
         let is_distribution = |weights: &[f64]| {
             weights.len() == p
@@ -2219,10 +2315,10 @@ impl Sampler {
     ///
     /// `RowCountMismatch`, `NonFiniteResponse`, `InvalidLabel`.
     pub fn set_response(&mut self, y: &[f64]) -> Result<()> {
-        if y.len() != self.y.len() {
+        if y.len() != self.x.n_rows() {
             return Err(Error::RowCountMismatch {
                 y_len: y.len(),
-                x_rows: self.y.len(),
+                x_rows: self.x.n_rows(),
             });
         }
         if let Some(row) = y.iter().position(|v| !v.is_finite()) {
@@ -2241,10 +2337,16 @@ impl Sampler {
         // terms.
         #[cfg(feature = "experimental")]
         if let OutcomeConfig::Ordinal(params) = &self.config.outcome {
-            validate_ordinal_labels(y, params.categories)?;
+            validate_codes(y, params.categories)?;
             if let Some(outcome) = self.outcome.as_ordinal_mut() {
                 outcome.set_labels(y);
             }
+            return Ok(());
+        }
+        #[cfg(feature = "experimental")]
+        if let Some(outcome) = self.outcome.as_nominal_mut() {
+            validate_codes(y, outcome.classes())?;
+            outcome.set_labels(y);
             return Ok(());
         }
         #[cfg(feature = "experimental")]
@@ -2367,8 +2469,13 @@ impl Sampler {
     }
 
     /// The current mean function at the training rows, caller scale: f(x_i),
-    /// or c + f(x_i) under the probit model.
+    /// or c + f(x_i) under the probit model, or the K utilities of each row
+    /// in turn under the nominal model.
     pub fn fitted_values(&self) -> Vec<f64> {
+        #[cfg(feature = "experimental")]
+        if let Some(outcome) = self.outcome.as_nominal() {
+            return outcome.utilities(self.mean.total());
+        }
         let offset = self.offset();
         self.mean
             .total()
@@ -2379,8 +2486,8 @@ impl Sampler {
 
     /// The response the in-sample fit is measured against, caller scale:
     /// the observed values where the working response is replaced by
-    /// latents (the labels under the probit and ordinal models, the log
-    /// times under the AFT model, the working completions under the
+    /// latents (the labels under the probit, ordinal and nominal models, the
+    /// log times under the AFT model, the working completions under the
     /// tobit and interval-censored models), the working response
     /// otherwise. The target of [`finish`](Self::finish)'s in-sample
     /// RMSE.
@@ -2397,7 +2504,7 @@ impl Sampler {
     /// sigma^2 under the Gaussian model, 1 under the probit model (the
     /// latent scale), s^2(x_i) under the heteroscedastic model.
     pub fn noise_variances(&self) -> Vec<f64> {
-        let n = self.y.len();
+        let n = self.x.n_rows();
         let range_sq = self.scaler.y_range() * self.scaler.y_range();
         if let Some(variance) = &self.variance {
             return variance.total().iter().map(|s| s * range_sq).collect();
@@ -2483,12 +2590,18 @@ impl Sampler {
         if self.kept.n_draws() == 0 {
             return Err(crate::error::invalid("draws", "no draws were kept"));
         }
-        let n = self.y.len();
+        let n = self.x.n_rows();
+        let n_draws = self.kept.n_draws() as f64;
+        #[cfg(feature = "experimental")]
+        if let (Some(outcome), Some(sums)) = (self.outcome.as_nominal(), self.fit_sum_response()) {
+            let mean: Vec<f64> = sums.iter().map(|sum| sum / n_draws).collect();
+            let in_sample_rmse = nominal::in_sample_rmse(&mean, outcome.labels());
+            return self.into_fitted(in_sample_rmse);
+        }
         let mean_prediction = match &self.fit_sums {
             Some(sums) => sums.scaled.clone(),
             None => self.evaluated_fit_sum(),
         };
-        let n_draws = self.kept.n_draws() as f64;
         let range = self.scaler.y_range();
         let target: &[f64] = self.outcome.observed_response().unwrap_or(&self.y);
         let in_sample_rmse = (mean_prediction
@@ -2507,7 +2620,7 @@ impl Sampler {
     /// The fit sum of [`FitSums::scaled`] by evaluating every kept draw at
     /// every training row, for a chain whose sums were retired.
     fn evaluated_fit_sum(&self) -> Vec<f64> {
-        let n = self.y.len();
+        let n = self.x.n_rows();
         // The posterior-mean prediction on the response scale: f,
         // Phi(c + f) under the probit model, or the expected category
         // sum_k Phi(c + f - gamma_k) under the ordinal model.
@@ -2576,8 +2689,8 @@ impl Sampler {
 #[cfg(test)]
 impl Sampler {
     /// One sweep with the structural moves disabled: the noise update,
-    /// every mean tessellation's cell means | rest, then the probit
-    /// model's updates of c and tau. On a fixed tessellation
+    /// every mean tessellation's cell means | rest, then the updates of c
+    /// and tau of the probit and nominal models. On a fixed tessellation
     /// the chain is the conjugate Gibbs sampler of the known-answer tests.
     pub(crate) fn conjugate_sweep(&mut self) {
         self.update_noise(false);
@@ -2585,6 +2698,8 @@ impl Sampler {
             .conjugate_sweep(&self.x, &self.y, &self.precision, &mut self.rng);
         #[cfg(feature = "experimental")]
         self.update_probit_prior();
+        #[cfg(feature = "experimental")]
+        self.update_nominal_prior();
     }
 
     /// Replace mean tessellation `j` by `t`, whose cell means must be zero,
@@ -3054,6 +3169,7 @@ mod tests {
                 dims: vec![0],
                 mus: vec![0.0; b],
                 betas: Vec::new(),
+                contrasts: Vec::new(),
                 tau: None,
             };
             sampler.fix_mean_tessellation(0, fixed);

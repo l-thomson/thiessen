@@ -4,9 +4,16 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from thiessen import Model, aft, gaussian, probit
+from thiessen import Model, aft, gaussian, nominal, probit
 from thiessen._response import _as_response, _resolve_outcome
-from thiessen.families import Aft, Gaussian, IntervalCensored, Ordinal, Probit
+from thiessen.families import (
+    Aft,
+    Gaussian,
+    IntervalCensored,
+    Nominal,
+    Ordinal,
+    Probit,
+)
 from thiessen.sampler import Sampler
 
 from .conftest import SMALL, experimental, survival
@@ -82,9 +89,32 @@ def test_a_missing_category_is_rejected():
         _as_response(pd.Categorical(["a", None, "b"]))
 
 
-def test_three_unordered_categories_are_rejected():
-    with pytest.raises(ValueError, match="two categories, or be ordered"):
-        _as_response(pd.Categorical(["a", "b", "c"]))
+def test_one_category_is_rejected():
+    with pytest.raises(ValueError, match="at least two categories"):
+        _as_response(pd.Categorical(["a", "a"]))
+
+
+def test_three_unordered_categories_select_the_nominal_family():
+    response = _as_response(pd.Categorical(["b", "c", "a", "b"]))
+
+    assert response.shape == "nominal"
+    np.testing.assert_array_equal(response.y, [1.0, 2.0, 0.0, 1.0])
+    outcome = _resolve_outcome(None, response)
+    assert isinstance(outcome, Nominal)
+    assert outcome.categories == 3
+
+
+def test_the_nominal_category_count_comes_from_the_response():
+    labels = _as_response(np.array([True, False, True]))
+    codes = _as_response([0, 1, 2, 1])
+
+    outcome = _resolve_outcome(nominal(tau=1.0), labels)
+    assert isinstance(outcome, Nominal)
+    assert (outcome.categories, outcome.tau) == (2, 1.0)
+    with pytest.raises(ValueError, match=r"nominal\(\) needs categories"):
+        _resolve_outcome(nominal(), codes)
+    with pytest.raises(ValueError, match="3 categories but the response has 2"):
+        _resolve_outcome(nominal(categories=3), labels)
 
 
 def test_a_survival_array_needs_the_event_then_the_time():

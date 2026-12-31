@@ -14,10 +14,10 @@ CONVERGENCE_POINTS <- 20L
 
 #' The convergence diagnostics of a fit, or `NULL` for one chain
 #'
-#' R-hat and the bulk and tail effective sample sizes of sigma, or of the
-#' probit model's tau and offset, where the model samples them, and of the
-#' mean function at a subsample of the training rows, reduced to their worst
-#' value over those variables.
+#' R-hat and the bulk and tail effective sample sizes of sigma, or of the tau of
+#' the probit and nominal models and the offset of the probit model, where the
+#' model samples them, and of the mean function at a subsample of the training
+#' rows, reduced to their worst value over those variables.
 #'
 #' @param object An object of class `"thiessen"`.
 #' @param points The number of training rows to monitor.
@@ -34,7 +34,7 @@ convergence_of <- function(object, points = CONVERGENCE_POINTS) {
   latent <- core_call(
     core_predict_draws(state, object$x[rows, , drop = FALSE], "latent")
   )
-  colnames(latent) <- paste0("mu[", rows, "]")
+  colnames(latent) <- mean_names(object, rows)
   sigma <- core_call(core_sigma(state))
   if (length(sigma) > 0L) {
     latent <- cbind(sigma = sigma, latent)

@@ -64,6 +64,13 @@ pub enum Outcome {
     /// identification. Experimental (`docs/experimental.md`).
     #[cfg(feature = "experimental")]
     Ordinal(OrdinalParams),
+    /// y in {0, ..., K - 1} unordered, the class of the largest of K
+    /// utilities z ~ N_K(H f(x), I) that sum to zero in the mean: the
+    /// label-symmetric multinomial probit model of Stone and Gosling (in
+    /// preparation), with a vector of K - 1 contrasts per cell.
+    /// Experimental (`docs/experimental.md`).
+    #[cfg(feature = "experimental")]
+    Nominal(NominalParams),
     /// y = f(x) + e, e ~ sigma t_df: the independent Student-t model of
     /// Geweke (1993), fitted as a scale mixture of normals with
     /// per-observation Gamma weights. The error degrees of freedom are
@@ -98,6 +105,7 @@ enum StableOutcome {
     Aft(serde::de::IgnoredAny),
     IntervalCensored(serde::de::IgnoredAny),
     Ordinal(serde::de::IgnoredAny),
+    Nominal(serde::de::IgnoredAny),
     StudentT(serde::de::IgnoredAny),
     Laplace(serde::de::IgnoredAny),
 }
@@ -112,6 +120,7 @@ impl From<StableOutcome> for Outcome {
             StableOutcome::Aft(_) => Outcome::Gated(Gated::AFT),
             StableOutcome::IntervalCensored(_) => Outcome::Gated(Gated::INTERVAL_CENSORED),
             StableOutcome::Ordinal(_) => Outcome::Gated(Gated::ORDINAL),
+            StableOutcome::Nominal(_) => Outcome::Gated(Gated::NOMINAL),
             StableOutcome::StudentT(_) => Outcome::Gated(Gated::STUDENT_T),
             StableOutcome::Laplace(_) => Outcome::Gated(Gated::LAPLACE),
         }
@@ -138,6 +147,7 @@ impl Gated {
     pub(crate) const AFT: Self = Gated("the `aft` outcome");
     pub(crate) const INTERVAL_CENSORED: Self = Gated("the `interval_censored` outcome");
     pub(crate) const ORDINAL: Self = Gated("the `ordinal` outcome");
+    pub(crate) const NOMINAL: Self = Gated("the `nominal` outcome");
     pub(crate) const STUDENT_T: Self = Gated("the `student_t` outcome");
     pub(crate) const LAPLACE: Self = Gated("the `laplace` outcome");
 
@@ -213,6 +223,13 @@ impl Outcome {
         })
     }
 
+    /// The nominal outcome over `categories` unordered classes.
+    /// Experimental.
+    #[cfg(feature = "experimental")]
+    pub fn nominal(categories: usize) -> Self {
+        Outcome::Nominal(NominalParams::new(categories))
+    }
+
     /// The Student-t outcome with the error degrees of freedom fixed at
     /// `df` and the default sigma^2 prior. Experimental.
     #[cfg(feature = "experimental")]
@@ -253,6 +270,7 @@ impl Outcome {
             Outcome::Aft(AftParams::default()),
             Outcome::IntervalCensored(IntervalCensoredParams::default()),
             Outcome::Ordinal(OrdinalParams::default()),
+            Outcome::Nominal(NominalParams::default()),
             Outcome::StudentT(StudentTParams::default()),
             Outcome::Laplace(LaplaceParams::default()),
         ];
@@ -277,9 +295,31 @@ impl Outcome {
             #[cfg(feature = "experimental")]
             Outcome::Ordinal(_) => Sigma2Mode::Fixed(1.0),
             #[cfg(feature = "experimental")]
+            Outcome::Nominal(_) => Sigma2Mode::Fixed(1.0),
+            #[cfg(feature = "experimental")]
             Outcome::StudentT(_) => Sigma2Mode::Sampled,
             #[cfg(feature = "experimental")]
             Outcome::Laplace(_) => Sigma2Mode::Sampled,
+        }
+    }
+
+    /// The values of a cell of the mean ensemble: the K - 1 contrasts of
+    /// the nominal outcome, 1 under every other.
+    pub(crate) fn contrasts(&self) -> usize {
+        match self {
+            #[cfg(feature = "experimental")]
+            Outcome::Nominal(params) => params.categories - 1,
+            _ => 1,
+        }
+    }
+
+    /// The values a prediction holds for each row: the K class
+    /// probabilities of the nominal outcome, 1 under every other.
+    pub(crate) fn values_per_row(&self) -> usize {
+        match self {
+            #[cfg(feature = "experimental")]
+            Outcome::Nominal(params) => params.categories,
+            _ => 1,
         }
     }
 
@@ -293,6 +333,7 @@ impl Outcome {
             Outcome::Aft(_) => RequiredData::Continuous,
             Outcome::IntervalCensored(_) => RequiredData::Continuous,
             Outcome::Ordinal(_) => RequiredData::Ordinal,
+            Outcome::Nominal(_) => RequiredData::Nominal,
             Outcome::StudentT(_) => RequiredData::Continuous,
             Outcome::Laplace(_) => RequiredData::Continuous,
         }
@@ -589,6 +630,85 @@ impl Default for OrdinalParams {
             offset: None,
             cutpoint_sd: 1.0,
         }
+    }
+}
+
+/// The nominal outcome's parameters: the class count and the prior on the
+/// scale of the utilities. Their error covariance is the identity for
+/// identification. Experimental (`docs/experimental.md`).
+#[cfg(feature = "experimental")]
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct NominalParams {
+    /// Number of classes K, at least 2; the response holds integer codes 0
+    /// to K - 1.
+    pub categories: usize,
+    /// tau: every contrast of a cell has the prior N(0, tau^2 / m), and the
+    /// difference of two utilities the prior variance 2 tau^2. Default 1.
+    pub tau: f64,
+    /// Whether tau is sampled, under
+    /// tau^2 ~ Inv-Gamma(`tau_shape`, `tau_scale`), in place of the value
+    /// `tau`. Default false.
+    pub sample_tau: bool,
+    /// The shape a of tau^2 ~ Inv-Gamma(a, b). Default 2.
+    pub tau_shape: f64,
+    /// The scale b of tau^2 ~ Inv-Gamma(a, b), whose mean is b / (a - 1).
+    /// Default 1.
+    pub tau_scale: f64,
+    /// Whether a sweep also moves a sampled tau jointly with the cell
+    /// values, as under the probit outcome. Default true.
+    pub joint_updates: bool,
+}
+
+#[cfg(feature = "experimental")]
+impl Default for NominalParams {
+    fn default() -> Self {
+        let defaults = ProbitParams::default();
+        Self {
+            categories: 2,
+            tau: 1.0,
+            sample_tau: false,
+            tau_shape: defaults.tau_shape,
+            tau_scale: defaults.tau_scale,
+            joint_updates: true,
+        }
+    }
+}
+
+#[cfg(feature = "experimental")]
+impl NominalParams {
+    /// The default parameters over `categories` classes.
+    pub fn new(categories: usize) -> Self {
+        Self {
+            categories,
+            ..Self::default()
+        }
+    }
+
+    /// These parameters with tau held at `tau`.
+    #[must_use]
+    pub fn with_tau(mut self, tau: f64) -> Self {
+        self.tau = tau;
+        self.sample_tau = false;
+        self
+    }
+
+    /// These parameters with tau sampled under
+    /// tau^2 ~ Inv-Gamma(`shape`, `scale`).
+    #[must_use]
+    pub fn with_tau_prior(mut self, shape: f64, scale: f64) -> Self {
+        self.sample_tau = true;
+        self.tau_shape = shape;
+        self.tau_scale = scale;
+        self
+    }
+
+    /// These parameters with the joint update on or off.
+    #[must_use]
+    pub fn with_joint_updates(mut self, on: bool) -> Self {
+        self.joint_updates = on;
+        self
     }
 }
 
@@ -1555,6 +1675,8 @@ impl Config {
             #[cfg(feature = "experimental")]
             (Outcome::Ordinal(_), _) => "ordinal",
             #[cfg(feature = "experimental")]
+            (Outcome::Nominal(_), _) => "nominal",
+            #[cfg(feature = "experimental")]
             (Outcome::StudentT(_), _) => "student_t",
             #[cfg(feature = "experimental")]
             (Outcome::Laplace(_), _) => "laplace",
@@ -1615,7 +1737,7 @@ impl Config {
                 (defaults.nu, defaults.q)
             }
             #[cfg(feature = "experimental")]
-            Outcome::Probit(_) => {
+            Outcome::Probit(_) | Outcome::Nominal(_) => {
                 let defaults = GaussianParams::default();
                 (defaults.nu, defaults.q)
             }
@@ -1846,6 +1968,40 @@ impl Config {
                 }
             }
             #[cfg(feature = "experimental")]
+            Outcome::Nominal(params) => {
+                if params.categories < 2 {
+                    return Err(invalid(
+                        "categories",
+                        format!("must be at least 2, got {}", params.categories),
+                    ));
+                }
+                if self.mean_params.k != TermParams::default().k {
+                    return Err(invalid(
+                        "mean_params.k",
+                        "has no effect under the nominal outcome, whose cell values have \
+                         the prior N(0, tau^2 / m); set `tau`",
+                    ));
+                }
+                positive("tau", params.tau)?;
+                positive("tau_shape", params.tau_shape)?;
+                positive("tau_scale", params.tau_scale)?;
+                if matches!(
+                    self.mean_params.geometry.membership,
+                    Membership::Soft { .. }
+                ) {
+                    return Err(invalid(
+                        "mean_params.geometry.membership",
+                        "must be hard under the nominal outcome",
+                    ));
+                }
+                if self.mean_params.cell.basis != Basis::Constant {
+                    return Err(invalid(
+                        "mean_params.cell.basis",
+                        "must be constant under the nominal outcome",
+                    ));
+                }
+            }
+            #[cfg(feature = "experimental")]
             Outcome::Tobit(params) => {
                 positive("nu", params.nu)?;
                 if !(params.q.is_finite() && params.q > 0.0 && params.q < 1.0) {
@@ -1888,7 +2044,8 @@ impl Config {
                 return Err(invalid(
                     "variance_params.tessellations",
                     "a variance ensemble needs a sampled sigma^2 to carry, and the \
-                     probit and ordinal latent scales are fixed at 1 for identification",
+                     probit, ordinal and nominal latent scales are fixed at 1 for \
+                     identification",
                 ));
             }
             #[cfg(feature = "experimental")]
@@ -2150,7 +2307,7 @@ mod tests {
         #[cfg(not(feature = "experimental"))]
         assert_eq!(names, ["gaussian"]);
         #[cfg(feature = "experimental")]
-        assert_eq!(names.len(), 8, "{names:?}");
+        assert_eq!(names.len(), 9, "{names:?}");
     }
 
     #[test]

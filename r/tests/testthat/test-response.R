@@ -58,14 +58,28 @@ test_that("a Surv of another type is rejected by name", {
   )
 })
 
-test_that("a factor of more than two unordered levels is rejected", {
+test_that("a factor of one level is rejected", {
   fixture <- small_fixture()
-  n <- nrow(fixture$x)
-  y <- factor(c("a", "b", "c")[(seq_len(n) %% 3) + 1])
+  y <- factor(rep("a", nrow(fixture$x)))
 
   expect_error(
     addivortes(fixture$x, y, small_control(), seed = 1, chains = 1),
-    "ordered",
+    "at least two levels",
+    class = "thiessen_error"
+  )
+})
+
+test_that("a factor of three levels does not fit the probit family", {
+  skip_if_not(core_experimental())
+  fixture <- small_fixture()
+  y <- nominal_fixture(nrow(fixture$x))
+
+  expect_error(
+    addivortes(
+      fixture$x, y, small_control(outcome = probit_outcome()), seed = 1,
+      chains = 1
+    ),
+    "selects the nominal family",
     class = "thiessen_error"
   )
 })

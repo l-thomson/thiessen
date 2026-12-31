@@ -36,16 +36,17 @@
 #'   \item{`$step(n = 1)`}{Run `n` sweeps of the Gibbs loop.}
 #'   \item{`$keep()`}{Record the current state as a posterior draw.}
 #'   \item{`$n_kept()`}{The number of draws kept so far.}
-#'   \item{`$set_response(y)`}{Replace the response, keeping the
-#'     tessellations, the cell values and sigma^2; the next sweep
-#'     conditions on it. Takes the shapes [addivortes()] takes, checked
-#'     against the sampler's family: labels in \{0, 1\} or a two-level
-#'     factor under the probit family, an ordered factor under the
-#'     ordinal family, a `Surv` under the AFT and interval-censored
-#'     families. Under the censored families the latents reset to the
-#'     new observed values.}
+#'   \item{`$set_response(y)`}{Replace the response, keeping the tessellations,
+#'     the cell values and sigma^2; the next sweep conditions on it. Takes the
+#'     shapes [addivortes()] takes, checked against the sampler's family: labels
+#'     in \{0, 1\} or a two-level factor under the probit family, an ordered
+#'     factor under the ordinal family, a factor under the nominal family, a
+#'     `Surv` under the AFT and interval-censored families. Under the censored
+#'     families the latents reset to the new observed values.}
 #'   \item{`$fitted_values()`}{The current mean function at the training
-#'     rows: f(x_i), or c + f(x_i) under the probit family.}
+#'     rows: f(x_i), c + f(x_i) under the probit family, or a matrix of
+#'     the mean utilities, a column for each class, under the nominal
+#'     family.}
 #'   \item{`$noise_variances()`}{The current variance of y given f at each
 #'     training row: sigma^2 under the Gaussian model, 1 under the probit
 #'     family (the latent scale), s^2(x_i) under the heteroscedastic
@@ -56,11 +57,10 @@
 #'
 #' @param x A numeric matrix of covariates, one row per observation. A
 #'   numeric vector is taken as one column.
-#' @param y The response, one value per row of `x`, in the shapes
-#'   [addivortes()] takes: a numeric vector (labels in \{0, 1\} under the
-#'   probit family), a two-level or ordered factor, or a
-#'   [survival::Surv()]. It selects the family where `control` names
-#'   none.
+#' @param y The response, one value per row of `x`, in the shapes [addivortes()]
+#'   takes: a numeric vector (labels in \{0, 1\} under the probit family), a
+#'   factor, or a [survival::Surv()]. It selects the family where `control`
+#'   names none.
 #' @param control An object of class `"thiessen_control"`, from
 #'   [thiessen_control()].
 #' @param seed The seed. `NULL`, the default, draws one from R's stream,
@@ -128,7 +128,8 @@ thiessen_sampler <- function(x, y, control = thiessen_control(), seed = NULL) {
     invisible(NULL)
   }
   self$fitted_values <- function() {
-    core_call(core_sampler_fitted_values(handle))
+    values <- core_call(core_sampler_fitted_values(handle))
+    rows_by_class(values, if (kind == "nominal") response$levels)
   }
   self$noise_variances <- function() {
     core_call(core_sampler_noise_variances(handle))

@@ -19,12 +19,12 @@
 #' single number most fits tune. Every other setting is named in its
 #' group.
 #'
-#' `outcome` left `NULL` takes the family from the response at fit: a
-#' numeric vector the Gaussian family, a two-level factor the probit
-#' family, an ordered factor the ordinal family, and a [survival::Surv()]
-#' the AFT or the interval-censored family by its type. A named family is
-#' checked against the response and a mismatch is an error naming both;
-#' see [addivortes()].
+#' `outcome` left `NULL` takes the family from the response at fit: a numeric
+#' vector the Gaussian family, a two-level factor the probit family, a factor of
+#' more levels the nominal family, an ordered factor the ordinal family, and a
+#' [survival::Surv()] the AFT or the interval-censored family by its type. A
+#' named family is checked against the response and a mismatch is an error
+#' naming both; see [addivortes()].
 #'
 #' The models reachable with [gaussian_outcome()] are the published
 #' method and follow semantic versioning. Everything else the core crate
@@ -33,7 +33,7 @@
 #' fit naming such an option is rejected with the condition class
 #' `thiessen_requires_feature`. The families it gates each have a
 #' constructor here ([probit_outcome()], [tobit_outcome()], [aft_outcome()],
-#' [interval_censored_outcome()], [ordinal_outcome()],
+#' [interval_censored_outcome()], [ordinal_outcome()], [nominal_outcome()],
 #' [student_t_outcome()] and [laplace_outcome()]), so naming one is
 #' portable, and a build accepting them is installed from source with
 #' `THIESSEN_EXPERIMENTAL=1` in the environment; [core_experimental()]

@@ -205,8 +205,9 @@ pub fn larger_fixture() -> (Config, Data, Vec<f64>) {
 /// with the feature accepts each. Shared between `experimental.rs` and
 /// `gated_surface.rs` so the two builds cannot disagree on the surface.
 ///
-/// Fifteen entries, one per row of the table, plus `geometry.precision`,
-/// which the Mahalanobis row requires and which has no published value.
+/// One entry per configuration value of the table, plus
+/// `geometry.precision`, which the Mahalanobis row requires and which has
+/// no published value.
 #[allow(dead_code)]
 pub const GATED_CONFIGS: &[(&str, &str)] = &[
     (r#"{"outcome": {"probit": {}}}"#, "probit"),
@@ -217,6 +218,7 @@ pub const GATED_CONFIGS: &[(&str, &str)] = &[
         "interval_censored",
     ),
     (r#"{"outcome": {"ordinal": {"categories": 3}}}"#, "ordinal"),
+    (r#"{"outcome": {"nominal": {"categories": 3}}}"#, "nominal"),
     (r#"{"outcome": {"student_t": {"df": 4.0}}}"#, "student_t"),
     (r#"{"outcome": {"laplace": {}}}"#, "laplace"),
     (

@@ -703,6 +703,7 @@ mod tests {
             dims,
             mus: vec![0.0; b],
             betas: Vec::new(),
+            contrasts: Vec::new(),
             tau: None,
         }
     }

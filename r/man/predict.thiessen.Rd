@@ -24,12 +24,14 @@ columns. \code{NULL}, the default, predicts at the training rows.}
 
 \item{type}{The quantity: \code{"mean"}, the posterior mean of the response
 (the probability under the probit model, the expected category under
-the ordinal model, f(x) on the log-time scale under the AFT model);
-\code{"draws"}, that quantity for every kept draw; \code{"latent"}, the latent
-mean for every kept draw, f(x), or c + f(x) under the probit model;
-\code{"variance"}, the variance of y given f for every kept draw;
-\code{"probs"}, under the ordinal model only, the posterior-mean
-probability of each category, the \code{MASS::polr} name.}
+the ordinal model, the class probabilities under the nominal model,
+f(x) on the log-time scale under the AFT model); \code{"draws"}, that
+quantity for every kept draw; \code{"latent"}, the latent mean for every
+kept draw, f(x), c + f(x) under the probit model, or the mean utility
+of each class under the nominal model; \code{"variance"}, the variance of y
+given f for every kept draw; \code{"probs"}, under the ordinal and nominal
+models only, the posterior-mean probability of each category, the
+\code{MASS::polr} name.}
 
 \item{interval}{\code{"none"}, the default; \code{"credible"} for the interval of
 the posterior mean; \code{"prediction"} for the posterior predictive
@@ -49,6 +51,12 @@ with columns \code{fit}, \code{lower} and \code{upper}. For \code{type = "probs"
 matrix of one row per row of \code{newdata} and one column per category,
 named by the levels of the response. For the other types, a matrix
 of one row per kept draw and one column per row of \code{newdata}.
+
+Under the nominal model each of these has a further dimension for the
+classes, named by the levels, after that of the rows: \code{type = "mean"}
+is the matrix of \code{type = "probs"}, with an interval an array of rows by
+classes by \code{fit}, \code{lower} and \code{upper}, and \code{"draws"} and \code{"latent"} are
+arrays of draws by rows by classes.
 }
 \description{
 The posterior mean of the response, its draws, the latent mean or the

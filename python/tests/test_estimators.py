@@ -12,7 +12,15 @@ from sklearn.model_selection import GridSearchCV, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.validation import check_is_fitted
-from thiessen import GeometryParams, Model, TermParams, ThiessenError, gaussian, probit
+from thiessen import (
+    GeometryParams,
+    Model,
+    TermParams,
+    ThiessenError,
+    gaussian,
+    nominal,
+    probit,
+)
 from thiessen.estimators import AddiVortesClassifier, AddiVortesRegressor
 
 from .conftest import SMALL, experimental
@@ -130,11 +138,41 @@ def test_classifier_keeps_the_caller_labels(probit_fixture):
     assert set(np.unique(model.predict(x))) <= {"high", "low"}
 
 
-def test_classifier_rejects_more_than_two_classes(gaussian_fixture):
+@experimental
+def test_classifier_fits_the_nominal_model_to_three_classes(gaussian_fixture):
     x, _ = gaussian_fixture
-    three = np.array([i % 3 for i in range(48)])
-    with pytest.raises(ValueError, match="Only binary classification"):
-        AddiVortesClassifier(**SMALL, n_chains=1).fit(x, three)
+    codes = np.arange(48) // 5 % 3
+    labels = np.array(["red", "green", "blue"])[codes]
+
+    model = AddiVortesClassifier(random_state=1, **SMALL, n_chains=1).fit(x, labels)
+
+    np.testing.assert_array_equal(model.classes_, ["blue", "green", "red"])
+    probabilities = model.predict_proba(x)
+    assert probabilities.shape == (48, 3)
+    np.testing.assert_allclose(probabilities.sum(axis=1), 1.0)
+    assert set(np.unique(model.predict(x))) <= {"red", "green", "blue"}
+    direct = Model(outcome=nominal(categories=3), **SMALL).fit(
+        x, 2 - codes, random_state=1, n_chains=1
+    )
+    np.testing.assert_array_equal(probabilities, direct.predict(x))
+
+
+@experimental
+def test_classifier_fits_a_named_nominal_model_to_two_classes(probit_fixture):
+    x, y = probit_fixture
+    model = AddiVortesClassifier(
+        outcome=nominal(tau=1.0), random_state=1, **SMALL, n_chains=1
+    ).fit(x, y)
+
+    assert model.predict_proba(x).shape == (48, 2)
+    assert model._fitted.model == "nominal"
+
+
+def test_a_probit_classifier_rejects_three_classes(gaussian_fixture):
+    x, _ = gaussian_fixture
+    three = np.arange(48) % 3
+    with pytest.raises(ValueError, match=r"probit\(\) takes two classes"):
+        AddiVortesClassifier(outcome=probit(), **SMALL, n_chains=1).fit(x, three)
 
 
 def test_the_estimator_and_model_agree_for_one_seed(gaussian_fixture):

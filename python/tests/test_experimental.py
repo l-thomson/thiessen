@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
 import pytest
 from thiessen import Model, RequiresFeatureError, TermParams, ThiessenError, _native
 from thiessen import families as families_module
 from thiessen.estimators import AddiVortesClassifier
-from thiessen.families import Probit
+from thiessen.families import Nominal, Probit
 from thiessen.params import _TAGGED_ENTRIES
 
 from .conftest import SMALL
@@ -166,5 +167,11 @@ def test_the_tagged_entries_are_the_struct_variants_without_required_fields():
         assert not isinstance(refused.value, RequiresFeatureError)
 
 
-def test_the_classifier_is_always_probit():
-    assert isinstance(AddiVortesClassifier(n_chains=1)._outcome(), Probit)
+def test_the_class_count_selects_the_family_of_the_classifier():
+    classifier = AddiVortesClassifier(n_chains=1)
+    classifier.classes_ = np.arange(2)
+    assert isinstance(classifier._outcome(), Probit)
+    classifier.classes_ = np.arange(4)
+    outcome = classifier._outcome()
+    assert isinstance(outcome, Nominal)
+    assert outcome.categories == 4

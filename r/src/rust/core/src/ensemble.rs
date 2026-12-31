@@ -42,7 +42,8 @@ pub(crate) struct Ensemble<F: CellFamily> {
     /// One per tessellation once built, empty until then:
     /// [`assign`](Self::assign) builds them and a sweep calls it first.
     assignments: Vec<Assignment>,
-    /// The combined value of the ensemble at each training row.
+    /// The combined value of the ensemble at each training row, the rows
+    /// of one contrast after those of another.
     total: Vec<f64>,
     /// Whether `total` holds each row's values folded over the
     /// tessellations in order from the identity, as a restore leaves it,
@@ -146,17 +147,18 @@ impl<F: CellFamily> Ensemble<F> {
                     dims: vec![dim],
                     mus: vec![cell_value],
                     betas: Vec::new(),
+                    contrasts: vec![cell_value; family.contrasts() - 1],
                     tau,
                 }
             })
             .collect();
         Self {
+            total: vec![total; x.n_rows() * family.contrasts()],
             family,
             prior,
             bandwidth_rate,
             tessellations,
             assignments: Vec::new(),
-            total: vec![total; x.n_rows()],
             folded: false,
             running: Vec::new(),
             scratch: Scratch::default(),
@@ -233,15 +235,29 @@ impl<F: CellFamily> Ensemble<F> {
     }
 
     /// Each training row's value under hard membership, summed over the
-    /// tessellations in order from zero, with the caches not built: one
-    /// tessellation's assignment at a time.
-    pub(crate) fn hard_values_unassigned(&self, x: &Data) -> Vec<f64> {
-        let mut values = vec![0.0; x.n_rows()];
-        let mut a = Assignment::default();
-        for t in &self.tessellations {
-            Assignment::full_into(x, t, &self.prior.geometry, &mut a);
-            for (i, (v, &cell)) in values.iter_mut().zip(&a.cells).enumerate() {
+    /// tessellations in order from zero, laid out as the total. Where the
+    /// caches are not built one tessellation is assigned at a time.
+    pub(crate) fn hard_values(&self, x: &Data) -> Vec<f64> {
+        let n = x.n_rows();
+        let cached = self.assignments.len() == self.tessellations.len();
+        let mut values = vec![0.0; self.total.len()];
+        let mut scratch = Assignment::default();
+        for (j, t) in self.tessellations.iter().enumerate() {
+            let cells = if cached {
+                &self.assignments[j].cells
+            } else {
+                Assignment::full_into(x, t, &self.prior.geometry, &mut scratch);
+                &scratch.cells
+            };
+            let (first, others) = values.split_at_mut(n);
+            for (i, (v, &cell)) in first.iter_mut().zip(cells).enumerate() {
                 *v += t.value_in_cell(cell as usize, x.row(i));
+            }
+            for (r, values) in (1..).zip(others.chunks_exact_mut(n)) {
+                let contrast = t.contrast(r);
+                for (v, &cell) in values.iter_mut().zip(cells) {
+                    *v += contrast[cell as usize];
+                }
             }
         }
         values
@@ -272,14 +288,20 @@ impl<F: CellFamily> Ensemble<F> {
                 return Err(j);
             }
         }
-        for (i, slot) in self.total.iter_mut().enumerate() {
-            let row = x.row(i);
-            let mut total = identity;
-            for t in &tessellations {
-                let partial = self.family.partial(0.0, total, identity);
-                total = self.family.total(0.0, partial, t.value_at(row, geometry));
+        for (r, totals) in self.total.chunks_exact_mut(x.n_rows()).enumerate() {
+            for (i, slot) in totals.iter_mut().enumerate() {
+                let row = x.row(i);
+                let mut total = identity;
+                for t in &tessellations {
+                    let partial = self.family.partial(0.0, total, identity);
+                    let own = match r {
+                        0 => t.value_at(row, geometry),
+                        _ => t.contrast(r)[t.nearest(row, geometry).0],
+                    };
+                    total = self.family.total(0.0, partial, own);
+                }
+                *slot = total;
             }
-            *slot = total;
         }
         self.tessellations = tessellations;
         self.assignments = Vec::new();
@@ -372,23 +394,22 @@ impl<F: CellFamily> Ensemble<F> {
             uniform: uniform_of(&self.running),
         };
         self.family.begin(b, &context, &mut scratch.current);
-        let n = input.len();
-        let (weights, total, cells) = (&weights[..n], &self.total[..n], &cells[..n]);
-        scratch.partials.resize(n, 0.0);
-        let partials = &mut scratch.partials[..n];
+        scratch.partials.resize(input.len(), 0.0);
         if soft.is_none() && current.betas.is_empty() {
             self.family.hard_partials(
                 cells,
-                &current.mus,
                 input,
                 weights,
-                total,
-                partials,
+                &self.total,
+                &mut scratch.partials,
                 &context,
                 &mut scratch.current,
             );
             return;
         }
+        let n = input.len();
+        let (weights, total, cells) = (&weights[..n], &self.total[..n], &cells[..n]);
+        let partials = &mut scratch.partials[..n];
         for i in 0..n {
             let cell = cells[i] as usize;
             let own = match soft {
@@ -608,10 +629,15 @@ impl<F: CellFamily> Ensemble<F> {
             &mut scratch.values,
             &mut scratch.slopes,
         );
+        let b = tessellation.n_cells();
+        tessellation.contrasts.clear();
+        tessellation
+            .contrasts
+            .extend_from_slice(&scratch.values[b..]);
+        scratch.values.truncate(b);
         std::mem::swap(&mut tessellation.mus, &mut scratch.values);
         std::mem::swap(&mut tessellation.betas, &mut scratch.slopes);
-        let b = tessellation.n_cells();
-        let n = input.len();
+        let n = cells.len();
         let hard = |t: &Tessellation| t.tau.is_none() && t.betas.is_empty();
         if soft.is_none() && tessellation.betas.is_empty() {
             let tessellation = &self.tessellations[j];
@@ -626,14 +652,13 @@ impl<F: CellFamily> Ensemble<F> {
                     self.family
                         .begin(next.n_cells(), &context, &mut scratch.current);
                     self.family.hard_totals_then_partials(
-                        &cells[..n],
-                        &tessellation.mus,
-                        &self.assignments[j + 1].cells[..n],
-                        &next.mus,
+                        cells,
+                        tessellation,
+                        &self.assignments[j + 1].cells,
                         input,
-                        &weights[..n],
-                        &mut self.total[..n],
-                        &mut scratch.partials[..n],
+                        weights,
+                        &mut self.total,
+                        &mut scratch.partials,
                         &context,
                         &mut scratch.current,
                     );
@@ -641,13 +666,18 @@ impl<F: CellFamily> Ensemble<F> {
                     return;
                 }
             }
-            let (total, partials, cells) =
-                (&mut self.total[..n], &scratch.partials[..n], &cells[..n]);
-            let mus = &tessellation.mus;
-            for i in 0..n {
-                total[i] = self
-                    .family
-                    .total(input[i], partials[i], mus[cells[i] as usize]);
+            let rows = self
+                .total
+                .chunks_exact_mut(n)
+                .zip(input.chunks_exact(n))
+                .zip(scratch.partials.chunks_exact(n));
+            for (r, ((total, input), partials)) in rows.enumerate() {
+                let values = tessellation.contrast(r);
+                for i in 0..n {
+                    total[i] = self
+                        .family
+                        .total(input[i], partials[i], values[cells[i] as usize]);
+                }
             }
             return;
         }
@@ -677,24 +707,25 @@ impl Ensemble<GaussianCells> {
             .fold((0, 0.0), |(count, sum), &v| (count + 1, sum + v))
     }
 
-    /// The number of coefficients over the ensemble, slopes included, and
-    /// their sum of squares.
+    /// The number of coefficients over the ensemble, slopes and further
+    /// contrasts included, and their sum of squares.
     pub(crate) fn coefficient_sum_sq(&self) -> (usize, f64) {
         self.tessellations
             .iter()
-            .flat_map(|t| t.mus.iter().chain(&t.betas))
+            .flat_map(|t| t.mus.iter().chain(&t.betas).chain(&t.contrasts))
             .fold((0, 0.0), |(count, sum), &v| (count + 1, sum + v * v))
     }
 
     /// Multiply every coefficient by `factor`, then add `shift` to every
-    /// cell value. The total is summed again from the cells: a running
-    /// total multiplied in place would have its rounding error multiplied
-    /// by every later factor.
+    /// cell value of the first contrast. The total is summed again from
+    /// the cells: a running total multiplied in place would have its
+    /// rounding error multiplied by every later factor.
     pub(crate) fn transform(&mut self, x: &Data, factor: f64, shift: f64) {
         self.assign(x);
         for t in &mut self.tessellations {
             t.mus.iter_mut().for_each(|v| *v = factor * *v + shift);
             t.betas.iter_mut().for_each(|v| *v *= factor);
+            t.contrasts.iter_mut().for_each(|v| *v *= factor);
         }
         self.total.iter_mut().for_each(|v| *v = 0.0);
         for (t, a) in self.tessellations.iter().zip(&self.assignments) {
@@ -706,8 +737,15 @@ impl Ensemble<GaussianCells> {
                     }
                 }
                 None => {
-                    for (i, (slot, &cell)) in self.total.iter_mut().zip(&a.cells).enumerate() {
+                    let (first, others) = self.total.split_at_mut(a.cells.len());
+                    for (i, (slot, &cell)) in first.iter_mut().zip(&a.cells).enumerate() {
                         *slot += t.training_value(cell as usize, x, i);
+                    }
+                    for (r, total) in (1..).zip(others.chunks_exact_mut(a.cells.len())) {
+                        let contrast = t.contrast(r);
+                        for (slot, &cell) in total.iter_mut().zip(&a.cells) {
+                            *slot += contrast[cell as usize];
+                        }
                     }
                 }
             }

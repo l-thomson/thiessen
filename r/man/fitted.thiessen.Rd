@@ -20,8 +20,9 @@
 \value{
 For \code{fitted()} and \code{residuals()}, a numeric vector of length
 \code{nobs(object)}: the posterior mean of the response at each training row,
-and the response less that mean. For \code{nobs()}, the number of
-observations.
+and the response less that mean. Under the nominal model, matrices with
+a column for each class: its probability, and its indicator less that
+probability. For \code{nobs()}, the number of observations.
 }
 \description{
 The \code{stats} generics \code{fitted()}, \code{residuals()} and \code{nobs()} for a fit,

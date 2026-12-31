@@ -148,8 +148,9 @@ The crate supports observation models that admit an exact conditionally
 Gaussian augmentation: likelihoods under which, given latent variables
 with known conditional laws, the response is Gaussian with known
 variance, so the backfitting sweep and the marginal likelihood of every
-structural move stay in closed form. The probit model is the canonical
-case (Albert and Chib 1993). A Student-t likelihood is in scope as an
+structural move stay in closed form. The response may be a vector, one value
+for each contrast of a cell, as in the nominal model. The probit model is
+the canonical case (Albert and Chib 1993). A Student-t likelihood is in scope as an
 exact scale mixture of normals (Geweke 1993); a Poisson or negative
 binomial model is reachable only through an approximating mixture
 (Fruhwirth-Schnatter et al. 2009) and would be approximate by
@@ -661,6 +662,82 @@ acceptance, and a full-size cutpoint effective-sample-size check.
 Input: integer codes 0 to K - 1 (`Error::InvalidOrdinalLabel`); a
 constant response is `Error::DegenerateResponse`.
 
+### Nominal (`Outcome::Nominal`, experimental)
+
+The label-symmetric multinomial probit ensemble of Stone and Gosling (in
+preparation), for K classes with no order:
+
+    y_i = argmax_k z_ik,   z_i ~ N_K(G(x_i), I_K),   G(x) = H F(x),
+    F(x) = sum_j theta_{j, k(x)},   theta ~ N_{K-1}(0, (tau^2 / m) I)
+
+H is the K x (K - 1) normalised Helmert matrix, H'H = I and H'1 = 0: column q
+is 1 / sqrt(q (q + 1)) in rows 1 to q and -q / sqrt(q (q + 1)) in row q + 1.
+A cell holds a vector theta of K - 1 contrasts, and the classes share the
+tessellations. The covariance of H theta is (tau^2 / m) (I - 11' / K), the
+same for every pair of classes, and H followed by a permutation of the
+classes is H followed by a rotation of theta. The prior and the likelihood are
+therefore unchanged by relabelling: there is no reference class, as there is
+in the multinomial probit BART of Kindo, Wang and Pena (2016), and the
+posterior does not depend on the order of the levels.
+
+tau is the prior standard deviation of a contrast of F(x), and 2 tau^2 the
+prior variance of the difference between two utilities. It is held at `tau`,
+1 by default. `sample_tau` samples it instead, under
+tau^2 ~ Inv-Gamma(a, b) with a = 2 and b = 1. The response is not scaled; the
+covariates and the structural priors are those of the Gaussian model.
+
+Fixed: the covariance of the utilities is I_K, their scale not being
+identified, so no sigma^2 is drawn and a variance ensemble is rejected. There
+is no class intercept: the level of each class is carried by the ensemble.
+
+Sampler: r_i = H' z_i ~ N_{K-1}(F(x_i), I) is the working response of the
+Gaussian sweep. With v = tau^2 / m, n_k the observations of cell k and s_k the
+sum of their partial residuals, a vector,
+
+    ln p(r | T) = sum_k [-(K - 1) / 2 ln(1 + n_k v) + v |s_k|^2 / (2 (1 + n_k v))] + const
+    theta_k | r ~ N(v s_k / (1 + n_k v), v / (1 + n_k v) I)
+
+Before each sweep the utilities of every row are drawn given F and the class,
+
+    p(z_y) proportional to phi(z_y - G_y) prod_{k != y} Phi(z_y - G_k),
+    z_k | z_y ~ N(G_k, 1) truncated to z_k < z_y,
+
+the first by rejection from a unit normal that bounds it, the others as in the
+probit model. Where tau is sampled, N the number of cells over the ensemble,
+
+    tau^2 | theta ~ Inv-Gamma(a + (K - 1) N / 2, b + (m / 2) sum |theta|^2)
+    (tau, theta) -> (e^t tau, e^t theta)
+
+The second is the generalised Gibbs step of the probit model (Liu and Sabatti
+2000), with the likelihood sum_i sum_{k != y} ln Phi(u_i + e^t (G_y(x_i) -
+G_k(x_i))), u_i = z_iy - G_y(x_i). `joint_updates = false` omits it.
+
+Class probabilities: P(y = k | x) = integral of
+phi(z - G_k) prod_{l != k} Phi(z - G_l) dz, by the trapezium rule at a step of
+0.5, with an error below 1e-8 up to K = 5 and 1e-5 at K = 20.
+
+Correspondence: at K = 2 the model is the probit model with `offset` = 0,
+G_2 - G_1 = -sqrt(2) F and P(y = 2 | x) = Phi(-F(x)), and `tau` has the same
+meaning.
+
+Fitted model: `predict` holds the posterior mean of the class probabilities,
+row-major (rows by K), and `predict_draws` its per-draw values;
+`predict_latent` holds the utilities G(x) in the same layout;
+`predict_category_probabilities` is `predict` with one row per observation;
+`tau` is the draws of tau, empty where it is fixed; `credible_interval` and
+`predict_quantiles` are on the probability scale; `log_likelihood` is
+ln P(y_i | x_i); `prediction_interval` and `predict_variance` are
+`Error::NotApplicable`; `sigma` is empty; `in_sample_rmse` is the root mean
+square of the class indicators less the probabilities, over rows and classes.
+Validation: known-answer test against quadrature over tau^2 and the cell
+values at K = 3 with tau fixed and sampled, SBC and Geweke at both sizes with
+and without the joint update, a broken-sampler fixture omitting the prior from
+the joint update, exact tests of the utility draws, and, at full size,
+agreement with the probit model at K = 2 and under a permutation of the
+labels. Input: integer codes 0 to K - 1 (`Error::InvalidOrdinalLabel`); a
+constant response is `Error::DegenerateResponse`; a class may be absent. The
+membership must be hard and the cell basis constant.
+
 ### Student-t (`Outcome::StudentT`, experimental)
 
     y_i = f(x_i) + e_i,   e_i ~ sigma t_df
@@ -803,6 +880,8 @@ sizes.
 - Chipman, H. A., George, E. I. and McCulloch, R. E. (2010). BART:
   Bayesian additive regression trees. Annals of Applied Statistics 4(1),
   266-298.
+- Kindo, B. P., Wang, H. and Pena, E. A. (2016). Multinomial probit
+  Bayesian additive regression trees. Stat 5(1), 119-131.
 - Linero, A. R. (2018). Bayesian regression trees for high-dimensional
   prediction and variable selection. Journal of the American Statistical
   Association 113(522), 626-636.

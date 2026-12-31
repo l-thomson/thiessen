@@ -21,6 +21,12 @@ says "Sampled values changed" with the reason.
   AddiVortes (Stone and Gosling, in preparation).
   `DirichletParams::momentum` adapts the covariate proposals over the
   burn-in.
+- (experimental) `Outcome::Nominal`, the label-symmetric multinomial probit
+  model of Stone and Gosling (in preparation) for an unordered response of K
+  classes. tau is held at 1, or sampled with `NominalParams::sample_tau`.
+  `Fitted::predict` and its siblings return the K classes of each row in
+  turn; `Tessellation::contrast` gives the values of one contrast of the
+  cells.
 - (experimental) `SigmaHat::Lasso` calibrates the sigma^2 prior of the
   Gaussian model to the cross-validated error of a Lasso fit, for designs
   with more columns than rows. `Config::sparse()` holds the settings of
