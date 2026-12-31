@@ -826,6 +826,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#thiessen.dirichlet_inclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dirichlet_inclusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thiessen.MomentumParams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MomentumParams
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1842,6 +1864,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#thiessen.dirichlet_inclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dirichlet_inclusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thiessen.MomentumParams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MomentumParams
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2643,7 +2687,7 @@
 
 
 <a href="#thiessen.gaussian" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gaussian</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="mf">6.0</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gaussian</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="mf">6.0</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">sigma_hat</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2696,6 +2740,28 @@ nu &gt; 2.</p>
             </td>
             <td>
                   <code>0.85</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>sigma_hat</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The estimate the sigma^2 prior is calibrated to:
+<code>'least_squares'</code>, the residual standard deviation of a
+least-squares fit, or the standard deviation of y where there are
+not enough rows for one; or <code>'lasso'</code>, the ten-fold
+cross-validated root mean squared error of a Lasso fit at its best
+penalty, for designs with more columns than rows. The second is
+experimental. <code>None</code> is <code>'least_squares'</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -3965,7 +4031,8 @@ definite. Experimental, as the metric it serves.</p>
               <div class="doc-md-description">
                 <p>Dimension-count prior parameter omega; omega / p is the prior
 probability of including a covariate. <code>None</code> resolves to
-min(3, p) at fit. Must satisfy 0 &lt; omega &lt;= p.</p>
+min(3, p) at fit, or to min(1.5, p) under <code>dirichlet_inclusion</code>.
+Must satisfy 0 &lt; omega &lt;= p.</p>
               </div>
             </td>
             <td>
@@ -3977,13 +4044,13 @@ min(3, p) at fit. Must satisfy 0 &lt; omega &lt;= p.</p>
                 <code>inclusion</code>
             </td>
             <td>
-                  <code>(<span title="str">str</span>, <span title="thiessen.params.WeightedInclusion">WeightedInclusion</span> or <span title="thiessen.params.DartInclusion">DartInclusion</span>)</code>
+                  <code><span title="str">str</span> or <span title="option">option</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>The prior weight of each covariate: <code>'uniform'</code>, the published
-prior, <code>weighted_inclusion</code> or <code>dart_inclusion</code>. <code>None</code> is
-<code>'uniform'</code>.</p>
+prior, <code>weighted_inclusion</code>, <code>dart_inclusion</code> or
+<code>dirichlet_inclusion</code>. <code>None</code> is <code>'uniform'</code>.</p>
               </div>
             </td>
             <td>
@@ -4320,10 +4387,8 @@ theta / rho carries a Beta(a, b) prior on theta / (theta + rho), so
 covariates the tessellations do not use lose weight. The sampled
 weights and concentration are <code>FittedModel.inclusion_weights</code> and
 <code>FittedModel.concentrations</code>.</p>
-<p>This is the prior of Linero (2018) carried over from trees. It is not the
-Dirichlet AddiVortes of Stone and Gosling (in preparation), whose subset
-prior draws covariates sequentially without replacement and whose
-weights have an exact Gibbs update by latent augmentation.</p>
+<p>This is the prior of Linero (2018) carried over from trees; the prior of
+Dirichlet AddiVortes is <code>dirichlet_inclusion</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4426,6 +4491,310 @@ Statistical Association</em>, 113(522), 626-636.</p>
 <span class="go">dart_inclusion()</span>
 </code></pre></div>
 
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="thiessen.dirichlet_inclusion" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">thiessen.dirichlet_inclusion</span>
+
+
+<a href="#thiessen.dirichlet_inclusion" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dirichlet_inclusion</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">momentum</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Return the inclusion prior of Dirichlet AddiVortes. Experimental.</p>
+<p>Dirichlet AddiVortes (Stone and Gosling, in preparation), for many
+covariates of which few matter. The weights are a sampled vector
+s ~ Dirichlet(alpha / p, ..., alpha / p) with alpha ~ Gamma(<code>shape</code>,
+<code>rate</code>), and the covariates of a tessellation that uses d of them are
+the first d distinct ones drawn one at a time with weights s. The
+sampled weights and concentration are <code>FittedModel.inclusion_weights</code>
+and <code>FittedModel.concentrations</code>.</p>
+<p>The settings of the paper also set <code>lambda_c=4</code> and calibrate the
+sigma^2 prior with a Lasso fit, <code>gaussian(sigma_hat='lasso')</code>. The
+weights can mix slowly: run several chains and compare them.</p>
+<p>The cost of the prior doubles with each covariate a tessellation uses,
+so the number used is at most 16, and <code>omega</code> at most 6 where the
+design has more than 16 columns.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>shape</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shape of the gamma prior on the concentration alpha.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.5</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rate</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate of the gamma prior on the concentration alpha.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>momentum</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="thiessen.MomentumParams (thiessen.params.MomentumParams)" href="#thiessen.MomentumParams">MomentumParams</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The adaptation of the covariate proposals over the burn-in. <code>None</code>
+proposes the incoming covariate in proportion to its weight. The
+posterior is the same either way.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="thiessen.params.DirichletInclusion">DirichletInclusion</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The option, for <code>StructureParams(inclusion=)</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">thiessen</span><span class="w"> </span><span class="kn">import</span> <span class="n">dirichlet_inclusion</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dirichlet_inclusion</span><span class="p">()</span>
+<span class="go">dirichlet_inclusion()</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="thiessen.MomentumParams" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">thiessen.MomentumParams</span>
+
+
+<a href="#thiessen.MomentumParams" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="thiessen._params.Params">Params</span></code></p>
+
+
+
+        <p>The adaptation of the covariate proposals of <code>dirichlet_inclusion</code>.</p>
+<p>The covariate a move brings into a tessellation is drawn in proportion
+to s_i exp(nu_i) in place of the weight s_i, with nu learnt over the
+burn-in (Stone and Gosling, in preparation). <code>uniform</code> sweeps propose
+the covariate uniformly; each of the next <code>adapt</code> sweeps adds to nu_i
+<code>boost</code> times the acceptance probability of a proposal to use
+covariate i, <code>boost</code> times the rejection probability of a proposal to
+drop it and minus <code>penalty</code> times the acceptance probability of one,
+then multiplies nu by <code>decay</code>; nu is then held at its mean over the
+last <code>average</code> of them. The posterior is that of the unadapted
+proposals. Experimental.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>boost</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The gain of a covariate.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>penalty</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The loss of a covariate.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.08</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>decay</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The factor in (0, 1) nu keeps at each sweep.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.2</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>uniform</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Sweeps of uniform proposals. <code>None</code> is a twentieth of the burn-in.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>adapt</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Sweeps of adaptation. <code>None</code> is three quarters of the burn-in.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>average</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Sweeps nu is averaged over. <code>None</code> is two thirds of <code>adapt</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">thiessen</span><span class="w"> </span><span class="kn">import</span> <span class="n">MomentumParams</span><span class="p">,</span> <span class="n">dirichlet_inclusion</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dirichlet_inclusion</span><span class="p">(</span><span class="n">momentum</span><span class="o">=</span><span class="n">MomentumParams</span><span class="p">(</span><span class="n">boost</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">penalty</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
+<span class="go">dirichlet_inclusion(momentum=MomentumParams(boost=0.6, penalty=0.5))</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
 
     </div>
 
@@ -6441,8 +6810,8 @@ ordinal family and at two categories.</p>
     <div class="doc doc-contents ">
 
         <p>Return the sampled inclusion weight of each covariate per draw.</p>
-<p>Experimental, with <code>dart_inclusion</code>. The prior weight the sampler
-drew, the quantity Linero (2018) reports; not
+<p>Experimental, with <code>dart_inclusion</code> and <code>dirichlet_inclusion</code>. The
+prior weight the sampler drew, the quantity Linero (2018) reports; not
 <code>variable_inclusion_proportions</code>, which counts the usage the
 tessellations realised.</p>
 
@@ -6462,7 +6831,7 @@ tessellations realised.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Each row sums to one. Empty outside the DART prior.</p>
+                <p>Each row sums to one. Empty under another prior.</p>
               </div>
             </td>
           </tr>
@@ -6487,8 +6856,8 @@ tessellations realised.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Return the Dirichlet concentration theta per kept draw.</p>
-<p>Experimental, with <code>dart_inclusion</code>.</p>
+        <p>Return the Dirichlet concentration of the weights per kept draw.</p>
+<p>Experimental, with <code>dart_inclusion</code> and <code>dirichlet_inclusion</code>.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -6506,7 +6875,7 @@ tessellations realised.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Empty outside the DART prior.</p>
+                <p>Empty under another prior.</p>
               </div>
             </td>
           </tr>
