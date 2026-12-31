@@ -201,6 +201,7 @@ pub const CASES: &[Case] = &[
         name: "gaussian",
         build: gaussian,
     },
+    #[cfg(feature = "experimental")]
     Case {
         name: "heteroscedastic",
         build: heteroscedastic,
@@ -270,6 +271,7 @@ fn probit(n: usize, p: usize) -> Workload {
     }
 }
 
+#[cfg(feature = "experimental")]
 fn heteroscedastic(n: usize, p: usize) -> Workload {
     let (x, mean, noise) = friedman(n, p, SEED);
     let y = (0..n)

@@ -77,6 +77,7 @@ test_that("a variance ensemble under the probit family is refused", {
 })
 
 test_that("the ensembles share the geometry declared on mean_params", {
+  skip_if_not(core_experimental())
   control <- thiessen_control(
     mean_params = term_params(geometry = geometry_params(sigma_c = 0.5)),
     variance_params = term_params(tessellations = 4)

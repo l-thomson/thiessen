@@ -49,52 +49,6 @@ is sigma_d^2 per draw, constant across rows; `prediction_interval` and
 `log_likelihood` use N(f_d(x), sigma_d^2); `sigma` is sigma_d on the
 caller's scale.
 
-## Heteroscedastic (`Outcome::Gaussian` with `variance_params.tessellations` above 0)
-
-H-AddiVortes; the structure is that of HBART (Pratola, Chipman, George
-and McCulloch 2020):
-
-    y_i = f(x_i) + s(x_i) e_i,   e_i ~ N(0, 1),
-    f(x) = sum_{j=1}^m g(x; T_j, M_j),   s^2(x) = prod_{j=1}^{m'} v(x; T'_j, V_j),
-
-v(x; T', V) the cell value of the cell of variance tessellation T' that x
-falls in. The mean ensemble is that of the Gaussian model with
-per-observation precision 1 / s^2(x_i); the variance ensemble has
-inverse-gamma cell values and a multiplicative backfit. One sweep updates
-the variance ensemble given the residuals y - f, then the mean ensemble
-(the order of the authors' code; HBART sweeps mean then variance, both
-valid Gibbs orders).
-
-Priors: mean cells mu ~ N(0, sigma_mu^2), sigma_mu = 0.5 / (k sqrt m) on
-the response scaled to [-0.5, 0.5]. Each variance cell
-v ~ Inv-Gamma(nu' / 2, nu' lambda' / 2) with
-
-    lambda' = lambda^(1 / m'),   nu' = 2 / (1 - (1 - 2 / nu)^(1 / m')),
-
-lambda calibrated as for the Gaussian model. These make the prior mean of
-s^2(x), (nu' lambda' / (nu' - 2))^m', equal to nu lambda / (nu - 2), the
-prior mean of the Gaussian model's sigma^2; without the matching the
-product of m' cell values has a mean and spread that grow with m' (HBART
-s. 3.2). nu > 2 is required. The variance ensemble shares lambda_c, omega
-and sigma_c with the mean ensemble; every variance cell starts at
-sigma_hat^(2 / m'), so s^2 starts at sigma_hat^2. Configuration:
-`Config::new().with_m_var(40)`; the paper's m' is 40.
-
-Fitted model: `predict` is the posterior mean of f(x); `predict_variance`
-is s_d^2(x) per draw on the caller's scale (the square of `rbart`'s
-`sdraws`); `prediction_interval` and `log_likelihood` use
-N(f_d(x), s_d^2(x)); `sigma` is empty.
-
-Correspondence with `rbart` (HBART): m = `ntree`, m' = `ntreeh`, k = `k`,
-nu = `overallnu`, sigma_hat = `overallsd`, burn_in = `nskip`, draws =
-`ndpost`; `rbart` places the (nu', lambda') matching on the same
-quantities. With the authors' script: m = `m`, m' = `m_var`, nu = `nu`,
-q = `q`, k = `k`, sigma_c = `sd`, omega = `Omega`, lambda_c =
-`lambda_rate` (the script defaults to 25; the crate's default is 5 for
-every model), burn_in = `burn_in`, draws = `max_iter - burn_in`. The
-script is pre-0.6.8 and the comparison against it is informational
-(`benchmarks/upstream/heteroscedastic_variant.R`).
-
 ## Distances
 
 `Config::metric` names the metric of each covariate column (CRAN
@@ -350,6 +304,52 @@ no closed-form weighted conditional; the probit model composes.
 Validation: known-answer tests of the marginal and the joint draw, SBC
 and Geweke at both sizes, and a broken-sampler fixture dropping the
 determinant term.
+
+### Heteroscedastic (`Outcome::Gaussian` with `variance_params.tessellations` above 0, experimental)
+
+H-AddiVortes; the structure is that of HBART (Pratola, Chipman, George
+and McCulloch 2020):
+
+    y_i = f(x_i) + s(x_i) e_i,   e_i ~ N(0, 1),
+    f(x) = sum_{j=1}^m g(x; T_j, M_j),   s^2(x) = prod_{j=1}^{m'} v(x; T'_j, V_j),
+
+v(x; T', V) the cell value of the cell of variance tessellation T' that x
+falls in. The mean ensemble is that of the Gaussian model with
+per-observation precision 1 / s^2(x_i); the variance ensemble has
+inverse-gamma cell values and a multiplicative backfit. One sweep updates
+the variance ensemble given the residuals y - f, then the mean ensemble
+(the order of the authors' code; HBART sweeps mean then variance, both
+valid Gibbs orders).
+
+Priors: mean cells mu ~ N(0, sigma_mu^2), sigma_mu = 0.5 / (k sqrt m) on
+the response scaled to [-0.5, 0.5]. Each variance cell
+v ~ Inv-Gamma(nu' / 2, nu' lambda' / 2) with
+
+    lambda' = lambda^(1 / m'),   nu' = 2 / (1 - (1 - 2 / nu)^(1 / m')),
+
+lambda calibrated as for the Gaussian model. These make the prior mean of
+s^2(x), (nu' lambda' / (nu' - 2))^m', equal to nu lambda / (nu - 2), the
+prior mean of the Gaussian model's sigma^2; without the matching the
+product of m' cell values has a mean and spread that grow with m' (HBART
+s. 3.2). nu > 2 is required. The variance ensemble shares lambda_c, omega
+and sigma_c with the mean ensemble; every variance cell starts at
+sigma_hat^(2 / m'), so s^2 starts at sigma_hat^2. Configuration:
+`Config::new().with_m_var(40)`; the paper's m' is 40.
+
+Fitted model: `predict` is the posterior mean of f(x); `predict_variance`
+is s_d^2(x) per draw on the caller's scale (the square of `rbart`'s
+`sdraws`); `prediction_interval` and `log_likelihood` use
+N(f_d(x), s_d^2(x)); `sigma` is empty.
+
+Correspondence with `rbart` (HBART): m = `ntree`, m' = `ntreeh`, k = `k`,
+nu = `overallnu`, sigma_hat = `overallsd`, burn_in = `nskip`, draws =
+`ndpost`; `rbart` places the (nu', lambda') matching on the same
+quantities. With the authors' script: m = `m`, m' = `m_var`, nu = `nu`,
+q = `q`, k = `k`, sigma_c = `sd`, omega = `Omega`, lambda_c =
+`lambda_rate` (the script defaults to 25; the crate's default is 5 for
+every model), burn_in = `burn_in`, draws = `max_iter - burn_in`. The
+script is pre-0.6.8 and the comparison against it is informational
+(`benchmarks/upstream/heteroscedastic_variant.R`).
 
 ### Probit (`Outcome::Probit`, experimental)
 

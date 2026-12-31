@@ -3,10 +3,10 @@
 `AddiVortesRegressor` fits the Gaussian model, with the heteroscedastic
 extension when a variance ensemble is attached; `AddiVortesClassifier`
 fits the probit model to two classes and the nominal model to more;
-`XAddiVortesRegressor` fits the Gaussian
-model's ensemble by the XAddiVortes fast fit. The last two are
-experimental: they need a core built with the ``experimental`` feature,
-and raise `RequiresFeatureError` at `fit` without it. All three meet the
+`XAddiVortesRegressor` fits the Gaussian model's ensemble by the
+XAddiVortes fast fit. The extension and the last two are experimental:
+they need a core built with the ``experimental`` feature, and raise
+`RequiresFeatureError` at `fit` without it. All three meet the
 scikit-learn estimator contract, so they compose with `Pipeline`,
 `GridSearchCV`, `cross_val_score` and `sklearn.inspection`, and the
 parameter groups implement ``get_params``/``set_params``, so grid search
@@ -331,8 +331,10 @@ class AddiVortesRegressor(RegressorMixin, _BaseAddiVortes):
     variance_params : TermParams, optional
         The ensemble describing the spread. `None`, the default, keeps the
         spread constant; a positive tessellation count selects the
-        heteroscedastic model, so the residual variance varies with x. The
-        ensembles share one covariate space, declared on `mean_params`.
+        heteroscedastic model, so the residual variance varies with x,
+        and is experimental: it needs a core built with the
+        ``experimental`` feature. The ensembles share one covariate
+        space, declared on `mean_params`.
     mean_params : TermParams, optional
         The ensemble describing the average. `None` takes the core's
         defaults: 200 tessellations, k=3, lambda_c=5, Euclidean geometry.

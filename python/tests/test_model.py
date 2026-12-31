@@ -94,6 +94,7 @@ def test_probit_predicts_probabilities(probit_fixture):
         fitted.prediction_interval(x)
 
 
+@experimental
 def test_heteroscedastic_variance_varies_by_row(gaussian_fixture):
     x, y = gaussian_fixture
     fitted = Model(variance_params=TermParams(tessellations=5), **SMALL).fit(
@@ -197,6 +198,7 @@ def test_validate_reports_the_probit_identification_rule():
         invalid.validate()
 
 
+@experimental
 def test_the_ensembles_share_the_declared_geometry(gaussian_fixture):
     x, y = gaussian_fixture
     fitted = Model(

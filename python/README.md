@@ -23,8 +23,8 @@ Gibbs sampler, and the posterior summaries.
 No implementation of the method existed outside the authors' R code. This
 package provides one with a Rust core, a reproducibility contract that fixes
 the draws for a seed, and the interfaces a Python user expects: a
-scikit-learn estimator and an arviz conversion. The models are Gaussian
-regression and the heteroscedastic variant.
+scikit-learn estimator and an arviz conversion. The model is Gaussian
+regression; the others are experimental.
 
 ## Installation
 
@@ -65,17 +65,16 @@ lower, upper = fitted.credible_interval(x, level=0.9).T
 
 The configuration has four parts, named as the core stores them: an outcome
 family from `gaussian()`, one `TermParams` group per ensemble
-(`mean_params`, and `variance_params` for the heteroscedastic model), and
-the flat run-length settings. Parameters left unset take the core's
-defaults.
+(`mean_params`, and `variance_params` for the experimental
+heteroscedastic model), and the flat run-length settings. Parameters left
+unset take the core's defaults.
 
 ```python
 from thiessen import gaussian
 
-hetero = Model(
+informative = Model(
     outcome=gaussian(nu=10.0),
     mean_params=TermParams(tessellations=200, lambda_c=25.0),
-    variance_params=TermParams(tessellations=40),
 )
 ```
 
@@ -169,14 +168,15 @@ The sampler runs one chain, so every group has a chain dimension of one.
 
 ## Models and the stable surface
 
-The family is `gaussian()`, and attaching `variance_params` with a positive
-tessellation count to it selects the heteroscedastic model: the models of
-Stone and Gosling (2025). Everything else the core crate adds, the binary
-probit model included, sits behind its `experimental` Cargo feature, which this package does not
-enable, so a configuration or a saved model naming such an option is rejected
-with the core's message naming the feature. The table of experimental items and
-their status is `docs/experimental.md` in the repository. A graduated item is
-exposed here as any other option, with no separate opt-in.
+The family is `gaussian()`, the model of Stone and Gosling (2025).
+Everything else the core crate adds sits behind its `experimental` Cargo
+feature, which this package does not enable: the heteroscedastic model,
+selected by `variance_params` with a positive tessellation count, and the
+binary probit model are among them. A configuration or a saved model naming
+such an option is rejected with the core's message naming the feature. The
+table of experimental items and their status is `docs/experimental.md` in the
+repository. A graduated item is exposed here as any other option, with no
+separate opt-in.
 
 ## Documentation
 

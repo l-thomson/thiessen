@@ -185,8 +185,7 @@ static document. Reporting does not change the draws.
 
 ## Where next
 
-- [Gaussian regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.html) and
-  [H-AddiVortes](https://l-thomson.github.io/thiessen/r/articles/h-addivortes.html): one page per published model, with
+- [Gaussian regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.html): the published model, with
   the likelihood, the priors and a worked example against a known
   truth. [Model description](model-description.html) holds the
   notation and the symbol-to-argument table.

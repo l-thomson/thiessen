@@ -17,9 +17,9 @@
 //! against tessellations), so its posteriors are close but not equal;
 //! the report is the record.
 
-use thiessen::{fit, Config, Data};
-#[cfg(feature = "experimental")]
-use thiessen::{Outcome, ProbitParams};
+#![cfg(feature = "experimental")]
+
+use thiessen::{fit, Config, Data, Outcome, ProbitParams};
 
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/variants");
 
@@ -59,7 +59,6 @@ fn parse_summary(path: &str) -> Vec<(String, f64, f64)> {
 }
 
 /// Covariate columns, then time and delta, one header line.
-#[cfg(feature = "experimental")]
 fn parse_survival_data(path: &str) -> (Data, Vec<f64>, Vec<bool>) {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let mut lines = text.lines();
@@ -120,7 +119,6 @@ fn report(name: &str, script: &[(String, f64, f64)], ours: &[(String, f64, f64)]
 /// Both sides: m = 50, 200 burn-in sweeps, 1000 kept draws, k = 3,
 /// sigma_c = 0.8, omega = 3, lambda_c = 5. The script has no offset and a
 /// fixed scale, so the crate runs with offset 0 and tau = 3 / k = 1.
-#[cfg(feature = "experimental")]
 #[test]
 #[ignore = "informational; needs the output of benchmarks/upstream/binary_variant.R"]
 fn probit_friedman_against_the_binary_script() {
@@ -191,7 +189,6 @@ fn heteroscedastic_friedman_against_the_script() {
 /// sigma_c = 0.8, omega = 3, lambda_c = 5; the script sets abart to the
 /// same tree count and k. The sigma^2 priors differ where the surfaces
 /// do (sigdf = 3, sigquant = 0.90 against nu = 6, q = 0.85).
-#[cfg(feature = "experimental")]
 #[test]
 #[ignore = "informational; needs the output of benchmarks/upstream/aft_abart.R"]
 fn aft_friedman_against_abart() {

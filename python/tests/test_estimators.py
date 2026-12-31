@@ -93,6 +93,7 @@ def test_regressor_prediction_interval_brackets_the_mean(gaussian_fixture):
     assert np.all(mean <= interval[:, 1])
 
 
+@experimental
 def test_heteroscedastic_model(gaussian_fixture):
     x, y = gaussian_fixture
     model = AddiVortesRegressor(

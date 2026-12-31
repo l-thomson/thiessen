@@ -1,13 +1,13 @@
 # Experimental items
 
-The stable surface is the method as published: the models and components
-of Stone and Gosling (2025) and of CRAN AddiVortes, less the binary
-probit model. Everything else the crate adds is compiled only with the
-Cargo feature `experimental`, is tested to the same standard, and is
-outside the semver promise: its configuration surface and sampled values
-may change in any release, with a changelog line. Enabling the feature
-does not change the draws of a configuration that uses no experimental
-option.
+The stable surface is the method as published: the Gaussian model and
+components of Stone and Gosling (2025, JCGS) and of CRAN AddiVortes.
+Everything else the crate adds, the heteroscedastic and binary probit
+models included, is available only with the Cargo feature
+`experimental`, is tested to the same standard, and is outside the
+semver promise: its configuration surface and sampled values may change
+in any release, with a changelog line. Enabling the feature does not
+change the draws of a configuration that uses no experimental option.
 
 The Python and R packages build the core without the feature by default,
 and every released artefact ships that way. The opt-in is a build-time
@@ -31,7 +31,10 @@ bindings whatever the build carries, so a script naming one is portable,
 and the core's entry points for the gated models (`fit_aft`,
 `Sampler::aft`, `Fitted::predict_category_probabilities` and their
 siblings) exist in every build and return the same error without the
-feature, so a binding wraps one surface.
+feature, so a binding wraps one surface. `variance_params` is a field of
+the configuration in every build, and the sampler code behind it is
+shared: without the feature `Config::validate` rejects a
+`variance_params.tessellations` above 0.
 A fit saved from a build with the feature does not load in one without
 it.
 
@@ -58,6 +61,7 @@ states the policy.
 | Lasso calibration of the sigma^2 prior | prior calibration | `outcome.gaussian.sigma_hat` entry `"lasso"` | `gaussian_outcome(sigma_hat = "lasso")` | `gaussian(sigma_hat="lasso")` | unreleased | `cv.glmnet` reference values | experimental | [#200](https://github.com/l-thomson/thiessen/pull/200) |
 | Linear cell basis | cell basis (model-grade validation) | `mean_params.cell.basis` entry `"linear"` | `term_params(cell = cell_params(basis = "linear"))` | `TermParams(cell=CellParams(basis="linear"))` | 0.3.0 | known answer; SBC and Geweke, both sizes; broken-sampler fixture | experimental | [#68](https://github.com/l-thomson/thiessen/pull/68) |
 | Soft membership | membership rule (model-grade validation) | `mean_params.geometry.membership` entry `{"soft": {"rate": ...}}` | `geometry_params(membership = soft_membership())` | `GeometryParams(membership=soft_membership())` | 0.3.0 | known answer; SBC and Geweke, both sizes; broken-sampler fixture | experimental | [#78](https://github.com/l-thomson/thiessen/pull/78) |
+| Variance ensemble (H-AddiVortes; Stone and Gosling 2025, arXiv:2503.13037) | second ensemble (model-grade validation) | `variance_params.tessellations` above 0 | `thiessen_control(variance_params = term_params(tessellations = 40))` | `Model(variance_params=TermParams(tessellations=40))`, `AddiVortesRegressor(variance_params=)` | 0.4.0 | known answer (cell-mean quadrature at m' = 1); SBC and Geweke, both sizes; broken-sampler fixture; simulation recovery; stored chain | experimental | [#202](https://github.com/l-thomson/thiessen/pull/202) |
 | Probit outcome (Binary AddiVortes; Stone, Ogundimu and Gosling 2025) | outcome model (model-grade validation) | `outcome` entry `{"probit": {"offset": ..., "offset_sd": ..., "tau": ..., "tau_shape": ..., "tau_scale": ..., "joint_updates": ...}}` | `addivortes(x, factor)` with two levels, `probit_outcome()` | `AddiVortesClassifier`; `Model().fit(X, y)` with a boolean array, `probit()` | 0.4.0 | known answer (quadrature over tau^2, c and a cell value); SBC and Geweke, both sizes, tau^2 and c covered, with and without the joint updates; broken-sampler fixture; simulation recovery; stored chain | experimental | [#198](https://github.com/l-thomson/thiessen/pull/198), [#199](https://github.com/l-thomson/thiessen/pull/199) |
 | Tobit outcome | outcome model (model-grade validation) | `outcome` entry `{"tobit": {"lower": ..., "upper": ...}}` | `thiessen_control(outcome = tobit_outcome(lower = 0))` | `Model(outcome=tobit(lower=0.0))` | 0.3.0 | known answer (censored-likelihood quadrature); SBC and Geweke, both sizes | experimental | [#81](https://github.com/l-thomson/thiessen/pull/81) |
 | AFT outcome | outcome model (model-grade validation) | `outcome` entry `{"aft": {}}` with `fit_aft(x, times, events)` | `addivortes(x, Surv(time, event))`, `aft_outcome()` | `Model().fit(X, Surv.from_arrays(event, time))`, `aft()` | 0.3.0 | known answer (censored-likelihood quadrature); SBC and Geweke, both sizes; informational `abart` comparison | experimental | [#82](https://github.com/l-thomson/thiessen/pull/82) |

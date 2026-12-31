@@ -2,6 +2,8 @@
 //! contract, prediction semantics, the prior of s^2, and recovery of a
 //! known generating process.
 
+#![cfg(feature = "experimental")]
+
 mod common;
 use common::TestRng;
 use thiessen::{fit, Config, Data, Error, Sampler};
@@ -41,7 +43,6 @@ fn hyperparameters_are_validated_at_the_boundary() {
 
 /// The ensemble needs a sampled scale: rejected under probit, at config
 /// assembly and before data.
-#[cfg(feature = "experimental")]
 #[test]
 fn a_fixed_latent_scale_rejects_the_ensemble() {
     assert!(matches!(

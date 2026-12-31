@@ -56,7 +56,7 @@ fn fitted(name: &str) -> (Fitted, Data) {
 }
 
 #[library_benchmark]
-#[benches::models(args = ["gaussian", "heteroscedastic"], setup = sampler)]
+#[benches::models(args = ["gaussian"], setup = sampler)]
 fn sweep(mut sampler: Sampler) {
     sampler.step();
     black_box(sampler);
@@ -74,7 +74,7 @@ fn sweep_scaling(mut sampler: Sampler) {
 }
 
 #[library_benchmark]
-#[benches::models(args = ["gaussian", "heteroscedastic"], setup = fitted)]
+#[benches::models(args = ["gaussian"], setup = fitted)]
 fn predict(input: (Fitted, Data)) {
     let (fitted, x) = input;
     black_box(fitted.predict(&x).unwrap());
@@ -100,5 +100,5 @@ main!(
 
 // The macro arguments above are literals; these fail the build when the
 // registry grows and this file has not kept up.
-const _: () = assert!(cfg!(feature = "experimental") || CASES.len() == 2);
+const _: () = assert!(cfg!(feature = "experimental") || CASES.len() == 1);
 const _: () = assert!(SCALING_P.len() == 3);

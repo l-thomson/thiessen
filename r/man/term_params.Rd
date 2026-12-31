@@ -17,7 +17,8 @@ term_params(
 \item{tessellations}{Number of tessellations in the ensemble. \code{NULL},
 the default, resolves at fit to 200 as \code{mean_params} and to 0 as
 \code{variance_params}; a positive count as \code{variance_params} selects the
-heteroscedastic model (the paper's count is 40).}
+heteroscedastic model (the paper's count is 40), which is
+experimental.}
 
 \item{k}{Cell-value prior spread k: sigma_mu = w / (k sqrt(m)) with the
 half-width w the outcome family owns (Chipman, George and McCulloch

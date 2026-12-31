@@ -65,14 +65,15 @@ and a heteroscedastic variance model.
 Bayesian causal forests with a low-level interface for custom
 sampling loops and a multi-chain page with R-hat and effective sample
 sizes; its `bart()` also takes a `variance_forest_params` for a
-heteroscedastic model, as `variance_params` does here.
+heteroscedastic model, as the experimental `variance_params` does here.
 
 [bartMachine](https://cran.r-project.org/package=bartMachine)
 (Kapelner and Bleich 2016) fits continuous and binary BART in Java,
 with variable-selection procedures this package does not have.
 
 [rbart](https://cran.r-project.org/package=rbart) (Pratola and others)
-is HBART, the heteroscedastic tree model that H-AddiVortes follows;
+is HBART, the heteroscedastic tree model that H-AddiVortes
+(experimental here) follows;
 `rbart::rbart(ntreeh = )` is `variance_params` here.
 
 ## The Python package

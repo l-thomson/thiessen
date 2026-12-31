@@ -16,6 +16,7 @@ test_that("the diagnostics carry one row per draw", {
 })
 
 test_that("the sigma column is absent where the model has no sigma", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
 
   heteroscedastic <- addivortes(
@@ -26,7 +27,6 @@ test_that("the sigma column is absent where the model has no sigma", {
 
   expect_false("sigma" %in% names(thiessen_diagnostics(heteroscedastic)))
 
-  skip_if_not(core_experimental())
   y <- as.numeric(fixture$y > stats::median(fixture$y))
   probit <- addivortes(
     fixture$x, y, small_control(outcome = probit_outcome()), seed = 1,

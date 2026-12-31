@@ -142,10 +142,11 @@ no sampled-values line.
 
 ## Stable and experimental
 
-The published method is stable: the models and components of Stone and
-Gosling (2025) and of CRAN AddiVortes, less the binary probit model.
-Everything else is experimental and is compiled only with the
-`experimental` Cargo feature, under `#[cfg(feature = "experimental")]`,
+The published method is stable: the Gaussian model and components of
+Stone and Gosling (2025, JCGS) and of CRAN AddiVortes. Everything else,
+the heteroscedastic and binary probit models included, is experimental
+and is available only with the `experimental` Cargo feature, under
+`#[cfg(feature = "experimental")]` or a check in `Config::validate`,
 with a row in [docs/experimental.md](docs/experimental.md). Experimental
 items meet the same acceptance criteria as the published models (known answer where one
 exists, SBC and Geweke calibration at two sizes, simulation recovery,

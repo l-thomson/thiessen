@@ -144,7 +144,7 @@ and pools their draws in chain order.
   changelog line. `tests/determinism.rs` and the chains under
   `tests/chains/` check this bit for bit on the reference target.
 - The experimental gate. Items outside the published method are
-  compiled only with the Cargo feature `experimental`. A configuration
+  available only with the Cargo feature `experimental`. A configuration
   or a saved fit that names one fails `Config::validate` in a build
   without the feature, with `Error::RequiresFeature`, and the bindings
   map that error to their own condition types. Enabling the feature

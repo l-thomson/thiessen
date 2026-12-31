@@ -129,6 +129,7 @@ fn one_nominal_chain_pools_from_its_sums_exactly() {
     one_chain_pools_exactly(&config, &x, &labels);
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn one_heteroscedastic_chain_pools_from_its_sums_exactly() {
     let (config, x, y) = fixture();

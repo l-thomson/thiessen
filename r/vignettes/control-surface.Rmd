@@ -32,7 +32,8 @@ prior's degrees of freedom and calibration quantile. The suffix keeps
 `gaussian_outcome()` from masking `stats::gaussian()`, which `glm()` takes,
 and every family carries it rather than only the one that would clash.
 Attaching `variance_params` with a positive tessellation count extends the
-Gaussian family to the heteroscedastic model. `outcome` left `NULL`, the
+Gaussian family to the heteroscedastic model, which needs the experimental
+build. `outcome` left `NULL`, the
 default, takes the family from the response at fit: a numeric vector the
 Gaussian family, with the experimental families selected by their own
 response shapes, a two-level factor the probit family among them
@@ -97,10 +98,7 @@ construction, with the reason kept:
 
 ```{r, error = TRUE}
 thiessen_control(outcome = gaussian_outcome(q = 1.5))
-thiessen_control(
-  outcome = gaussian_outcome(nu = 2),
-  variance_params = term_params(tessellations = 40)
-)
+thiessen_control(mean_params = term_params(lambda_c = 0))
 ```
 
 An unknown name in any group is an ordinary unused-argument error, since

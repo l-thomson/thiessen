@@ -114,6 +114,12 @@ catalogue_rows <- function() {
       },
       y = y
     ),
+    heteroscedastic = list(
+      control = function() {
+        small_control(variance_params = term_params(tessellations = 4))
+      },
+      y = y
+    ),
     probit = list(
       control = function() small_control(),
       y = factor(y >= stats::median(y))

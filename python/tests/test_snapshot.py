@@ -83,6 +83,7 @@ def test_probit_draws_equal_the_core_snapshot(gaussian_fixture):
     np.testing.assert_array_equal(fitted.predict_latent(x[POINTS]), stored[:, 2:])
 
 
+@experimental
 @reference_target
 @pytest.mark.skipif(not SNAPSHOT.is_file(), reason="snapshot not in the source tree")
 def test_heteroscedastic_draws_equal_the_core_snapshot(gaussian_fixture):

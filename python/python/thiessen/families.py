@@ -7,10 +7,10 @@ binary classification. The returned object carries its parameters and
 serialises as the configuration's ``outcome`` group, so the constructor
 arguments and the stored form share one set of names.
 
-`gaussian` is the published model of Stone and Gosling (2025). The
-families below it are experimental: the core compiles them
-only with its ``experimental`` Cargo feature, so their constructors exist
-in every build but a configuration naming one is rejected with
+`gaussian` is the published model of Stone and Gosling (2025). Its
+heteroscedastic extension and the families below it are experimental and
+need a core with the ``experimental`` Cargo feature. The constructors exist
+in every build, but a configuration naming a gated item is rejected with
 `RequiresFeatureError` unless the extension was built with
 ``--features experimental``. An experimental family sits outside semantic
 versioning, its configuration and the values it draws may change in any
@@ -308,7 +308,8 @@ def gaussian(
 
     One sigma^2 is drawn per sweep. Attaching a variance ensemble
     (``variance_params`` with a positive tessellation count) makes the
-    model heteroscedastic, so the residual variance varies with x.
+    model heteroscedastic, so the residual variance varies with x; that
+    model is experimental.
 
     Parameters
     ----------

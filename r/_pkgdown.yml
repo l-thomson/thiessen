@@ -15,13 +15,12 @@ articles:
 - title: Models
   navbar: Models
   desc: >
-    One page per published model, each on the same template: the
-    likelihood, the priors, what a fit returns, and a worked example
-    against a known truth. The diabetes page fits real data. The model
-    description page holds the notation the others cite.
+    The published model: the likelihood, the priors, what a fit returns,
+    and a worked example against a known truth. The diabetes page fits
+    real data. The model description page holds the notation the others
+    cite.
   contents:
   - articles/gaussian
-  - articles/h-addivortes
   - articles/diabetes
   - model-description
 - title: Using a fit
@@ -39,9 +38,10 @@ articles:
 - title: Experimental
   navbar: Experimental
   desc: >
-    Compiled only into a core built with its `experimental` feature and
+    Available only in a build with the core's `experimental` feature and
     outside semantic versioning; see `experimental_outcomes`.
   contents:
+  - articles/h-addivortes
   - articles/binary-addivortes
   - articles/fast-fits
 - title: Building your own model

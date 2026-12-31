@@ -103,6 +103,7 @@ test_that("sigma is one under the probit model", {
 })
 
 test_that("the heteroscedastic model has no single residual scale", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
 
   fit <- addivortes(
@@ -135,6 +136,7 @@ test_that("summary carries the residual and sigma quantiles", {
 })
 
 test_that("summary reports no sigma where the model has none", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
 
   fit <- addivortes(
@@ -161,6 +163,7 @@ test_that("plot draws the traces and returns the fit invisibly", {
 })
 
 test_that("plot covers a model with no sigma", {
+  skip_if_not(core_experimental())
   fixture <- small_fixture()
   fit <- addivortes(
     fixture$x, fixture$y,

@@ -2157,6 +2157,7 @@ mod tests {
         (fit(&config, &x, &labels, 42).unwrap(), x, labels)
     }
 
+    #[cfg(feature = "experimental")]
     fn fitted_heteroscedastic() -> (Fitted, Data, Vec<f64>) {
         let (x, y) = data();
         let config = small().with_m_var(5);
@@ -2238,6 +2239,7 @@ mod tests {
         assert!(model.in_sample_rmse() < (share * (1.0 - share)).sqrt());
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
     fn heteroscedastic_surface() {
         let (model, x, y) = fitted_heteroscedastic();
@@ -2299,6 +2301,7 @@ mod tests {
     fn serde_round_trip_preserves_predictions() {
         let fits = [
             fitted(),
+            #[cfg(feature = "experimental")]
             fitted_heteroscedastic(),
             #[cfg(feature = "experimental")]
             fitted_probit(),
@@ -2313,16 +2316,21 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "experimental")]
     #[test]
-    fn loading_validates_the_model_specific_parts() {
-        let (gaussian, _, _) = fitted();
+    fn loading_rejects_the_wrong_variance_count() {
         let (hetero, _, _) = fitted_heteroscedastic();
-        let json = |m: &Fitted| serde_json::to_string(m).unwrap();
-        // A heteroscedastic payload with the wrong variance count.
-        let wrong = json(&hetero).replace("\"tessellations\":5", "\"tessellations\":6");
-        assert_ne!(wrong, json(&hetero));
+        let json = serde_json::to_string(&hetero).unwrap();
+        let wrong = json.replace("\"tessellations\":5", "\"tessellations\":6");
+        assert_ne!(wrong, json);
         assert!(serde_json::from_str::<Fitted>(&wrong).is_err());
-        // A Gaussian payload without the variance field (a pre-0.2 save).
+    }
+
+    /// A Gaussian payload without the variance field (a pre-0.2 save).
+    #[test]
+    fn loading_accepts_a_payload_without_the_variance_field() {
+        let (gaussian, _, _) = fitted();
+        let json = |m: &Fitted| serde_json::to_string(m).unwrap();
         let old = json(&gaussian).replace(",\"variance_tessellations\":[]", "");
         assert_ne!(old, json(&gaussian));
         assert_eq!(serde_json::from_str::<Fitted>(&old).unwrap(), gaussian);

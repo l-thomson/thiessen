@@ -92,8 +92,8 @@ each be rejected by the small SBC gate. The nightly mutation report is informati
 
 Each binding asserts, on the reference target, that the same seed gives
 the core's stored chain bit-exact through its own surface, for the
-Gaussian and heteroscedastic models and, in an experimental build, the
-probit model, and that a Gaussian fit driven through the sampler API
+Gaussian model and, in an experimental build, the heteroscedastic and
+probit models, and that a Gaussian fit driven through the sampler API
 matches `fit` bit for bit. Parity with the configuration spec is tested
 in both directions: the fully populated surface must be accepted by the core, and every option of the core's
 serialised defaults must be reachable from the surface, with the

@@ -13,11 +13,9 @@
 
 mod common;
 
+use common::{categorical_fixture, fixture, larger_fixture, spherical_fixture, SEED};
 #[cfg(feature = "experimental")]
-use common::probit_fixture;
-use common::{
-    categorical_fixture, fixture, heteroscedastic_fixture, larger_fixture, spherical_fixture, SEED,
-};
+use common::{heteroscedastic_fixture, probit_fixture};
 use thiessen::{Data, Fitted};
 
 /// Rows of the fixture at which f(x) is snapshotted.
@@ -76,6 +74,7 @@ fn render_probit(model: &Fitted, x: &Data) -> String {
 }
 
 /// One line per draw: f(x) then s^2(x) at each point.
+#[cfg(feature = "experimental")]
 fn render_heteroscedastic(model: &Fitted, x: &Data) -> String {
     let draws = model.predict_draws(&points(x)).unwrap();
     let variances = model.predict_variance(&points(x)).unwrap();
@@ -106,6 +105,7 @@ fn reference_target_probit_chain_is_bit_exact() {
     assert_chain("probit", &render_probit(&model, &x));
 }
 
+#[cfg(feature = "experimental")]
 #[cfg(all(target_arch = "x86_64", target_os = "linux", target_env = "gnu"))]
 #[test]
 fn reference_target_heteroscedastic_chain_is_bit_exact() {
@@ -205,6 +205,7 @@ fn categorical_posterior_summaries_match_the_stored_chain() {
     }
 }
 
+#[cfg(feature = "experimental")]
 #[test]
 fn heteroscedastic_posterior_summaries_match_the_stored_chain() {
     let columns = stored_columns("heteroscedastic", 6);

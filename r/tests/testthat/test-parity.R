@@ -23,7 +23,8 @@ full_control <- function() {
       nu = 5, q = 0.9, sigma_hat = "least_squares"
     ),
     mean_params = full_term(8),
-    variance_params = full_term(4),
+    # A count above 0 on this slot needs the experimental feature.
+    variance_params = full_term(if (core_experimental()) 4 else 0),
     general_params = general_params(
       burn_in = 5, draws = 6, thinning = 2, prior_only = TRUE
     )

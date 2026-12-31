@@ -9,7 +9,7 @@
 #' drawn per sweep. Attaching a variance ensemble
 #' (`variance_params = term_params(tessellations = ...)` with a positive
 #' count) makes the model heteroscedastic, so the residual variance varies
-#' with x.
+#' with x; that model is experimental (see [thiessen_control()]).
 #'
 #' @param nu Degrees of freedom nu of the sigma^2 prior,
 #'   sigma^2 ~ nu lambda / chi^2_nu. Default 6. A variance ensemble

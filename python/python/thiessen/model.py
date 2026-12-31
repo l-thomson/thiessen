@@ -64,7 +64,9 @@ class Model(Params):
         The ensemble describing the spread. Default none: the spread is
         constant. A positive tessellation count selects the
         heteroscedastic model and needs the Gaussian family with nu > 2;
-        the paper's count is 40.
+        the paper's count is 40. Experimental: `validate` and `fit` raise
+        `RequiresFeatureError` on one without the core's ``experimental``
+        feature.
     burn_in : int, default=200
         Burn-in sweeps discarded.
     draws : int, default=1000
@@ -99,7 +101,8 @@ class Model(Params):
     >>> model.fit(x, y, random_state=42).predict(x).shape
     (40,)
 
-    The heteroscedastic model attaches a variance ensemble:
+    The heteroscedastic model, which is experimental, attaches a variance
+    ensemble:
 
     >>> hetero = Model(variance_params=TermParams(tessellations=40))
     """

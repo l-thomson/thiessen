@@ -36,6 +36,7 @@ test_that("the probit model exposes no sigma variable", {
 })
 
 test_that("the heteroscedastic model exposes no sigma variable", {
+  skip_if_not(core_experimental())
   skip_if_not_installed("posterior")
   fixture <- small_fixture()
   fit <- addivortes(
