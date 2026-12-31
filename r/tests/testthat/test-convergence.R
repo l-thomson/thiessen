@@ -22,6 +22,24 @@ test_that("two chains carry R-hat and the effective sample sizes", {
   expect_identical(summary(fit)$convergence, fit$convergence)
 })
 
+test_that("the check covers the probit model's scale and intercept", {
+  skip_if_not(core_experimental())
+  fixture <- small_fixture()
+  y <- as.numeric(fixture$y > stats::median(fixture$y))
+  variables <- function(...) {
+    fit <- suppressWarnings(addivortes(
+      fixture$x, y, small_control(outcome = probit_outcome(...)),
+      seed = 1, chains = 2
+    ))
+    fit$convergence$n_variables
+  }
+
+  rows <- variables(tau = 1.5, offset = 0)
+
+  expect_identical(variables(offset = 0), rows + 1L)
+  expect_identical(variables(), rows + 2L)
+})
+
 test_that("a short chain warns and the warning is repeated", {
   fixture <- small_fixture()
 

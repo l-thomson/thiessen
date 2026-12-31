@@ -660,13 +660,13 @@ impl Sampler {
     /// constructor; under [`Sampler::new`] the y-scaling and the lambda
     /// calibration make the prior a function of the data, which
     /// invalidates a joint-distribution test. Under the probit model
-    /// `lambda` is not used; `offset` must then be set on the
-    /// configuration, since Phi^-1(ybar) is a function of the data.
+    /// `lambda` is not used. The ordinal model needs `offset` set, since
+    /// its default is a function of the data.
     ///
     /// # Errors
     ///
     /// [`Sampler::new`], `InvalidHyperparameter` for a non-positive
-    /// `lambda`, and for a probit configuration without `offset`.
+    /// `lambda`, and for `offset` left unset under the ordinal model.
     pub fn pinned_prior(
         config: &Config,
         x: &Data,
@@ -681,14 +681,10 @@ impl Sampler {
             ));
         }
         #[cfg(feature = "experimental")]
-        if matches!(
-            config.outcome,
-            OutcomeConfig::Probit(_) | OutcomeConfig::Ordinal(_)
-        ) && config.offset().is_none()
-        {
+        if matches!(config.outcome, OutcomeConfig::Ordinal(_)) && config.offset().is_none() {
             return Err(crate::error::invalid(
                 "offset",
-                "must be set under the pinned prior of a model with an offset",
+                "must be set under the pinned prior of the ordinal model",
             ));
         }
         Self::build(
@@ -832,26 +828,28 @@ impl Sampler {
             }
         };
         let m = config.mean_tessellations();
-        let half_width = match &config.outcome {
+        let scaled = |half_width| scaler::sigma_mu_sq(half_width, config.mean_params.k, m);
+        let sigma_mu_sq = match &config.outcome {
             #[cfg(feature = "experimental")]
-            OutcomeConfig::Probit(_) => ProbitOutcome::CELL_PRIOR_HALF_WIDTH,
-            OutcomeConfig::Gaussian(_) => GaussianOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::Probit(params) => ProbitOutcome::cell_scale(params).tau_sq() / m as f64,
+            OutcomeConfig::Gaussian(_) => scaled(GaussianOutcome::CELL_PRIOR_HALF_WIDTH),
             #[cfg(not(feature = "experimental"))]
             OutcomeConfig::Gated(gated) => gated.unreachable(),
             #[cfg(feature = "experimental")]
-            OutcomeConfig::Tobit(_) => TobitOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::Tobit(_) => scaled(TobitOutcome::CELL_PRIOR_HALF_WIDTH),
             #[cfg(feature = "experimental")]
-            OutcomeConfig::Aft(_) => AftOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::Aft(_) => scaled(AftOutcome::CELL_PRIOR_HALF_WIDTH),
             #[cfg(feature = "experimental")]
-            OutcomeConfig::IntervalCensored(_) => IntervalCensoredOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::IntervalCensored(_) => {
+                scaled(IntervalCensoredOutcome::CELL_PRIOR_HALF_WIDTH)
+            }
             #[cfg(feature = "experimental")]
-            OutcomeConfig::Ordinal(_) => OrdinalOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::Ordinal(_) => scaled(OrdinalOutcome::CELL_PRIOR_HALF_WIDTH),
             #[cfg(feature = "experimental")]
-            OutcomeConfig::StudentT(_) => StudentTOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::StudentT(_) => scaled(StudentTOutcome::CELL_PRIOR_HALF_WIDTH),
             #[cfg(feature = "experimental")]
-            OutcomeConfig::Laplace(_) => LaplaceOutcome::CELL_PRIOR_HALF_WIDTH,
+            OutcomeConfig::Laplace(_) => scaled(LaplaceOutcome::CELL_PRIOR_HALF_WIDTH),
         };
-        let sigma_mu_sq = scaler::sigma_mu_sq(half_width, config.mean_params.k, m);
         // Both slots declare identical geometry and structure, so the
         // variance prior differs from the mean prior only where its group
         // does.
@@ -924,9 +922,8 @@ impl Sampler {
             #[cfg(not(feature = "experimental"))]
             OutcomeConfig::Gated(gated) => gated.unreachable(),
             #[cfg(feature = "experimental")]
-            OutcomeConfig::Probit(_) => {
-                let mut outcome = ProbitOutcome::new(config.offset(), mean_y);
-                config.set_offset(outcome.offset());
+            OutcomeConfig::Probit(params) => {
+                let mut outcome = ProbitOutcome::new(params, &y_scaled);
                 outcome.init(&y_scaled);
                 Outcome::Probit(outcome)
             }
@@ -1081,7 +1078,38 @@ impl Sampler {
             self.breakage,
         );
         #[cfg(feature = "experimental")]
+        self.update_probit_prior();
+        #[cfg(feature = "experimental")]
         self.update_inclusion();
+    }
+
+    /// The probit model's updates of c and tau (`models/probit.rs`). They
+    /// leave the working response stale: the next sweep redraws it before
+    /// anything conditions on it. Draw order: the normal of c, the gamma
+    /// of tau^2, the uniforms of the slice, the normal of the shift.
+    #[cfg(feature = "experimental")]
+    fn update_probit_prior(&mut self) {
+        let Outcome::Probit(outcome) = &mut self.outcome else {
+            return;
+        };
+        let prior_only = self.config.general_params.prior_only;
+        outcome.draw_offset(&self.y, self.mean.total(), prior_only, &mut self.rng);
+        let m = self.mean.tessellations().len() as f64;
+        let (count, sum_sq) = self.mean.coefficient_sum_sq();
+        #[cfg(test)]
+        if self.breakage == crate::broken::Breakage::UncancelledScaleJacobian {
+            outcome.uncancelled_jacobian = count as f64;
+        }
+        outcome.draw_tau_sq(count, 0.5 * m * sum_sq, &mut self.rng);
+        let factor = outcome.draw_joint_scale(self.mean.total(), prior_only, &mut self.rng);
+        let (cells, sum) = self.mean.cell_value_sum();
+        let scaled_sum = factor.unwrap_or(1.0) * sum;
+        let shift = outcome.draw_joint_shift(cells, scaled_sum, m, &mut self.rng);
+        if factor.is_some() || shift.is_some() {
+            let (factor, shift) = (factor.unwrap_or(1.0), shift.unwrap_or(0.0));
+            self.mean.transform(&self.x, factor, shift / m);
+        }
+        self.mean.set_sigma_mu_sq(outcome.tau_sq() / m);
     }
 
     /// The DART updates: s | dims, theta by a Metropolis step whose
@@ -1417,14 +1445,16 @@ impl Sampler {
         #[cfg(not(feature = "experimental"))]
         let df = None;
         let inclusion = self.inclusion_state().map(|(s, theta)| (s.to_vec(), theta));
-        EnsembleState::new(
-            self.mean.tessellations().to_vec(),
-            variance.unwrap_or_default(),
+        EnsembleState {
+            tessellations: self.mean.tessellations().to_vec(),
+            variance_tessellations: variance.unwrap_or_default(),
             sigma_sq,
             cutpoints,
             df,
+            tau_sq: self.tau_sq(),
+            offset: self.sampled_offset(),
             inclusion,
-        )
+        }
     }
 
     /// Add this draw's mean function at every training row to the fit
@@ -1519,6 +1549,30 @@ impl Sampler {
                 .map(OrdinalOutcome::free_cutpoints)
                 .unwrap_or(&[])
         }
+    }
+
+    /// The current tau^2, the prior variance of f(x), where the probit
+    /// model samples it; `None` otherwise, and in a build without the
+    /// feature. Experimental (`docs/experimental.md`).
+    pub fn tau_sq(&self) -> Option<f64> {
+        #[cfg(not(feature = "experimental"))]
+        return None;
+        #[cfg(feature = "experimental")]
+        self.outcome
+            .as_probit()
+            .and_then(ProbitOutcome::sampled_tau_sq)
+    }
+
+    /// The current intercept c, where the probit model samples it; `None`
+    /// otherwise, and in a build without the feature. Experimental
+    /// (`docs/experimental.md`).
+    pub fn sampled_offset(&self) -> Option<f64> {
+        #[cfg(not(feature = "experimental"))]
+        return None;
+        #[cfg(feature = "experimental")]
+        self.outcome
+            .as_probit()
+            .and_then(ProbitOutcome::sampled_offset)
     }
 
     /// The current error degrees of freedom of the Student-t outcome;
@@ -1726,9 +1780,9 @@ impl Sampler {
     /// whose parts do not match this sampler's model: the tessellation
     /// counts, a dimension outside the columns or repeated, the cell
     /// basis, the membership rule, a non-finite value, a cell no training
-    /// row falls in, a non-positive variance cell or sigma^2, the
-    /// cutpoints, the degrees of freedom or the inclusion state. The
-    /// sampler is unchanged on error.
+    /// row falls in, a non-positive variance cell, sigma^2 or tau^2, a
+    /// non-finite intercept, the cutpoints, the degrees of freedom or the
+    /// inclusion state. The sampler is unchanged on error.
     #[cfg_attr(not(feature = "experimental"), allow(unused_variables))]
     pub fn restore(&mut self, state: &EnsembleState) -> Result<()> {
         #[cfg(not(feature = "experimental"))]
@@ -1767,8 +1821,8 @@ impl Sampler {
                 reason: reason.into(),
             };
             let theirs = previous.config();
-            // The probit and ordinal offsets resolve from the labels, so
-            // the same family with another offset is other data.
+            // The ordinal offset resolves from the labels, so the same
+            // family with another offset is other data.
             let same_family = std::mem::discriminant(&theirs.outcome)
                 == std::mem::discriminant(&self.config.outcome);
             if !same_family {
@@ -1897,6 +1951,27 @@ impl Sampler {
             (None, Some(_)) => return Err(bad("the model draws no degrees of freedom".into())),
             (None, None) => {}
         }
+        let sampled = outcome.as_probit().map_or((false, false), |probit| {
+            (
+                probit.sampled_tau_sq().is_some(),
+                probit.sampled_offset().is_some(),
+            )
+        });
+        if sampled != (state.tau_sq().is_some(), state.offset().is_some()) {
+            return Err(bad(
+                "the state holds tau^2 and the intercept exactly where the model samples them"
+                    .into(),
+            ));
+        }
+        if let Some(v) = state.tau_sq().filter(|v| !(v.is_finite() && *v > 0.0)) {
+            return Err(bad(format!("tau^2 {v} is not positive and finite")));
+        }
+        if let Some(v) = state.offset().filter(|v| !v.is_finite()) {
+            return Err(bad(format!("the intercept {v} is not finite")));
+        }
+        if let Some(probit) = outcome.as_probit_mut() {
+            probit.restore(state.tau_sq(), state.offset());
+        }
         let mut dart = self.dart.clone();
         match (&mut dart, state.inclusion()) {
             (Some(dart), Some((weights, theta))) => {
@@ -1954,6 +2029,9 @@ impl Sampler {
                 })?;
         }
 
+        if let Some(tau_sq) = state.tau_sq() {
+            mean.set_sigma_mu_sq(tau_sq / mean.tessellations().len() as f64);
+        }
         self.mean = mean;
         self.variance = variance;
         self.outcome = outcome;
@@ -2346,13 +2424,16 @@ impl Sampler {
 
 #[cfg(test)]
 impl Sampler {
-    /// One sweep with the structural moves disabled: the noise update, then
-    /// every mean tessellation's cell means | rest. On a fixed tessellation
+    /// One sweep with the structural moves disabled: the noise update,
+    /// every mean tessellation's cell means | rest, then the probit
+    /// model's updates of c and tau. On a fixed tessellation
     /// the chain is the conjugate Gibbs sampler of the known-answer tests.
     pub(crate) fn conjugate_sweep(&mut self) {
         self.update_noise(false);
         self.mean
             .conjugate_sweep(&self.x, &self.y, &self.precision, &mut self.rng);
+        #[cfg(feature = "experimental")]
+        self.update_probit_prior();
     }
 
     /// Replace mean tessellation `j` by `t`, whose cell means must be zero,
@@ -2515,6 +2596,75 @@ mod tests {
         ));
     }
 
+    /// The joint updates rebuild the running fit from the cells they move,
+    /// and a shift of every cell value moves the fit by m times as much,
+    /// under each kind of cell value.
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn the_probit_fit_is_the_sum_of_its_cells() {
+        use crate::config::{Basis, Membership};
+        let (x, labels) = labels(30);
+        let base = small().with_outcome(OutcomeConfig::probit());
+        for config in [
+            base.clone(),
+            base.clone().with_membership(Membership::soft()),
+            base.with_basis(Basis::Linear),
+        ] {
+            let mut sampler = Sampler::new(&config, &x, &labels, 4).unwrap();
+            for _ in 0..200 {
+                sampler.step();
+            }
+            let geometry = sampler.mean.geometry();
+            let offset = sampler.offset();
+            for (i, fit) in sampler.fitted_values().iter().enumerate() {
+                let f: f64 = sampler
+                    .tessellations()
+                    .iter()
+                    .map(|t| t.value_at(sampler.x.row(i), geometry))
+                    .sum();
+                assert!((f + offset - fit).abs() < 1e-10, "{f} {offset} {fit}");
+            }
+            let before = sampler.mean.total().to_vec();
+            sampler.mean.transform(&sampler.x, 1.0, 0.1);
+            for (after, before) in sampler.mean.total().iter().zip(&before) {
+                assert!((after - before - 1.0).abs() < 1e-10, "{before} {after}");
+            }
+        }
+    }
+
+    /// Without the likelihood the chain draws tau^2 and c from their
+    /// priors: E[1 / tau^2] = a / b, E[c] = 0 and Var[c] = offset_sd^2.
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn prior_only_probit_draws_follow_the_priors() {
+        let (x, labels) = labels(30);
+        let params = crate::config::ProbitParams::default()
+            .with_offset_sd(0.5)
+            .with_tau_prior(4.0, 6.0);
+        let config = small()
+            .with_m(2)
+            .with_outcome(OutcomeConfig::Probit(params))
+            .with_prior_only(true);
+        let mut sampler = Sampler::new(&config, &x, &labels, 8).unwrap();
+        let n = 40_000;
+        let (mut precision, mut offset, mut square) = (0.0, 0.0, 0.0);
+        for _ in 0..n {
+            sampler.step();
+            let c = sampler.sampled_offset().unwrap();
+            precision += 1.0 / sampler.tau_sq().unwrap();
+            offset += c;
+            square += c * c;
+        }
+        let n = n as f64;
+        assert!(
+            (precision / n - 4.0 / 6.0).abs() < 0.02,
+            "{}",
+            precision / n
+        );
+        assert!((offset / n).abs() < 0.01, "{}", offset / n);
+        assert!((square / n - 0.25).abs() < 0.01, "{}", square / n);
+    }
+
     #[cfg(feature = "experimental")]
     #[test]
     fn probit_boundary_and_state() {
@@ -2526,15 +2676,12 @@ mod tests {
             Sampler::new(&config, &x, &bad, 1).unwrap_err(),
             Error::InvalidLabel { row: 3 }
         );
-        assert!(Sampler::pinned_prior(&config, &x, &labels, 1.0, 1).is_err());
-        assert!(
-            Sampler::pinned_prior(&config.clone().with_offset(0.0), &x, &labels, 1.0, 1).is_ok()
-        );
+        assert!(Sampler::pinned_prior(&config, &x, &labels, 1.0, 1).is_ok());
 
         let mut sampler = Sampler::new(&config, &x, &labels, 1).unwrap();
-        let share = labels.iter().sum::<f64>() / 30.0;
-        let offset = sampler.config().offset().unwrap();
-        assert!((maths::normal_cdf(offset) - share).abs() < 1e-9);
+        let start = (labels.iter().sum::<f64>() + 0.5) / 31.0;
+        let offset = sampler.sampled_offset().unwrap();
+        assert!((maths::normal_cdf(offset) - start).abs() < 1e-9);
         // The response is unscaled and f starts at 0, so the fitted values
         // start at the offset.
         assert_eq!(sampler.scaler().y_range(), 1.0);
@@ -2542,14 +2689,18 @@ mod tests {
         assert_eq!(sampler.sigma_sq(), 1.0);
         assert_eq!(sampler.noise_variances(), vec![1.0; 30]);
         assert!(sampler.variance_tessellations().is_empty());
-        assert_eq!(
-            sampler.mean.family().sigma_mu_sq,
-            (3.0 / (3.0 * 10f64.sqrt())).powi(2)
-        );
+        // The prior mode of tau^2 over m = 10 tessellations.
+        assert_eq!(sampler.tau_sq(), Some(1.0 / 3.0));
+        assert_eq!(sampler.mean.family().sigma_mu_sq, 1.0 / 3.0 / 10.0);
         for _ in 0..50 {
             sampler.step();
         }
+        let tau_sq = sampler.tau_sq().unwrap();
+        assert_ne!(tau_sq, 1.0 / 3.0);
+        assert_eq!(sampler.mean.family().sigma_mu_sq, tau_sq / 10.0);
         // The latent response has the sign of its label.
+        let offset = sampler.offset();
+        sampler.update_noise(false);
         for (z, &label) in sampler.y.iter().zip(&labels) {
             assert_eq!((z + offset > 0.0), label == 1.0);
         }

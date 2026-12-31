@@ -7,6 +7,8 @@ BART's
 bartMachine
 bayesplot
 Betancourt
+biomet
+Biometrika
 Bleich
 Buerkner
 build's
@@ -50,6 +52,7 @@ ltg
 Margossian
 modeling
 Modrák
+multigrid
 nonlinear
 Ogundimu
 ORCID
@@ -76,6 +79,7 @@ rstantools
 Rtools
 rustc
 rustup
+Sabatti
 SBC
 scikit
 sd

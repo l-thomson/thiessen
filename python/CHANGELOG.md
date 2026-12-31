@@ -8,6 +8,14 @@ the core crate version the package builds against, which
 
 ## [Unreleased]
 
+### Added
+
+- (experimental) `probit()` samples tau, the prior standard deviation of
+  f(x), and the intercept (Stone, Ogundimu and Gosling, 2025), in place of
+  3 / `k` and Phi^-1(ybar); `tau` and `offset` hold either at a value. A `k`
+  other than its default is rejected. `FittedModel.tau` and
+  `FittedModel.offsets` are the draws.
+
 ## [0.4.0] - 2026-12-09
 
 First release, built against the core crate 0.4.0 without its

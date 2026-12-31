@@ -32,6 +32,10 @@ pub(crate) enum Breakage {
     /// the cutpoint chain targets the collapsed likelihood alone.
     #[cfg(feature = "experimental")]
     DroppedCutpointPrior,
+    /// The Jacobian of the joint update of tau and the cell values left
+    /// uncancelled: a factor e^{N t} on its target.
+    #[cfg(feature = "experimental")]
+    UncancelledScaleJacobian,
 }
 
 /// The shift the defect adds to ln alpha for move `m`; `normaliser` is
@@ -76,6 +80,9 @@ pub(crate) fn log_alpha_shift(
         // structural move.
         #[cfg(feature = "experimental")]
         Breakage::DroppedCutpointPrior => 0.0,
+        // Acts in the probit model's joint scale update.
+        #[cfg(feature = "experimental")]
+        Breakage::UncancelledScaleJacobian => 0.0,
     }
 }
 

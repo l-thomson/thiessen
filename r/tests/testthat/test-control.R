@@ -106,9 +106,12 @@ test_that("the outcome constructors print as their calls", {
   expect_identical(
     format(gaussian_outcome()), "gaussian_outcome(nu = 6, q = 0.85)"
   )
-  expect_identical(format(probit_outcome()), "probit_outcome()")
   expect_identical(
-    format(probit_outcome(offset = 0.5)), "probit_outcome(offset = 0.5)"
+    format(probit_outcome(offset = 0.5)),
+    paste0(
+      "probit_outcome(offset = 0.5, offset_sd = 1, tau_shape = 2, ",
+      "tau_scale = 1, joint_updates = TRUE)"
+    )
   )
   expect_output(
     print(gaussian_outcome(nu = 3)), "gaussian_outcome(nu = 3", fixed = TRUE

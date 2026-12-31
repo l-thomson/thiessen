@@ -653,6 +653,31 @@ class FittedModel:
         """
         return self._fitted.sigma()
 
+    def tau(self) -> npt.NDArray[np.float64]:
+        """Return tau, the prior standard deviation of f(x), per kept draw.
+
+        Experimental, with the probit family.
+
+        Returns
+        -------
+        numpy.ndarray of shape (n_draws,)
+            Empty outside the probit family and where it holds tau fixed.
+        """
+        return self._fitted.tau()
+
+    def offsets(self) -> npt.NDArray[np.float64]:
+        """Return the probit intercept per kept draw.
+
+        Experimental, with the probit family.
+
+        Returns
+        -------
+        numpy.ndarray of shape (n_draws,)
+            Empty outside the probit family and where it holds the
+            intercept fixed.
+        """
+        return self._fitted.offsets()
+
     def dfs(self) -> npt.NDArray[np.float64]:
         """Return the error degrees of freedom per kept draw.
 
@@ -766,11 +791,11 @@ class FittedModel:
             The `posterior` group carries `mu`, the mean function per draw,
             the per-draw cell and dimension counts, `sigma` under a model
             with a global sampled scale, and, where the model samples
-            them, `df`, `cutpoint`, `bandwidth`, `inclusion_weight` and
-            `concentration`; `posterior_predictive` and `log_likelihood`
-            carry `y`; `observed_data` carries the response as `y`, or as
-            `time` and `event` under the AFT family and `lower` and
-            `upper` under the interval-censored family.
+            them, `tau`, `offset`, `df`, `cutpoint`, `bandwidth`,
+            `inclusion_weight` and `concentration`; `posterior_predictive`
+            and `log_likelihood` carry `y`; `observed_data` carries the
+            response as `y`, or as `time` and `event` under the AFT family
+            and `lower` and `upper` under the interval-censored family.
 
         Raises
         ------

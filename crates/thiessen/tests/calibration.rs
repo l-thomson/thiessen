@@ -16,7 +16,7 @@ mod common;
 use common::TestRng;
 use std::f64::consts::PI;
 #[cfg(feature = "experimental")]
-use thiessen::{Basis, GowerKind, Inclusion, Membership};
+use thiessen::{Basis, GowerKind, Inclusion, Membership, ProbitParams};
 use thiessen::{Config, Data, Metric, Sampler};
 
 /// Quantities of the Gaussian model, in column order: sigma^2, total cells
@@ -24,10 +24,12 @@ use thiessen::{Config, Data, Metric, Sampler};
 /// training rows, and the mean of the generated response. SBC ranks the
 /// theta functions (the first `n_sbc`); the Geweke test compares all.
 const GAUSSIAN_QUANTITIES: [&str; 7] = ["sigma_sq", "cells", "dims", "f_a", "f_b", "f_c", "y_mean"];
-/// Quantities of the probit model: no sigma^2; f is the latent mean
-/// c + f(x); y_mean is the share of ones.
+/// Quantities of the probit model: no sigma^2; tau^2 and the intercept c;
+/// f is the latent mean c + f(x); y_mean is the share of ones.
 #[cfg(feature = "experimental")]
-const PROBIT_QUANTITIES: [&str; 6] = ["cells", "dims", "f_a", "f_b", "f_c", "y_mean"];
+const PROBIT_QUANTITIES: [&str; 8] = [
+    "tau_sq", "offset", "cells", "dims", "f_a", "f_b", "f_c", "y_mean",
+];
 
 /// Quantities of the ordinal model: the probit model's plus the two
 /// interior cutpoints of K = 4.
@@ -75,9 +77,9 @@ fn gaussian_prior(config: &Config) -> (f64, f64) {
 /// Significance 0.01 per test family, Bonferroni-split across the
 /// quantities. Gaussian: alpha' = 0.01 / 6 for SBC (chi^2_19 42.198,
 /// chi^2_99 145.404), 0.01 / 7 for Geweke (chi^2_7 23.440, chi^2_3
-/// 15.510). The probit model has fewer quantities and uses the Gaussian
-/// values, which are then conservative. Heteroscedastic: 0.01 / 9 for
-/// SBC (43.488, 147.655), 0.01 / 10 for Geweke (24.322, 16.266).
+/// 15.510). Heteroscedastic: 0.01 / 9 for SBC (43.488, 147.655), 0.01 / 10
+/// for Geweke (24.322, 16.266). A model with fewer quantities than its
+/// gates allow for is tested at a smaller level.
 struct Gates {
     sbc_chi2_df19: f64,
     sbc_chi2_df99: f64,
@@ -267,6 +269,11 @@ struct PriorDraw {
     /// The interior cutpoints of the ordinal model; empty otherwise.
     #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
     cutpoints: Vec<f64>,
+    /// tau^2 of the probit model; None elsewhere.
+    #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
+    tau_sq: Option<f64>,
+    /// The intercept c of the probit and ordinal models; 0 elsewhere.
+    offset: f64,
 }
 
 /// The Gaussian model at the calibration size: n = 50, p = 2, m = 3,
@@ -547,20 +554,32 @@ fn soft_model() -> Model {
 }
 
 /// The probit model at the calibration size: the Gaussian model's rows
-/// and structural prior, offset c = -0.2 fixed, k = 3, no sigma^2.
+/// and structural prior, no sigma^2, tau^2 ~ Inv-Gamma(2, 1) and
+/// c ~ N(0, 1).
 #[cfg(feature = "experimental")]
 fn probit_model() -> Model {
     let gaussian = gaussian_model();
     Model {
         kind: Kind::Probit,
-        config: gaussian
-            .config
-            .with_outcome(thiessen::Outcome::probit())
-            .with_offset(-0.2),
+        config: gaussian.config.with_outcome(thiessen::Outcome::probit()),
         lambda: 1.0,
         quantities: &PROBIT_QUANTITIES,
-        n_sbc: 5,
+        n_sbc: 7,
+        gates: HETEROSCEDASTIC_GATES,
         ..gaussian
+    }
+}
+
+/// The probit model with the conjugate updates of c and tau^2 alone.
+#[cfg(feature = "experimental")]
+fn probit_conjugate_model() -> Model {
+    let probit = probit_model();
+    let params = ProbitParams::default().with_joint_updates(false);
+    Model {
+        config: probit
+            .config
+            .with_outcome(thiessen::Outcome::Probit(params)),
+        ..probit
     }
 }
 
@@ -678,11 +697,12 @@ fn normal_cdf(z: f64) -> f64 {
 }
 
 impl Model {
+    /// The prior standard deviation of a cell value where it is fixed.
     fn sigma_mu(&self) -> f64 {
         let scale = match self.kind {
             Kind::Gaussian | Kind::Heteroscedastic => 0.5,
             #[cfg(feature = "experimental")]
-            Kind::Probit => 3.0,
+            Kind::Probit => unreachable!("the probit model samples tau"),
             #[cfg(feature = "experimental")]
             Kind::Tobit { .. } => 0.5,
             #[cfg(feature = "experimental")]
@@ -699,8 +719,16 @@ impl Model {
         scale / (self.config.mean_params.k * (self.config.mean_tessellations() as f64).sqrt())
     }
 
-    fn offset(&self) -> f64 {
-        self.config.offset().unwrap_or(0.0)
+    /// (tau^2, c) from the prior: tau^2 ~ Inv-Gamma(a, b) and
+    /// c ~ N(0, offset_sd^2) under the probit model.
+    fn prior_scale_and_offset(&self, rng: &mut TestRng) -> (Option<f64>, f64) {
+        #[cfg(feature = "experimental")]
+        if let thiessen::Outcome::Probit(params) = &self.config.outcome {
+            let tau_sq = params.tau_scale / rng.gamma(params.tau_shape);
+            return (Some(tau_sq), params.offset_sd * rng.normal());
+        }
+        let _ = rng;
+        (None, self.config.offset().unwrap_or(0.0))
     }
 
     /// (nu', lambda') of one variance cell.
@@ -788,9 +816,13 @@ impl Model {
     /// a sum of three exponentials); under the heteroscedastic model m'
     /// truncated variance tessellations with Inv-Gamma(nu' / 2,
     /// nu' lambda' / 2) cell values; the probit model's latent variance is
-    /// 1.
+    /// 1 and its cell values N(0, tau^2 / m).
     fn prior_draw(&self, rng: &mut TestRng) -> PriorDraw {
-        let sigma_mu = self.sigma_mu();
+        let (tau_sq, offset) = self.prior_scale_and_offset(rng);
+        let sigma_mu = match tau_sq {
+            Some(tau_sq) => (tau_sq / self.config.mean_tessellations() as f64).sqrt(),
+            None => self.sigma_mu(),
+        };
         // theta from the discrete grid, then s ~ Dirichlet(theta / 2):
         // the engine's prior exactly.
         let dart = self.dart.map(|(a, b, rho)| {
@@ -878,6 +910,8 @@ impl Model {
             variance,
             dart,
             cutpoints,
+            tau_sq,
+            offset,
         }
     }
 
@@ -1071,7 +1105,7 @@ impl Model {
                         f + self.variance_at(draw, i).sqrt() * rng.normal()
                     }
                     #[cfg(feature = "experimental")]
-                    Kind::Probit => f64::from(rng.uniform() < normal_cdf(self.offset() + f)),
+                    Kind::Probit => f64::from(rng.uniform() < normal_cdf(draw.offset + f)),
                     #[cfg(feature = "experimental")]
                     Kind::Tobit { lower, upper } => {
                         (f + self.variance_at(draw, i).sqrt() * rng.normal()).clamp(lower, upper)
@@ -1087,7 +1121,7 @@ impl Model {
                     Kind::IntervalCensored => f + self.variance_at(draw, i).sqrt() * rng.normal(),
                     #[cfg(feature = "experimental")]
                     Kind::Ordinal => {
-                        let z = self.offset() + f + rng.normal();
+                        let z = draw.offset + f + rng.normal();
                         let mut k = 0.0;
                         if z > 0.0 {
                             k = 1.0;
@@ -1119,6 +1153,18 @@ impl Model {
             .collect()
     }
 
+    /// (theta, y) redrawn until y varies: a constant response is rejected
+    /// at the fit boundary.
+    fn varying_draw(&self, rng: &mut TestRng) -> (PriorDraw, Vec<f64>) {
+        loop {
+            let draw = self.prior_draw(rng);
+            let y = self.generate_y(&draw, rng);
+            if y.iter().any(|&v| v != y[0]) {
+                return (draw, y);
+            }
+        }
+    }
+
     /// The quantities of a marginal-conditional draw.
     fn mc_quantities(&self, draw: &PriorDraw, y: &[f64]) -> Vec<f64> {
         let cells: usize = draw
@@ -1135,9 +1181,12 @@ impl Model {
         if self.samples_sigma_sq() {
             out.push(draw.sigma_sq);
         }
+        if let Some(tau_sq) = draw.tau_sq {
+            out.extend([tau_sq, draw.offset]);
+        }
         out.push(cells as f64);
         out.push(dims as f64);
-        out.extend(F_ROWS.iter().map(|&r| self.offset() + self.f_at(draw, r)));
+        out.extend(F_ROWS.iter().map(|&r| draw.offset + self.f_at(draw, r)));
         #[cfg(feature = "experimental")]
         if self.kind == Kind::Ordinal {
             out.extend(draw.cutpoints.iter().copied());
@@ -1168,6 +1217,8 @@ impl Model {
         if self.samples_sigma_sq() {
             out.push(sampler.sigma_sq());
         }
+        out.extend(sampler.tau_sq());
+        out.extend(sampler.sampled_offset());
         out.push(cells as f64);
         out.push(dims as f64);
         out.extend(F_ROWS.iter().map(|&r| fit[r]));
@@ -1340,16 +1391,9 @@ fn sbc_ranks(
     let mut ranks: Vec<Vec<usize>> = (0..model.n_sbc).map(|_| Vec::with_capacity(sims)).collect();
     for sim in 0..sims {
         let mut rng = TestRng(seed ^ (sim as u64).wrapping_mul(0x9E37_79B9));
-        // A constant response is rejected at the fit boundary. Redrawing
-        // (theta, y) until y varies selects on y alone, and the ranks stay
-        // uniform conditional on y.
-        let (draw, y) = loop {
-            let draw = model.prior_draw(&mut rng);
-            let y = model.generate_y(&draw, &mut rng);
-            if y.iter().any(|&v| v != y[0]) {
-                break (draw, y);
-            }
-        };
+        // The redraw selects on y alone, so the ranks stay uniform
+        // conditional on y.
+        let (draw, y) = model.varying_draw(&mut rng);
         let truth = model.mc_quantities(&draw, &y);
         let mut sampler = model.sampler(&y, seed + sim as u64);
         for _ in 0..burn_in {
@@ -1418,6 +1462,14 @@ fn sbc_small_ranks_are_uniform() {
 fn sbc_small_ranks_are_uniform_probit() {
     let model = probit_model();
     let ranks = sbc_ranks(&model, 160, 19, 15, 150, 402);
+    assert_uniform(&model, &ranks, 19);
+}
+
+#[cfg(feature = "experimental")]
+#[test]
+fn sbc_small_ranks_are_uniform_probit_conjugate() {
+    let model = probit_conjugate_model();
+    let ranks = sbc_ranks(&model, 160, 19, 15, 150, 431);
     assert_uniform(&model, &ranks, 19);
 }
 
@@ -1590,6 +1642,17 @@ fn sbc_full_ranks_are_uniform_probit() {
     sbc_full(&probit_model(), "sbc_ranks_probit.csv", 402);
 }
 
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn sbc_full_ranks_are_uniform_probit_conjugate() {
+    sbc_full(
+        &probit_conjugate_model(),
+        "sbc_ranks_probit_conjugate.csv",
+        431,
+    );
+}
+
 #[test]
 #[ignore = "full size, nightly"]
 fn sbc_full_ranks_are_uniform_heteroscedastic() {
@@ -1730,8 +1793,7 @@ fn geweke_samples(
         }
     }
 
-    let first = model.prior_draw(&mut rng);
-    let mut y = model.generate_y(&first, &mut rng);
+    let (_, mut y) = model.varying_draw(&mut rng);
     let mut sampler = model.sampler(&y, seed);
     let mut sc: Vec<Vec<f64>> = (0..n_q).map(|_| Vec::with_capacity(n_sc)).collect();
     let transition = |sampler: &mut Sampler, y: &mut Vec<f64>, rng: &mut TestRng| {
@@ -1858,6 +1920,14 @@ fn geweke_small_simulators_agree_probit() {
     assert_simulators_agree(&model, &mc, &sc);
 }
 
+#[cfg(feature = "experimental")]
+#[test]
+fn geweke_small_simulators_agree_probit_conjugate() {
+    let model = probit_conjugate_model();
+    let (mc, sc) = geweke_samples(&model, 2000, 800, 45, 200, 932);
+    assert_simulators_agree(&model, &mc, &sc);
+}
+
 #[test]
 fn geweke_small_simulators_agree_heteroscedastic() {
     let model = heteroscedastic_model();
@@ -1980,6 +2050,17 @@ fn geweke_full_simulators_agree_probit() {
     geweke_full(&probit_model(), "geweke_samples_probit.csv", 908);
 }
 
+#[cfg(feature = "experimental")]
+#[test]
+#[ignore = "full size, nightly"]
+fn geweke_full_simulators_agree_probit_conjugate() {
+    geweke_full(
+        &probit_conjugate_model(),
+        "geweke_samples_probit_conjugate.csv",
+        932,
+    );
+}
+
 #[test]
 #[ignore = "full size, nightly"]
 fn geweke_full_simulators_agree_heteroscedastic() {
@@ -2086,9 +2167,13 @@ fn write_csv(name: &str, lines: &[String]) {
 #[cfg(feature = "experimental")]
 #[test]
 fn calibrated_configuration_list_is_current() {
-    let entries: [(&str, Model); 20] = [
+    let entries: [(&str, Model); 21] = [
         ("gaussian", gaussian_model()),
         ("probit (experimental)", probit_model()),
+        (
+            "probit, conjugate updates alone (experimental)",
+            probit_conjugate_model(),
+        ),
         ("heteroscedastic", heteroscedastic_model()),
         ("tobit (experimental)", tobit_model()),
         ("aft (experimental)", aft_model()),

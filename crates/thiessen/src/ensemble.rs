@@ -6,6 +6,8 @@
 //! heteroscedastic variance function is a multiplicative ensemble of
 //! [`InverseGammaCells`](crate::cells::InverseGammaCells).
 
+#[cfg(feature = "experimental")]
+use crate::cells::GaussianCells;
 use crate::cells::{CellFamily, Context, Stats};
 use crate::data::Data;
 use crate::geometry::Geometry;
@@ -625,6 +627,59 @@ impl<F: CellFamily> Ensemble<F> {
                 None => tessellation.training_value(cells[i] as usize, x, i),
             };
             total[i] = self.family.total(input[i], partials[i], own);
+        }
+    }
+}
+
+#[cfg(feature = "experimental")]
+impl Ensemble<GaussianCells> {
+    /// Set the prior variance of every coefficient.
+    pub(crate) fn set_sigma_mu_sq(&mut self, sigma_mu_sq: f64) {
+        self.family.sigma_mu_sq = sigma_mu_sq;
+    }
+
+    /// The number of cell values over the ensemble and their sum.
+    pub(crate) fn cell_value_sum(&self) -> (usize, f64) {
+        self.tessellations
+            .iter()
+            .flat_map(|t| &t.mus)
+            .fold((0, 0.0), |(count, sum), &v| (count + 1, sum + v))
+    }
+
+    /// The number of coefficients over the ensemble, slopes included, and
+    /// their sum of squares.
+    pub(crate) fn coefficient_sum_sq(&self) -> (usize, f64) {
+        self.tessellations
+            .iter()
+            .flat_map(|t| t.mus.iter().chain(&t.betas))
+            .fold((0, 0.0), |(count, sum), &v| (count + 1, sum + v * v))
+    }
+
+    /// Multiply every coefficient by `factor`, then add `shift` to every
+    /// cell value. The total is summed again from the cells: a running
+    /// total multiplied in place would have its rounding error multiplied
+    /// by every later factor.
+    pub(crate) fn transform(&mut self, x: &Data, factor: f64, shift: f64) {
+        self.assign(x);
+        for t in &mut self.tessellations {
+            t.mus.iter_mut().for_each(|v| *v = factor * *v + shift);
+            t.betas.iter_mut().for_each(|v| *v *= factor);
+        }
+        self.total.iter_mut().for_each(|v| *v = 0.0);
+        for (t, a) in self.tessellations.iter().zip(&self.assignments) {
+            match t.tau.map(|tau| a.soft_weights(tau)) {
+                Some(weights) => {
+                    let rows = weights.chunks_exact(t.n_cells());
+                    for (slot, row) in self.total.iter_mut().zip(rows) {
+                        *slot += soft_value(&t.mus, row);
+                    }
+                }
+                None => {
+                    for (i, (slot, &cell)) in self.total.iter_mut().zip(&a.cells).enumerate() {
+                        *slot += t.training_value(cell as usize, x, i);
+                    }
+                }
+            }
         }
     }
 }

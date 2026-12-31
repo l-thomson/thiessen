@@ -40,7 +40,9 @@ fn the_cold_init_is_the_cold_fit() {
 mod experimental {
     use super::*;
     use common::TestRng;
-    use thiessen::{Basis, Config, Data, EnsembleState, Inclusion, Init, Membership, Outcome};
+    use thiessen::{
+        Basis, Config, Data, EnsembleState, Inclusion, Init, Membership, Outcome, ProbitParams,
+    };
 
     const N: usize = 80;
 
@@ -160,6 +162,13 @@ mod experimental {
             plain(
                 "probit",
                 base.clone().with_outcome(Outcome::probit()),
+                labels.clone(),
+            ),
+            plain(
+                "probit_fixed",
+                base.clone().with_outcome(Outcome::Probit(
+                    ProbitParams::default().with_tau(1.0).with_offset(0.0),
+                )),
                 labels,
             ),
             plain(

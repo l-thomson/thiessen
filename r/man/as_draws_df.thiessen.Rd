@@ -24,8 +24,9 @@ The variables are \code{mu[i]}, the mean function at training row i; \code{sigma
 where the model has a global residual scale; \code{cell_count} and
 \code{dimension_count}, the mean cells and mean active covariates per mean
 tessellation; and the quantities the experimental models sample where
-the fit has them: \code{df}, the error degrees of freedom under a Student-t
-grid; \code{cutpoint[k]}, the interior cutpoints of the ordinal model;
+the fit has them: \code{tau}, the prior standard deviation of f(x), and
+\code{offset}, the intercept, of the probit model; \code{df}, the error degrees of
+freedom under a Student-t grid; \code{cutpoint[k]}, the interior cutpoints of the ordinal model;
 \code{bandwidth[j]}, the soft-membership bandwidth of tessellation j;
 \code{inclusion_weight[j]} and \code{concentration}, the DART inclusion weight of
 covariate j and the Dirichlet concentration.

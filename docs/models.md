@@ -283,50 +283,63 @@ determinant term.
 
 ### Probit (`Outcome::Probit`, experimental)
 
+Binary AddiVortes (Stone, Ogundimu and Gosling 2025):
+
     y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
 
-Sampler: the data augmentation of Albert and Chib (1993). A latent
-z_i ~ N(c + f(x_i), 1) truncated to the sign of y_i is refreshed before
-each sweep (truncated normal by the Robert 1995 exponential rejection),
-and the mean ensemble is updated as in the Gaussian model with z - c as
-the response and unit variance (Chipman, George and McCulloch 2010,
-s. 4).
+Priors:
 
-Priors: sigma_mu = 3 / (k sqrt m) on the latent scale, so that the prior
-on f(x) puts high probability on [-3, 3] (Chipman, George and McCulloch
-2010, s. 4; BART `pbart`). The response is not scaled; the covariates are
-scaled as in the Gaussian model.
+    mu ~ N(0, tau^2 / m),   tau^2 ~ Inv-Gamma(a, b),   c ~ N(0, offset_sd^2),
 
-Fixed: the latent variance is 1 (not identified in a probit model; no
-sigma^2 is drawn or reported). The offset c is `Config::offset`, default
-Phi^-1(ybar) (BART `binaryOffset`); the initial state is f = 0, the offset
-carrying the mean. Chipman, George and McCulloch (2010) centre at c = 0.
+tau the prior standard deviation of f(x). Defaults a = 2, b = 1 and
+offset_sd = 1; `tau` and `offset` hold tau and c at a value. The response
+is not scaled; the covariates and the structural priors are as in the
+Gaussian model. The latent variance is 1 for identification, so no sigma^2
+is drawn.
 
-| crate      | Binary AddiVortes script | BART `pbart`   |
-|------------|--------------------------|----------------|
-| `m`        | `m`                      | `ntree`        |
-| `k`        | `k`                      | `k`            |
-| `offset`   | none (c = 0)             | `binaryOffset` |
-| `sigma_c`  | `var`                    | none           |
-| `omega`    | `Omega`                  | none           |
-| `lambda_c` | `lambda_rate`            | none           |
-| `burn_in`  | `burn_in`                | `nskip`        |
-| `draws`    | `max_iter - burn_in`     | `ndpost`       |
-| `thinning` |                          | `keepevery`    |
+Sampler: a latent z_i ~ N(c + f(x_i), 1) truncated to the sign of y_i
+(Albert and Chib 1993; Robert 1995), then the ensemble as in the Gaussian
+model with z - c as the response and unit variance, then, N the number of
+cell values,
 
-Defaults stay the crate's (k = 3, m = 200). `pbart` defaults to k = 2 and
-`ntree = 50`; a reader porting settings from BART should set both. The
-authors' script (Adam-Stone2/Binary_AddiVortes at `ffc914b`) uses
-sigma_mu = 3 / (k sqrt m) as here, has no offset, initialises the latent
-fit at ybar (a probability on the wrong scale), and carries the
-structural-move terms CRAN corrected in 0.6.8; its comparison is
-informational (`benchmarks/upstream/binary_variant.R`).
+    c | z, f    ~ N(V sum_i (z_i - f(x_i)), V),   V = 1 / (n + 1 / offset_sd^2)
+    tau^2 | mu  ~ Inv-Gamma(a + N / 2, b + (m / 2) sum mu^2)
+    (tau, mu)  -> (e^t tau, e^t mu)
+    (c, mu)    -> (c - d, mu + d / m)
+
+The last two are generalised Gibbs steps (Liu and Sabatti 2000), added for
+mixing. They leave the posterior invariant; `joint_updates = false` omits
+them. t has the log density
+
+    sum_i ln Phi(s_i (c + e^t f(x_i))) - a ln(tau^2 e^{2t}) - b / (tau^2 e^{2t}),
+
+s_i = 2 y_i - 1, up to a constant, and is drawn by one slice step (Neal
+2003) with z integrated out. d has the normal density
+
+    d ~ N(W (c / offset_sd^2 - sum mu / tau^2), W),
+    W = 1 / (1 / offset_sd^2 + N / (m tau^2)).
+
+Initial state: f = 0, c = Phi^-1((sum y + 1/2) / (n + 1)) and tau^2 at its
+prior mode.
+
+| crate      | BART `pbart`   |
+|------------|----------------|
+| `m`        | `ntree`        |
+| `tau`      | 3 / `k`        |
+| `offset`   | `binaryOffset` |
+| `burn_in`  | `nskip`        |
+| `draws`    | `ndpost`       |
+| `thinning` | `keepevery`    |
+
+m defaults to 200. `pbart` holds tau at 3 / 2 (`k` = 2) and c at
+Phi^-1(ybar), with `ntree` = 50.
 
 Fitted model: `predict` is the posterior mean of P(y = 1 | x) and
 `predict_draws` its per-draw values; `predict_latent` is c + f(x) per
-draw; `credible_interval` is on the probability scale; `log_likelihood`
-is the Bernoulli log-likelihood; `prediction_interval` and
-`predict_variance` return `Error::NotApplicable`; `sigma` is empty;
+draw; `tau` and `offset_draws` are the draws of tau and c, empty where
+they are fixed; `credible_interval` is on the probability scale;
+`log_likelihood` is the Bernoulli log-likelihood; `prediction_interval`
+and `predict_variance` return `Error::NotApplicable`; `sigma` is empty;
 `in_sample_rmse` is the root Brier score. Input: labels in {0, 1} with
 both present; anything else is `Error::InvalidLabel`.
 
@@ -543,8 +556,8 @@ balance. The latent refresh reuses the censoring machinery: category 0
 is the probit draw below 0, category K - 1 the one-sided draw above
 gamma_{K-1}, an interior category the two-sided draw (Robert 1995).
 
-Priors: cell means as the probit model's, sigma_mu = 3 / (k sqrt m) on
-the latent scale; log-gaps delta_k ~ N(0, cutpoint_sd^2) independent,
+Priors: cell means N(0, sigma_mu^2) with sigma_mu = 3 / (k sqrt m) on the
+latent scale, the probit model's with tau fixed at 3 / k; log-gaps delta_k ~ N(0, cutpoint_sd^2) independent,
 `cutpoint_sd` default 1. The response is not scaled. Initial cutpoints
 come from the marginal category shares, gamma_k = c + Phi^-1(share of
 y < k), which puts gamma_1 at 0 exactly; an empty category is
@@ -558,9 +571,9 @@ the scale mode as for the probit model), gamma_1 = 0 and the offset c.
 Correspondence: MCMCpack `MCMCoprobit` fits the linear-model analogue
 with the Cowles (1996) and Albert-Chib (2001) cutpoint updates; the
 BART family has no ordinal model. Two-category data reproduces the
-probit model draw for draw at the same seed: with K = 2 there is no
-interior cutpoint, the MH step consumes no randomness and the refresh
-is the probit draw.
+probit model with `tau` = 3 / k draw for draw at the same seed, up to
+rounding: with K = 2 there is no interior cutpoint, the MH step consumes
+no randomness and the refresh is the probit draw.
 
 Fitted model: `predict` is the posterior mean of the expected category
 E[y | x] = sum_{k >= 1} Phi(c + f(x) - gamma_k) and `predict_draws`
@@ -721,6 +734,11 @@ sizes.
 - Linero, A. R. and Yang, Y. (2018). Bayesian regression tree ensembles
   that adapt to smoothness and sparsity. Journal of the Royal
   Statistical Society Series B 80(5), 1087-1110.
+- Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+  multigrid Monte Carlo for Bayesian computation. Biometrika 87(2),
+  353-369.
+- Neal, R. M. (2003). Slice sampling. The Annals of Statistics 31(3),
+  705-767.
 - Park, T. and Casella, G. (2008). The Bayesian lasso. Journal of the
   American Statistical Association 103(482), 681-686.
 - Polson, N. G., Scott, J. G. and Windle, J. (2013). Bayesian inference
@@ -744,6 +762,10 @@ sizes.
 - Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive
   Voronoi tessellations. Journal of Computational and Graphical
   Statistics 34(3), 859-871.
+- Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary
+  AddiVortes: (Bayesian) additive Voronoi tessellations for binary
+  classification with an application to predicting home mortgage
+  application outcomes. arXiv:2503.21792.
 - Sun, J. (2006). The Statistical Analysis of Interval-censored Failure
   Time Data. Springer.
 - Tobin, J. (1958). Estimation of relationships for limited dependent

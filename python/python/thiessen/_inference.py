@@ -147,6 +147,8 @@ def _to_inference_data(
     # rest outside the experimental item that draws it.
     sampled = {
         "sigma": np.asarray(fitted.sigma()),
+        "tau": np.asarray(fitted.tau()),
+        "offset": np.asarray(fitted.offsets()),
         "df": np.asarray(fitted.dfs()),
         "cutpoint": np.asarray(fitted.cutpoints()),
         "bandwidth": np.asarray(fitted.bandwidths()),

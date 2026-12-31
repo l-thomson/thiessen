@@ -35,7 +35,8 @@ In `tests/known_answer.rs` and unit tests. Cases with
 an independent answer: the conjugate Gibbs chain on a fixed tessellation
 against quadrature over the exact posterior (the Gaussian model's
 sigma^2 and cell means; the probit model's cell means under
-N(mu; 0, sigma_mu^2) Phi(mu)^n1 (1 - Phi(mu))^n0); prior-only draws
+N(mu; 0, sigma_mu^2) Phi(mu)^n1 (1 - Phi(mu))^n0, and jointly with the
+scale tau^2 and the intercept); prior-only draws
 against an independent rejection sampler of the truncated structural
 prior (two-sample chi-squared, alpha 0.001); degenerate inputs against
 the documented error or behaviour. They detect mispriced conditionals;

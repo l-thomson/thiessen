@@ -73,9 +73,9 @@ impl TestRng {
     }
 }
 
-/// The fixed-seed fixture of the probit model: the Gaussian fixture's
-/// design with the response thresholded at its median, so both labels
-/// occur.
+/// The fixed-seed fixture of the probit model, tau and the intercept
+/// sampled: the Gaussian fixture's design with the response thresholded at
+/// its median, so both labels occur.
 #[cfg(feature = "experimental")]
 #[allow(dead_code)]
 pub fn probit_fixture() -> (Config, Data, Vec<f64>) {
@@ -84,7 +84,8 @@ pub fn probit_fixture() -> (Config, Data, Vec<f64>) {
     sorted.sort_by(f64::total_cmp);
     let median = sorted[sorted.len() / 2];
     let labels = y.iter().map(|&v| f64::from(v >= median)).collect();
-    (config.with_outcome(thiessen::Outcome::probit()), x, labels)
+    let config = config.with_outcome(thiessen::Outcome::probit());
+    (config, x, labels)
 }
 
 /// The fixed-seed fixture of the heteroscedastic model: the Gaussian

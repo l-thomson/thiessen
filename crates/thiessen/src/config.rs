@@ -169,7 +169,7 @@ impl Outcome {
         Outcome::Gaussian(GaussianParams::default())
     }
 
-    /// The probit outcome with the offset resolved from the data at fit.
+    /// The probit outcome with tau and the intercept sampled.
     /// Experimental.
     #[cfg(feature = "experimental")]
     pub fn probit() -> Self {
@@ -322,13 +322,85 @@ impl Default for GaussianParams {
 /// The probit outcome's parameters. Experimental.
 #[cfg(feature = "experimental")]
 #[non_exhaustive]
-#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ProbitParams {
-    /// The offset c in P(y = 1 | x) = Phi(c + f(x)). `None` resolves to
-    /// Phi^-1(ybar) at fit (the BART package's `binaryOffset`); the
-    /// resolved value is stored on the fitted model. Default `None`.
+    /// A fixed value of the intercept c in P(y = 1 | x) = Phi(c + f(x)).
+    /// `None`, the default, samples c under c ~ N(0, `offset_sd`^2).
     pub offset: Option<f64>,
+    /// The prior standard deviation of c. Default 1.
+    pub offset_sd: f64,
+    /// tau, the prior standard deviation of f(x): every cell value has the
+    /// prior N(0, tau^2 / m). `None`, the default, samples tau under the
+    /// prior tau^2 ~ Inv-Gamma(`tau_shape`, `tau_scale`). The fixed value
+    /// 3 / k is the prior of BART's `pbart`, whose k is 2.
+    pub tau: Option<f64>,
+    /// The shape a of tau^2 ~ Inv-Gamma(a, b). Default 2.
+    pub tau_shape: f64,
+    /// The scale b of tau^2 ~ Inv-Gamma(a, b), whose mean is b / (a - 1).
+    /// Default 1.
+    pub tau_scale: f64,
+    /// Whether a sweep also moves tau and c jointly with the cell values
+    /// ([`models::probit`](crate::models::probit)). The posterior is the
+    /// same either way. Default true.
+    pub joint_updates: bool,
+}
+
+#[cfg(feature = "experimental")]
+impl Default for ProbitParams {
+    fn default() -> Self {
+        Self {
+            offset: None,
+            offset_sd: 1.0,
+            tau: None,
+            tau_shape: 2.0,
+            tau_scale: 1.0,
+            joint_updates: true,
+        }
+    }
+}
+
+#[cfg(feature = "experimental")]
+impl ProbitParams {
+    /// These parameters with the intercept held at `offset`.
+    #[must_use]
+    pub fn with_offset(mut self, offset: f64) -> Self {
+        self.offset = Some(offset);
+        self
+    }
+
+    /// These parameters with the intercept sampled under
+    /// c ~ N(0, `sd`^2).
+    #[must_use]
+    pub fn with_offset_sd(mut self, sd: f64) -> Self {
+        self.offset = None;
+        self.offset_sd = sd;
+        self
+    }
+
+    /// These parameters with tau held at `tau`.
+    #[must_use]
+    pub fn with_tau(mut self, tau: f64) -> Self {
+        self.tau = Some(tau);
+        self
+    }
+
+    /// These parameters with tau sampled under
+    /// tau^2 ~ Inv-Gamma(`shape`, `scale`).
+    #[must_use]
+    pub fn with_tau_prior(mut self, shape: f64, scale: f64) -> Self {
+        self.tau = None;
+        self.tau_shape = shape;
+        self.tau_scale = scale;
+        self
+    }
+
+    /// These parameters with the joint updates on or off.
+    #[must_use]
+    pub fn with_joint_updates(mut self, on: bool) -> Self {
+        self.joint_updates = on;
+        self
+    }
 }
 
 /// The tobit outcome's parameters: the censoring limits and the sigma^2
@@ -580,7 +652,8 @@ pub struct TermParams {
     pub tessellations: Option<usize>,
     /// Cell-value prior spread k: sigma_mu = w / (k sqrt m) with the
     /// half-width w the outcome model owns. Default 3. The variance
-    /// ensemble's inverse-gamma cells do not use it.
+    /// ensemble's inverse-gamma cells do not use it, and the probit model,
+    /// whose scale is tau, rejects another value.
     pub k: f64,
     /// Cell-count prior rate lambda_c: b - 1 ~ Poisson(lambda_c). Default
     /// 5, following AddiVortes >= 0.6.8; the paper reports 25
@@ -1079,7 +1152,7 @@ impl Config {
         self
     }
 
-    /// The offset c of an outcome with one (the probit and ordinal
+    /// A fixed offset c of an outcome with one (the probit and ordinal
     /// models); no effect under another outcome. Experimental.
     #[cfg(feature = "experimental")]
     #[must_use]
@@ -1250,8 +1323,8 @@ impl Config {
         self.variance_params.variance_tessellations()
     }
 
-    /// The offset c, where the outcome has one (the probit and ordinal
-    /// models).
+    /// The fixed offset c of the probit and ordinal models; `None` where
+    /// the probit model samples it.
     pub fn offset(&self) -> Option<f64> {
         match &self.outcome {
             #[cfg(feature = "experimental")]
@@ -1262,13 +1335,11 @@ impl Config {
         }
     }
 
-    /// The resolved offset, written back at fit.
+    /// The resolved offset of the ordinal model, written back at fit.
     #[cfg(feature = "experimental")]
     pub(crate) fn set_offset(&mut self, offset: f64) {
-        match &mut self.outcome {
-            Outcome::Probit(params) => params.offset = Some(offset),
-            Outcome::Ordinal(params) => params.offset = Some(offset),
-            _ => {}
+        if let Outcome::Ordinal(params) = &mut self.outcome {
+            params.offset = Some(offset);
         }
     }
 
@@ -1470,6 +1541,19 @@ impl Config {
             }
             #[cfg(feature = "experimental")]
             Outcome::Probit(params) => {
+                if self.mean_params.k != TermParams::default().k {
+                    return Err(invalid(
+                        "mean_params.k",
+                        "has no effect under the probit outcome, whose cell values have \
+                         the prior N(0, tau^2 / m); set `tau` or its prior",
+                    ));
+                }
+                positive("offset_sd", params.offset_sd)?;
+                if let Some(tau) = params.tau {
+                    positive("tau", tau)?;
+                }
+                positive("tau_shape", params.tau_shape)?;
+                positive("tau_scale", params.tau_scale)?;
                 if let Some(c) = params.offset {
                     if !c.is_finite() {
                         return Err(invalid("offset", format!("must be finite, got {c}")));
@@ -1922,10 +2006,29 @@ mod tests {
             serde_json::from_str(r#"{"outcome": {"probit": {"offset": 0.3}}}"#).unwrap();
         assert_eq!(probit.offset(), Some(0.3));
         let json = serde_json::to_string(&probit).unwrap();
-        assert!(
-            json.contains(r#""outcome":{"probit":{"offset":0.3}}"#),
-            "{json}"
-        );
+        assert!(json.contains(r#""probit":{"offset":0.3,"#), "{json}");
+        let expected = Config::new()
+            .with_outcome(Outcome::probit())
+            .with_offset(0.3);
+        assert_eq!(probit, expected);
+        assert_eq!(serde_json::from_str::<Config>(&json).unwrap(), expected);
+    }
+
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn probit_parameters_are_validated() {
+        let probit = |params: ProbitParams| Config::new().with_outcome(Outcome::Probit(params));
+        let base = ProbitParams::default();
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            rejects(probit(base.clone().with_offset_sd(bad)), "offset_sd");
+            rejects(probit(base.clone().with_tau(bad)), "tau");
+            rejects(probit(base.clone().with_tau_prior(bad, 1.0)), "tau_shape");
+            rejects(probit(base.clone().with_tau_prior(1.0, bad)), "tau_scale");
+        }
+        rejects(probit(base.clone()).with_k(2.0), "mean_params.k");
+        assert!(probit(base.with_offset(0.2).with_tau(1.5))
+            .validate()
+            .is_ok());
     }
 
     #[test]

@@ -189,7 +189,7 @@ The family itself needs a build with the core's `experimental` feature
 
 ```{r, eval = core_experimental()}
 family <- addivortes(x, labels, thiessen_control(
-  outcome = probit_outcome(),
+  outcome = probit_outcome(tau = 1),
   tessellations = 10,
   general_params = general_params(burn_in = 50, draws = 100)
 ), seed = 1, chains = 1)

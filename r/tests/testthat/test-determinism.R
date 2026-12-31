@@ -56,13 +56,16 @@ test_that("the probit draws equal the core's committed chain", {
   threshold <- sort(fixture$y)[length(fixture$y) / 2 + 1]
   labels <- as.double(fixture$y >= threshold)
 
-  fit <- addivortes(fixture$x, labels, core_control(outcome = probit_outcome()),
-                  seed = CORE_SEED, chains = 1)
+  control <- core_control(outcome = probit_outcome())
+  fit <- addivortes(fixture$x, labels, control, seed = CORE_SEED, chains = 1)
+  sampled <- core_posterior_draws(fit_state(fit))
 
   expect_identical(fit$n_draws, nrow(stored))
+  expect_identical(sampled$tau, stored[, 1])
+  expect_identical(sampled$offset, stored[, 2])
   expect_identical(
     unname(predict(fit, fixture$x[POINTS, ], type = "latent")),
-    stored
+    stored[, -(1:2)]
   )
 })
 

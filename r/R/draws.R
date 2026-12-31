@@ -6,8 +6,8 @@
 #' `mu[i]` is the mean function at training row i, `sigma` the residual
 #' standard deviation where the model has one, `cell_count` and
 #' `dimension_count` the mean cells and mean active covariates per mean
-#' tessellation, and, where the model samples them, `df`, `cutpoint[k]`,
-#' `bandwidth[j]`, `inclusion_weight[j]` and `concentration`.
+#' tessellation, and, where the model samples them, `tau`, `offset`, `df`,
+#' `cutpoint[k]`, `bandwidth[j]`, `inclusion_weight[j]` and `concentration`.
 #'
 #' @param object An object of class `"thiessen"`.
 #' @return A double matrix, one row per kept draw.
@@ -27,8 +27,12 @@ draws_matrix_of <- function(object) {
     ncol = 2L, dimnames = list(NULL, c("cell_count", "dimension_count"))
   )
   extras <- core_call(core_posterior_draws(state))
-  if (length(extras$df) > 0L) {
-    blocks$df <- matrix(extras$df, ncol = 1L, dimnames = list(NULL, "df"))
+  for (name in c("tau", "offset", "df")) {
+    if (length(extras[[name]]) > 0L) {
+      blocks[[name]] <- matrix(
+        extras[[name]], ncol = 1L, dimnames = list(NULL, name)
+      )
+    }
   }
   for (name in c("cutpoint", "bandwidth", "inclusion_weight")) {
     draws <- extras[[name]]
@@ -69,8 +73,9 @@ chain_array <- function(draws, chains) {
 #' where the model has a global residual scale; `cell_count` and
 #' `dimension_count`, the mean cells and mean active covariates per mean
 #' tessellation; and the quantities the experimental models sample where
-#' the fit has them: `df`, the error degrees of freedom under a Student-t
-#' grid; `cutpoint[k]`, the interior cutpoints of the ordinal model;
+#' the fit has them: `tau`, the prior standard deviation of f(x), and
+#' `offset`, the intercept, of the probit model; `df`, the error degrees of
+#' freedom under a Student-t grid; `cutpoint[k]`, the interior cutpoints of the ordinal model;
 #' `bandwidth[j]`, the soft-membership bandwidth of tessellation j;
 #' `inclusion_weight[j]` and `concentration`, the DART inclusion weight of
 #' covariate j and the Dirichlet concentration.

@@ -1,10 +1,10 @@
 """Convergence diagnostics of a multi-chain fit.
 
 Rank-normalised split R-hat and the bulk and tail effective sample sizes
-(Vehtari, Gelman, Simpson, Carpenter and Buerkner, 2021) of sigma, where
-the model has one, and of the mean function at a subsample of the training
-rows, computed by arviz at the thresholds arviz documents. Requires arviz,
-the `arviz` extra.
+(Vehtari, Gelman, Simpson, Carpenter and Buerkner, 2021) of sigma, or of
+the probit model's tau and offset, where the model samples them, and of the
+mean function at a subsample of the training rows, computed by arviz at the
+thresholds arviz documents. Requires arviz, the `arviz` extra.
 """
 
 from __future__ import annotations
@@ -91,9 +91,14 @@ def _diagnostics(
     posterior: dict[str, npt.NDArray[np.float64]] = {
         "mu": latent.reshape(n_chains, iterations, -1)
     }
-    sigma = np.asarray(fitted.sigma())
-    if sigma.size:
-        posterior["sigma"] = sigma.reshape(n_chains, iterations)
+    sampled = {
+        "sigma": np.asarray(fitted.sigma()),
+        "tau": np.asarray(fitted.tau()),
+        "offset": np.asarray(fitted.offsets()),
+    }
+    for name, draws in sampled.items():
+        if draws.size:
+            posterior[name] = draws.reshape(n_chains, iterations)
     tree = az.from_dict({"posterior": posterior})
     return {
         "rhat": _worst(az.rhat(tree), np.nanmax),

@@ -38,9 +38,16 @@ Experimental: it needs an extension built with the core's `experimental`
 feature.
 
 P(y = 1 | x) = Phi(c + f(x)), with the Albert and Chib (1993) latent
-augmentation and unit latent variance. The offset c defaults to Phi^-1(ybar),
-the BART `binaryOffset` default, and is resolved at fit. `predict` gives the
-posterior mean probability; `predict_latent` gives c + f(x).
+augmentation and unit latent variance. `predict` gives the posterior mean
+probability; `predict_latent` gives c + f(x).
+
+Each cell value has the prior N(0, tau^2 / m), so tau is the prior standard
+deviation of f(x), with tau^2 ~ Inv-Gamma(`tau_shape`, `tau_scale`), 2 and 1
+by default. The intercept has the prior c ~ N(0, offset_sd^2), `offset_sd` 1
+by default. `tau` and `offset` hold either at a value, and `tau()` and
+`offsets()` on the fitted model give their draws. By default a sweep also
+moves each jointly with the cell values (Liu and Sabatti, 2000), for mixing;
+the posterior is the same.
 
 ```python exec="on" source="above" result="text"
 import numpy as np
@@ -62,6 +69,7 @@ print(
     "range:", round(float(probabilities.min()), 3), round(float(probabilities.max()), 3)
 )
 print("latent draws:", fitted.predict_latent(x).shape)
+print("posterior mean tau:", round(float(fitted.tau().mean()), 2))
 ```
 
 `sigma()` is empty, as the latent variance is one. `predict_variance` and
@@ -203,9 +211,9 @@ the ordinal family integer codes 0 to K - 1 with `categories` named.
 `FittedModel.log_likelihood`, `to_inference_data`, `Sampler` and
 `Sampler.set_response` take the same shapes. In an experimental build,
 `FittedModel.predict_proba` gives the ordinal category probabilities, and
-`dfs`, `cutpoints`, `bandwidths`, `inclusion_weights` and `concentrations`
-the posterior quantities the experimental items sample, empty where none
-is.
+`tau`, `offsets`, `dfs`, `cutpoints`, `bandwidths`, `inclusion_weights` and
+`concentrations` the posterior quantities the experimental items sample,
+empty where none is.
 
 ## References
 
@@ -217,6 +225,14 @@ Eskin, E., Arnold, A., Prerau, M., Portnoy, L. and Stolfo, S. (2002). A
 geometric framework for unsupervised anomaly detection. In *Applications of
 Data Mining in Computer Security*, 77-101.
 
+Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and multigrid
+Monte Carlo for Bayesian computation. *Biometrika*, 87(2), 353-369.
+
 Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive Voronoi
 tessellations. *Journal of Computational and Graphical Statistics*, 34(3),
 859-871.
+
+Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary AddiVortes:
+(Bayesian) additive Voronoi tessellations for binary classification with an
+application to predicting home mortgage application outcomes.
+arXiv:2503.21792.

@@ -60,7 +60,8 @@ so the parameters carry over directly.
 | `draws` | `ndpost` | draws kept |
 | `burn_in` | `nskip` | burn-in sweeps |
 | `thinning` | `keepevery` | thinning interval |
-| `offset` | `binaryOffset` | probit offset c |
+| `offset` | `binaryOffset` | probit intercept c, sampled by default |
+| `tau` | 3 / `k` in `pbart` | probit prior scale of f(x), sampled by default |
 
 The cell-count prior is where the two differ in kind: BART places a
 probability on splitting a node at a given depth, while AddiVortes places a
