@@ -185,7 +185,7 @@ fn min_max(values: impl Iterator<Item = f64>) -> (f64, f64) {
 /// sigma_mu^2 = (half_width / (k sqrt m))^2: the cell-mean prior variance
 /// for the half-width the outcome model owns. 0.5 on the response scaled
 /// to [-0.5, 0.5] (Stone and Gosling 2025, s. 2.3.2; Chipman, George and
-/// McCulloch 2010, s. 2.2.3); 3 on the probit latent scale, so the prior
+/// McCulloch 2010, s. 2.2.3); 3 on the ordinal latent scale, so the prior
 /// on f puts high probability on [-3, 3] (ibid., s. 4; BART `pbart`).
 pub(crate) fn sigma_mu_sq(half_width: f64, k: f64, m: usize) -> f64 {
     let s = half_width / (k * (m as f64).sqrt());

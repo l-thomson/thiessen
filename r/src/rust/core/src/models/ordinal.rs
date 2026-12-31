@@ -43,9 +43,9 @@
 //!
 //! # Priors
 //!
-//! Cell means as the probit model's, sigma_mu = 3 / (k sqrt m) on the
-//! latent scale; log-gaps delta_k ~ N(0, cutpoint_sd^2) independent,
-//! `cutpoint_sd` default 1. The response is not scaled. Initial
+//! Cell means N(0, sigma_mu^2) with sigma_mu = 3 / (k sqrt m) on the
+//! latent scale, the probit model's with tau fixed at 3 / k; log-gaps
+//! delta_k ~ N(0, cutpoint_sd^2) independent, `cutpoint_sd` default 1. The response is not scaled. Initial
 //! cutpoints come from the marginal category shares,
 //! gamma_k = c + Phi^-1(share of y < k).
 //!
@@ -60,9 +60,9 @@
 //! MCMCpack `MCMCoprobit` fits the linear-model analogue with the
 //! Cowles (1996) and Albert-Chib (2001) cutpoint updates; the BART
 //! family has no ordinal model. Two-category data reproduces the probit
-//! model draw for draw at the same seed: with K = 2 there is no
-//! interior cutpoint, the MH step consumes no randomness and the
-//! refresh is the probit draw.
+//! model with `tau` = 3 / k draw for draw at the same seed, up to
+//! rounding: with K = 2 there is no interior cutpoint, the MH step
+//! consumes no randomness and the refresh is the probit draw.
 //!
 //! # Fitted model
 //!
@@ -111,8 +111,9 @@ pub(crate) struct OrdinalOutcome {
 }
 
 impl OrdinalOutcome {
-    /// The half-width of the cell-mean prior on the latent scale: the
-    /// probit model's 3.
+    /// The half-width of the cell-mean prior on the latent scale:
+    /// sigma_mu = 3 / (k sqrt m), so the prior on f puts high probability
+    /// on [-3, 3] (Chipman, George and McCulloch 2010, s. 4).
     pub(crate) const CELL_PRIOR_HALF_WIDTH: f64 = 3.0;
 
     /// An outcome over K categories; the offset and the cutpoints

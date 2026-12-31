@@ -7,7 +7,7 @@
 mod common;
 
 use common::{fixture, probit_fixture, SEED};
-use thiessen::{fit, Config, Error, Outcome, Sampler};
+use thiessen::{fit, Config, Error, Outcome, ProbitParams, Sampler};
 
 /// The Gaussian fixture's response cut into four ordered categories at
 /// its quartiles, so every category is present.
@@ -27,26 +27,38 @@ fn ordinal_fixture() -> (Config, thiessen::Data, Vec<f64>) {
     (config.with_outcome(Outcome::ordinal(4)), x, labels)
 }
 
+/// The ordinal model has tau = 3 / k and the offset Phi^-1(ybar) fixed.
 #[test]
 fn two_category_data_reproduces_the_probit_chain() {
     let (probit_config, x, labels) = probit_fixture();
-    let probit = fit(&probit_config, &x, &labels, SEED).unwrap();
     let config = Config::new()
         .with_m(15)
         .with_burn_in(50)
         .with_draws(60)
         .with_outcome(Outcome::ordinal(2));
     let ordinal = fit(&config, &x, &labels, SEED).unwrap();
+    let params = ProbitParams::default()
+        .with_tau(1.0)
+        .with_offset(ordinal.config().offset().unwrap());
+    let probit_config = probit_config.with_outcome(Outcome::Probit(params));
+    let probit = fit(&probit_config, &x, &labels, SEED).unwrap();
     assert_eq!(ordinal.model_name(), "ordinal");
     assert!(ordinal.cutpoint_draws().is_empty());
-    assert_eq!(
+    // tau^2 / m and (3 / (k sqrt m))^2 differ in their last bits.
+    let close = |a: Vec<Vec<f64>>, b: Vec<Vec<f64>>| {
+        a.iter()
+            .flatten()
+            .zip(b.iter().flatten())
+            .all(|(a, b)| (a - b).abs() < 1e-9)
+    };
+    assert!(close(
         probit.predict_draws(&x).unwrap(),
         ordinal.predict_draws(&x).unwrap()
-    );
-    assert_eq!(
+    ));
+    assert!(close(
         probit.predict_latent(&x).unwrap(),
         ordinal.predict_latent(&x).unwrap()
-    );
+    ));
 }
 
 #[test]

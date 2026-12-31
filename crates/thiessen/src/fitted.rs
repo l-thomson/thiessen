@@ -20,7 +20,8 @@ use crate::threads;
 /// tessellations per draw under the heteroscedastic model; the interior
 /// cutpoints per draw under the ordinal model above two categories; the
 /// error degrees of freedom per draw under the Student-t model with a
-/// grid; the inclusion weights and their concentration per draw under
+/// grid; tau^2 and the intercept per draw where the probit model samples
+/// them; the inclusion weights and their concentration per draw under
 /// the DART inclusion prior.
 ///
 /// The soft-membership bandwidth is not here: it belongs to a
@@ -36,6 +37,10 @@ pub struct Posterior {
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     dfs: Vec<f64>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    tau_sq: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    offsets: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     inclusion_weights: Vec<Vec<f64>>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     concentration: Vec<f64>,
@@ -49,59 +54,52 @@ impl Posterior {
             variance_tessellations: Vec::new(),
             cutpoints: Vec::new(),
             dfs: Vec::new(),
+            tau_sq: Vec::new(),
+            offsets: Vec::new(),
             inclusion_weights: Vec::new(),
             concentration: Vec::new(),
         }
     }
 
-    pub(crate) fn push(
-        &mut self,
-        sigma_sq: Option<f64>,
-        tessellations: Vec<Tessellation>,
-        variance_tessellations: Option<Vec<Tessellation>>,
-        cutpoints: Option<Vec<f64>>,
-        df: Option<f64>,
-        inclusion: Option<(Vec<f64>, f64)>,
-    ) {
-        self.sigma_sq.extend(sigma_sq);
-        self.tessellations.push(tessellations);
-        self.variance_tessellations.extend(variance_tessellations);
-        self.cutpoints.extend(cutpoints);
-        self.dfs.extend(df);
-        if let Some((weights, concentration)) = inclusion {
+    pub(crate) fn push_state(&mut self, state: crate::state::EnsembleState) {
+        self.sigma_sq.extend(state.sigma_sq);
+        self.tessellations.push(state.tessellations);
+        if !state.variance_tessellations.is_empty() {
+            self.variance_tessellations
+                .push(state.variance_tessellations);
+        }
+        if !state.cutpoints.is_empty() {
+            self.cutpoints.push(state.cutpoints);
+        }
+        self.dfs.extend(state.df);
+        self.tau_sq.extend(state.tau_sq);
+        self.offsets.extend(state.offset);
+        if let Some((weights, concentration)) = state.inclusion {
             self.inclusion_weights.push(weights);
             self.concentration.push(concentration);
         }
     }
 
-    pub(crate) fn push_state(&mut self, state: crate::state::EnsembleState) {
-        let (tessellations, variance, sigma_sq, cutpoints, df, inclusion) = state.into_parts();
-        self.push(
-            sigma_sq,
-            tessellations,
-            (!variance.is_empty()).then_some(variance),
-            (!cutpoints.is_empty()).then_some(cutpoints),
-            df,
-            inclusion,
-        );
-    }
-
     /// The state of kept draw `draw`.
     #[cfg_attr(not(feature = "experimental"), allow(dead_code))]
     pub(crate) fn state(&self, draw: usize) -> crate::state::EnsembleState {
-        crate::state::EnsembleState::new(
-            self.tessellations[draw].clone(),
-            self.variance_tessellations
+        crate::state::EnsembleState {
+            tessellations: self.tessellations[draw].clone(),
+            variance_tessellations: self
+                .variance_tessellations
                 .get(draw)
                 .cloned()
                 .unwrap_or_default(),
-            self.sigma_sq.get(draw).copied(),
-            self.cutpoints.get(draw).cloned().unwrap_or_default(),
-            self.dfs.get(draw).copied(),
-            self.inclusion_weights
+            sigma_sq: self.sigma_sq.get(draw).copied(),
+            cutpoints: self.cutpoints.get(draw).cloned().unwrap_or_default(),
+            df: self.dfs.get(draw).copied(),
+            tau_sq: self.tau_sq.get(draw).copied(),
+            offset: self.offsets.get(draw).copied(),
+            inclusion: self
+                .inclusion_weights
                 .get(draw)
                 .map(|s| (s.clone(), self.concentration[draw])),
-        )
+        }
     }
 
     /// Number of kept draws.
@@ -137,6 +135,18 @@ impl Posterior {
         &self.dfs
     }
 
+    /// tau^2, the prior variance of f(x), of each draw; empty outside the
+    /// probit model and where it holds tau fixed.
+    pub fn tau_sq(&self) -> &[f64] {
+        &self.tau_sq
+    }
+
+    /// The probit intercept c of each draw; empty outside the probit
+    /// model and where it holds c fixed.
+    pub fn offsets(&self) -> &[f64] {
+        &self.offsets
+    }
+
     /// The sampled inclusion weight of each covariate, in column order,
     /// per draw; empty outside the DART inclusion prior. Each draw sums
     /// to one.
@@ -157,6 +167,8 @@ impl Posterior {
             .extend_from_slice(&other.variance_tessellations);
         self.cutpoints.extend_from_slice(&other.cutpoints);
         self.dfs.extend_from_slice(&other.dfs);
+        self.tau_sq.extend_from_slice(&other.tau_sq);
+        self.offsets.extend_from_slice(&other.offsets);
         self.inclusion_weights
             .extend_from_slice(&other.inclusion_weights);
         self.concentration.extend_from_slice(&other.concentration);
@@ -173,6 +185,10 @@ struct PosteriorParts {
     cutpoints: Vec<Vec<f64>>,
     #[serde(default)]
     dfs: Vec<f64>,
+    #[serde(default)]
+    tau_sq: Vec<f64>,
+    #[serde(default)]
+    offsets: Vec<f64>,
     #[serde(default)]
     inclusion_weights: Vec<Vec<f64>>,
     #[serde(default)]
@@ -192,6 +208,8 @@ impl TryFrom<PosteriorParts> for Posterior {
             variance_tessellations,
             cutpoints,
             dfs,
+            tau_sq,
+            offsets,
             inclusion_weights,
             concentration,
         } = parts;
@@ -261,6 +279,18 @@ impl TryFrom<PosteriorParts> for Posterior {
         if dfs.iter().any(|df| !(df.is_finite() && *df > 0.0)) {
             return Err(bad("degrees-of-freedom draws must be finite and positive"));
         }
+        if !(tau_sq.is_empty() || tau_sq.len() == n_draws) {
+            return Err(bad("tau^2 draws must be absent or one per draw"));
+        }
+        if tau_sq.iter().any(|v| !(v.is_finite() && *v > 0.0)) {
+            return Err(bad("tau^2 draws must be finite and positive"));
+        }
+        if !(offsets.is_empty() || offsets.len() == n_draws) {
+            return Err(bad("intercept draws must be absent or one per draw"));
+        }
+        if offsets.iter().any(|v| !v.is_finite()) {
+            return Err(bad("intercept draws must be finite"));
+        }
         if !(inclusion_weights.is_empty() || inclusion_weights.len() == n_draws) {
             return Err(bad("inclusion weights must be absent or one set per draw"));
         }
@@ -297,6 +327,8 @@ impl TryFrom<PosteriorParts> for Posterior {
             variance_tessellations,
             cutpoints,
             dfs,
+            tau_sq,
+            offsets,
             inclusion_weights,
             concentration,
         })
@@ -455,6 +487,23 @@ impl TryFrom<FittedParts> for Fitted {
             ));
         }
         #[cfg(feature = "experimental")]
+        let (expects_tau, expects_offsets) = match &config.outcome {
+            Outcome::Probit(params) => (params.tau.is_none(), params.offset.is_none()),
+            _ => (false, false),
+        };
+        #[cfg(not(feature = "experimental"))]
+        let (expects_tau, expects_offsets) = (false, false);
+        if (posterior.tau_sq().len() == n_draws) != expects_tau {
+            return Err(bad(
+                "tau^2 draws are present exactly under a probit model that samples tau",
+            ));
+        }
+        if (posterior.offsets().len() == n_draws) != expects_offsets {
+            return Err(bad(
+                "intercept draws are present exactly under a probit model that samples it",
+            ));
+        }
+        #[cfg(feature = "experimental")]
         let expects_inclusion = matches!(
             config.mean_params.structure.inclusion,
             Inclusion::Dart { .. }
@@ -503,14 +552,10 @@ impl TryFrom<FittedParts> for Fitted {
             ));
         }
         #[cfg(feature = "experimental")]
-        if matches!(config.outcome, Outcome::Probit(_)) {
-            match config.offset() {
-                Some(c) if c.is_finite() => {}
-                _ => return Err(bad("a probit fit carries a finite offset")),
-            }
-            if scaler.y_range() != 1.0 || scaler.y_min() != -0.5 {
-                return Err(bad("a probit fit leaves the response unscaled"));
-            }
+        if matches!(config.outcome, Outcome::Probit(_))
+            && (scaler.y_range() != 1.0 || scaler.y_min() != -0.5)
+        {
+            return Err(bad("a probit fit leaves the response unscaled"));
         }
         if !in_sample_rmse.is_finite() {
             return Err(bad("in-sample RMSE must be finite"));
@@ -881,12 +926,12 @@ impl Fitted {
         geometry.check_codes(x)?;
         let x_scaled = self.scaler.scale_x(x);
         let n = x.n_rows();
-        let offset = self.offset();
         let draws = self.posterior.tessellations();
         let mut out = vec![vec![0.0; n]; draws.len()];
         self.over_row_chunks(&x_scaled, &mut out, |chunk, pieces| {
             let mut keys = Vec::new();
-            for (draw, sums) in draws.iter().zip(pieces.iter_mut()) {
+            for (d, (draw, sums)) in draws.iter().zip(pieces.iter_mut()).enumerate() {
+                let offset = self.offset(d);
                 for t in draw {
                     t.for_each_value(chunk, &geometry, &mut keys, |i, v| sums[i] += v);
                 }
@@ -1663,9 +1708,30 @@ impl Fitted {
             .collect()
     }
 
-    /// The probit offset c; 0 under the other models.
-    fn offset(&self) -> f64 {
-        self.config.offset().unwrap_or(0.0)
+    /// tau, the prior standard deviation of f(x), per draw, where the
+    /// probit model samples it; empty otherwise. Experimental
+    /// (`docs/experimental.md`).
+    pub fn tau(&self) -> Vec<f64> {
+        self.posterior.tau_sq().iter().map(|v| v.sqrt()).collect()
+    }
+
+    /// The intercept c per draw, where the probit model samples it; empty
+    /// otherwise, the fixed value being [`Config::offset`]. Experimental
+    /// (`docs/experimental.md`).
+    pub fn offset_draws(&self) -> &[f64] {
+        self.posterior.offsets()
+    }
+
+    /// The intercept c of draw `d` under the probit and ordinal models:
+    /// the draw's own value where it is sampled, the fixed value
+    /// otherwise; 0 under the other models.
+    fn offset(&self, d: usize) -> f64 {
+        self.posterior
+            .offsets()
+            .get(d)
+            .copied()
+            .or_else(|| self.config.offset())
+            .unwrap_or(0.0)
     }
 
     /// The error degrees of freedom of draw `d` under the Student-t
@@ -2051,8 +2117,10 @@ mod tests {
         for (l, d) in latent.iter().flatten().zip(draws.iter().flatten()) {
             assert!((maths::normal_cdf(*l) - d).abs() < 1e-15);
         }
-        let offset = model.config().offset().unwrap();
-        assert!(offset.is_finite());
+        assert_eq!(model.config().offset(), None);
+        assert_eq!(model.offset_draws().len(), model.n_draws());
+        assert_eq!(model.tau().len(), model.n_draws());
+        assert!(model.tau().iter().all(|&tau| tau > 0.0));
         assert!(model.sigma().is_empty());
         assert!(matches!(
             model.predict_variance(&x),
@@ -2171,18 +2239,42 @@ mod tests {
         let (gaussian, _, _) = fitted();
         let (probit, _, _) = fitted_probit();
         let json = |m: &Fitted| serde_json::to_string(m).unwrap();
-        // A Gaussian payload relabelled probit: sigma draws present, no offset.
+        // A Gaussian payload relabelled probit: sigma draws present.
         let gaussian_outcome = r#""outcome":{"gaussian":{"nu":6.0,"q":0.85}}"#;
         let relabelled =
             json(&gaussian).replace(gaussian_outcome, r#""outcome":{"probit":{"offset":0.0}}"#);
         assert_ne!(relabelled, json(&gaussian));
         assert!(serde_json::from_str::<Fitted>(&relabelled).is_err());
         // A probit payload relabelled Gaussian: no sigma draws.
-        let offset = probit.config().offset().unwrap();
-        let probit_outcome = format!(r#""outcome":{{"probit":{{"offset":{offset:?}}}}}"#);
-        let relabelled = json(&probit).replace(&probit_outcome, gaussian_outcome);
+        let outcome = serde_json::to_string(&probit.config().outcome).unwrap();
+        let relabelled =
+            json(&probit).replace(&format!(r#""outcome":{outcome}"#), gaussian_outcome);
         assert_ne!(relabelled, json(&probit));
         assert!(serde_json::from_str::<Fitted>(&relabelled).is_err());
+    }
+
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn loading_checks_the_probit_scale_and_intercept_draws() {
+        let (model, _, _) = fitted_probit();
+        let json = serde_json::to_value(&model).unwrap();
+        let load = |edit: &dyn Fn(&mut serde_json::Value)| {
+            let mut json = json.clone();
+            edit(&mut json);
+            serde_json::from_value::<Fitted>(json)
+        };
+        assert_eq!(load(&|_| {}).unwrap(), model);
+        for name in ["tau_sq", "offsets"] {
+            assert!(load(&|v| v["posterior"][name] = serde_json::json!([])).is_err());
+            assert!(load(&|v| v["posterior"][name] = serde_json::json!([1.0])).is_err());
+            assert!(load(&|v| v["posterior"][name][0] = serde_json::Value::Null).is_err());
+        }
+        assert!(load(&|v| v["posterior"]["tau_sq"][0] = serde_json::json!(-1.0)).is_err());
+        for name in ["tau", "offset"] {
+            assert!(
+                load(&|v| v["config"]["outcome"]["probit"][name] = serde_json::json!(1.0)).is_err()
+            );
+        }
     }
 
     #[test]

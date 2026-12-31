@@ -17,6 +17,8 @@ use crate::state::Init;
 #[cfg_attr(docsrs, doc(cfg(feature = "experimental")))]
 pub mod aft;
 #[cfg(feature = "experimental")]
+pub(crate) mod cell_scale;
+#[cfg(feature = "experimental")]
 pub(crate) mod censoring;
 pub mod gaussian;
 pub mod heteroscedastic;

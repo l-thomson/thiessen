@@ -68,9 +68,22 @@ NULL
 #' augmentation. The latent scale is fixed at 1 for identification, so a
 #' variance ensemble is not available under this family.
 #'
+#' tau is the prior standard deviation of f(x): each cell value has the prior
+#' N(0, tau^2 / m), with tau^2 ~ Inv-Gamma(`tau_shape`, `tau_scale`). The
+#' intercept has the prior c ~ N(0, `offset_sd`^2). Both are sampled, and
+#' `k` of [term_params()] is rejected.
+#'
 #' @inheritSection experimental_outcomes Experimental
-#' @param offset The offset c. `NULL`, the default, resolves to
-#'   Phi^-1(ybar) at fit, the BART `binaryOffset` default.
+#' @param offset A fixed value of the intercept c. `NULL`, the default,
+#'   samples it. `qnorm(mean(y))` is the `binaryOffset` of `BART::pbart()`.
+#' @param offset_sd The prior standard deviation of c. Default 1.
+#' @param tau A fixed value of tau. `NULL`, the default, samples it. 3 / k
+#'   is the prior of `BART::pbart()`, whose `k` is 2.
+#' @param tau_shape,tau_scale The shape and scale of the inverse gamma prior
+#'   of tau^2, of mean `tau_scale / (tau_shape - 1)`. Default 2 and 1.
+#' @param joint_updates Whether tau and c also move jointly with the cell
+#'   values (Liu and Sabatti, 2000), for mixing. The posterior is the same
+#'   either way. Default `TRUE`.
 #'
 #' @return An object of class `c("thiessen_probit", "thiessen_outcome")`.
 #'
@@ -81,14 +94,32 @@ NULL
 #' application outcomes. arXiv:2503.21792.
 #' \doi{10.48550/arXiv.2503.21792}
 #'
+#' Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+#' multigrid Monte Carlo for Bayesian computation. *Biometrika* 87(2),
+#' 353-369. \doi{10.1093/biomet/87.2.353}
+#'
 #' @seealso [thiessen_control()], [core_experimental()]
 #' @examplesIf core_experimental()
 #' probit_outcome()
+#' probit_outcome(tau = 1.5)
 #' @export
-probit_outcome <- function(offset = NULL) {
+probit_outcome <- function(offset = NULL, offset_sd = 1, tau = NULL,
+                           tau_shape = 2, tau_scale = 1,
+                           joint_updates = TRUE) {
   lifecycle::signal_stage("experimental", "probit_outcome()")
   check_number(offset, allow_null = TRUE)
-  new_outcome("probit", list(offset = offset))
+  check_number(offset_sd)
+  check_number(tau, allow_null = TRUE)
+  check_number(tau_shape)
+  check_number(tau_scale)
+  check_flag(joint_updates)
+  new_outcome(
+    "probit",
+    list(
+      offset = offset, offset_sd = offset_sd, tau = tau,
+      tau_shape = tau_shape, tau_scale = tau_scale, joint_updates = joint_updates
+    )
+  )
 }
 
 #' The tobit outcome family

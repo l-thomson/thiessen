@@ -8,6 +8,22 @@ says "Sampled values changed" with the reason.
 
 ## [Unreleased]
 
+### Added
+
+- (experimental) `ProbitParams` holds the priors of Binary AddiVortes
+  (Stone, Ogundimu and Gosling, 2025): tau^2 ~ Inv-Gamma(`tau_shape`,
+  `tau_scale`), tau the prior standard deviation of f(x), and
+  c ~ N(0, offset_sd^2). `tau` and `offset` hold either at a value.
+  `joint_updates` adds two generalised Gibbs steps (Liu and Sabatti, 2000).
+  The draws are `Fitted::tau` and `Fitted::offset_draws`, the current values
+  `Sampler::tau_sq` and `Sampler::sampled_offset`.
+
+### Changed
+
+- (experimental) The probit model samples tau and c by default, in place of
+  tau = 3 / `k` and c = Phi^-1(ybar). Sampled values changed for the probit
+  model. A `k` other than its default is rejected under it.
+
 ## [0.4.0] - 2026-12-09
 
 First release. The default build fits the published method:

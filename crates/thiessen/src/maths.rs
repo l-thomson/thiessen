@@ -45,6 +45,19 @@ pub(crate) fn normal_cdf(z: f64) -> f64 {
     0.5 * erfc(-z * std::f64::consts::FRAC_1_SQRT_2)
 }
 
+/// ln Phi(z). Below -30 the asymptotic series
+/// ln phi(z) - ln(-z) + ln(1 - z^-2 + 3 z^-4 - 15 z^-6), whose first
+/// omitted term is under 2e-10 there; [`normal_cdf`] underflows near -38.
+#[cfg(feature = "experimental")]
+pub(crate) fn ln_normal_cdf(z: f64) -> f64 {
+    if z > -30.0 {
+        return ln(normal_cdf(z));
+    }
+    let r = 1.0 / (z * z);
+    -0.5 * z * z - ln(-z) - 0.5 * ln(2.0 * std::f64::consts::PI)
+        + ln_1p(r * (-1.0 + r * (3.0 - 15.0 * r)))
+}
+
 /// Standard normal quantile Phi^-1(p), p in (0, 1), by bisection on
 /// [`normal_cdf`] over [-40, 40] (where Phi is 0 or 1 to double precision).
 pub(crate) fn normal_quantile(p: f64) -> f64 {
@@ -352,6 +365,19 @@ mod tests {
         close(beta_i(2.5, 4.0, 0.4), 1.0 - beta_i(4.0, 2.5, 0.6), 1e-14);
         close(beta_i(2.0, 3.0, 0.0), 0.0, 0.0);
         close(beta_i(2.0, 3.0, 1.0), 1.0, 0.0);
+    }
+
+    #[cfg(feature = "experimental")]
+    #[test]
+    fn ln_normal_cdf_joins_its_series() {
+        close(ln_normal_cdf(0.0), 0.5_f64.ln(), 1e-15);
+        close(ln_normal_cdf(6.0), normal_cdf(6.0).ln(), 0.0);
+        // Reference values from the continued fraction of the Mills ratio
+        // in 60-digit arithmetic.
+        close(ln_normal_cdf(-29.999_999_999), ln_normal_cdf(-30.0), 1e-7);
+        close(ln_normal_cdf(-30.0), -454.321_243_956_343_2, 1e-9);
+        close(ln_normal_cdf(-40.0), -804.608_442_013_753_8, 1e-9);
+        close(ln_normal_cdf(-1000.0), -500_007.826_694_812_2, 1e-9);
     }
 
     #[test]

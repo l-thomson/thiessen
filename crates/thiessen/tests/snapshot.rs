@@ -63,13 +63,14 @@ fn render(model: &Fitted, x: &Data) -> String {
     out
 }
 
-/// One line per draw: the latent mean c + f(x) at each point.
+/// One line per draw: tau, the intercept c, then the latent mean c + f(x)
+/// at each point.
 #[cfg(feature = "experimental")]
 fn render_probit(model: &Fitted, x: &Data) -> String {
     let draws = model.predict_latent(&points(x)).unwrap();
-    let mut out = String::from("z(x0) z(x17) z(x33)\n");
-    for f in &draws {
-        out.push_str(&format!("{:?} {:?} {:?}\n", f[0], f[1], f[2]));
+    let mut out = String::from("tau c z(x0) z(x17) z(x33)\n");
+    for ((f, tau), c) in draws.iter().zip(model.tau()).zip(model.offset_draws()) {
+        out.push_str(&format!("{tau:?} {c:?} {:?} {:?} {:?}\n", f[0], f[1], f[2]));
     }
     out
 }
@@ -170,11 +171,11 @@ fn posterior_summaries_match_the_stored_chain() {
 #[cfg(feature = "experimental")]
 #[test]
 fn probit_posterior_summaries_match_the_stored_chain() {
-    let columns = stored_columns("probit", 3);
+    let columns = stored_columns("probit", 5);
     let (config, x, y) = probit_fixture();
     let model = thiessen::fit(&config, &x, &y, SEED).unwrap();
     let rendered = render_probit(&model, &x);
-    let live = parse_columns(rendered.split_once('\n').unwrap().1, 3);
+    let live = parse_columns(rendered.split_once('\n').unwrap().1, 5);
     for (a, b) in live.iter().zip(&columns) {
         assert_close_mean_and_sd(a, b);
     }

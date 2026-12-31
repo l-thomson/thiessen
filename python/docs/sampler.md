@@ -122,7 +122,10 @@ for _ in range(60):
 latent_mean /= 60
 
 family = Model(
-    outcome=probit(), mean_params=TermParams(tessellations=10), burn_in=30, draws=60
+    outcome=probit(tau=1.0),
+    mean_params=TermParams(tessellations=10),
+    burn_in=30,
+    draws=60,
 )
 fitted = family.fit(x, labels, random_state=1)
 agreement = np.mean((latent_mean > 0.0) == (fitted.predict(x) > 0.5))

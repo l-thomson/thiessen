@@ -53,11 +53,11 @@ For each tessellation j, independently:
 - Centre coordinates: each coordinate of each centre ~ N(0, sigma_c^2)
   on the scaled covariates.
 - Cell values: each mu ~ N(0, sigma_mu^2), with sigma_mu = w / (k
-  sqrt(m)) and w a half-width the outcome model owns: 0.5 on the
-  response scaled to [-0.5, 0.5] for the Gaussian model, 3 on the
-  latent scale for the probit model. The sum of m tessellations then
-  has prior standard deviation w / k, so the prior on f(x) puts most of
-  its mass across the range the model works on.
+  sqrt(m)) and w a half-width the outcome model owns, 0.5 on the
+  response scaled to [-0.5, 0.5] for the Gaussian model. The sum of m
+  tessellations then has prior standard deviation w / k, so the prior on
+  f(x) puts most of its mass across the range the model works on. The
+  probit model has a scale tau of its own in place of w / k.
 
 The sampler is the backfitting Gibbs sampler of Algorithm 1 in Stone
 and Gosling (2025), with the six structural Metropolis-Hastings moves
@@ -80,12 +80,15 @@ is fixed.
 
     y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
 
+    mu ~ N(0, tau^2 / m),   tau^2 ~ Inv-Gamma(a, b)
+
 The latent variance is fixed at 1, since the model does not identify
-it; the offset c defaults to Phi^-1(ybar). The sampler is the data
+it; the intercept c defaults to Phi^-1(ybar). The sampler is the data
 augmentation of Albert and Chib (1993): a latent z_i ~ N(c + f(x_i),
 1), truncated to the side of zero its label demands, is drawn before
 each sweep, and the ensemble is updated as in the Gaussian model with
-z - c as the response and unit variance.
+z - c as the response and unit variance. tau is then drawn given the
+cell values, and once more jointly with them.
 
 ### Heteroscedastic
 
@@ -117,7 +120,8 @@ with per-observation precision 1 / s^2(x_i).
 | sigma_c | centre-coordinate scale | `geometry_params(sigma_c = )` | 0.8 |
 | nu | noise prior degrees of freedom | `gaussian_outcome(nu = )` | 6 |
 | q | noise prior calibration quantile | `gaussian_outcome(q = )` | 0.85 |
-| c | probit offset (experimental) | `probit_outcome(offset = )` | Phi^-1(ybar) |
+| c | probit intercept (experimental) | `probit_outcome(offset = )` | Phi^-1(ybar) |
+| a, b | prior of the probit tau^2 (experimental) | `probit_outcome(tau_shape = , tau_scale = )` | 2, 1 |
 | burn-in, draws, thinning | the sweep schedule | `general_params()` | 200, 1000, 1 |
 
 `thiessen_control(tessellations = )` is a shortcut for the first row.

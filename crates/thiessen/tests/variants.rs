@@ -17,9 +17,9 @@
 //! against tessellations), so its posteriors are close but not equal;
 //! the report is the record.
 
-#[cfg(feature = "experimental")]
-use thiessen::Outcome;
 use thiessen::{fit, Config, Data};
+#[cfg(feature = "experimental")]
+use thiessen::{Outcome, ProbitParams};
 
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/variants");
 
@@ -118,8 +118,8 @@ fn report(name: &str, script: &[(String, f64, f64)], ours: &[(String, f64, f64)]
 }
 
 /// Both sides: m = 50, 200 burn-in sweeps, 1000 kept draws, k = 3,
-/// sigma_c = 0.8, omega = 3, lambda_c = 5. The script has no offset, so
-/// the crate runs with offset 0 to match.
+/// sigma_c = 0.8, omega = 3, lambda_c = 5. The script has no offset and a
+/// fixed scale, so the crate runs with offset 0 and tau = 3 / k = 1.
 #[cfg(feature = "experimental")]
 #[test]
 #[ignore = "informational; needs the output of benchmarks/upstream/binary_variant.R"]
@@ -127,7 +127,7 @@ fn probit_friedman_against_the_binary_script() {
     let (x, y) = parse_data(&format!("{DIR}/probit_friedman_data.csv"));
     let script = parse_summary(&format!("{DIR}/probit_friedman_script_summary.csv"));
     let config = Config::new()
-        .with_outcome(Outcome::probit())
+        .with_outcome(Outcome::Probit(ProbitParams::default().with_tau(1.0)))
         .with_offset(0.0)
         .with_m(50)
         .with_burn_in(200)

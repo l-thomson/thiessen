@@ -73,8 +73,8 @@ print(az.summary(data, var_names=["sigma", "cell_count"]))
 ```
 
 `sigma` appears under the Gaussian model alone: the probit model's latent
-variance is one and the heteroscedastic model's varies with x, so neither has a
-scalar to report. Use `predict_variance` for the heteroscedastic variance.
+variance is one, its sampled scalar being `tau`, and the heteroscedastic
+model's varies with x, so neither has a sigma to report. Use `predict_variance` for the heteroscedastic variance.
 
 The predictive replicates are drawn in numpy from the fit's resolved seed, so
 they are reproducible without being draws of the core. Everything else in the

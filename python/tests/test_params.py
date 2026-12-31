@@ -36,8 +36,14 @@ def test_the_family_defaults_are_the_core_defaults():
 
 def test_the_family_serialises_as_the_outcome_group():
     assert gaussian()._core() == {"gaussian": {"nu": 6.0, "q": 0.85}}
-    assert probit()._core() == {"probit": {}}
-    assert probit(offset=0.5)._core() == {"probit": {"offset": 0.5}}
+    priors = {
+        "offset_sd": 1.0,
+        "tau_shape": 2.0,
+        "tau_scale": 1.0,
+        "joint_updates": True,
+    }
+    assert probit()._core() == {"probit": priors}
+    assert probit(offset=0.5)._core() == {"probit": {"offset": 0.5, **priors}}
 
 
 def test_repr_reads_as_the_constructor():

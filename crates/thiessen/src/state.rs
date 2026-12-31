@@ -37,61 +37,24 @@ use crate::tessellation::Tessellation;
 /// (`docs/experimental.md`), the serialised form included.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EnsembleState {
-    tessellations: Vec<Tessellation>,
+    pub(crate) tessellations: Vec<Tessellation>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
-    variance_tessellations: Vec<Tessellation>,
+    pub(crate) variance_tessellations: Vec<Tessellation>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    sigma_sq: Option<f64>,
+    pub(crate) sigma_sq: Option<f64>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
-    cutpoints: Vec<f64>,
+    pub(crate) cutpoints: Vec<f64>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    df: Option<f64>,
+    pub(crate) df: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
-    inclusion: Option<(Vec<f64>, f64)>,
+    pub(crate) tau_sq: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub(crate) offset: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub(crate) inclusion: Option<(Vec<f64>, f64)>,
 }
 
 impl EnsembleState {
-    pub(crate) fn new(
-        tessellations: Vec<Tessellation>,
-        variance_tessellations: Vec<Tessellation>,
-        sigma_sq: Option<f64>,
-        cutpoints: Vec<f64>,
-        df: Option<f64>,
-        inclusion: Option<(Vec<f64>, f64)>,
-    ) -> Self {
-        Self {
-            tessellations,
-            variance_tessellations,
-            sigma_sq,
-            cutpoints,
-            df,
-            inclusion,
-        }
-    }
-
-    /// The parts, by value: the mean and variance tessellations, sigma^2,
-    /// the cutpoints, df and the inclusion state.
-    #[allow(clippy::type_complexity)]
-    pub(crate) fn into_parts(
-        self,
-    ) -> (
-        Vec<Tessellation>,
-        Vec<Tessellation>,
-        Option<f64>,
-        Vec<f64>,
-        Option<f64>,
-        Option<(Vec<f64>, f64)>,
-    ) {
-        (
-            self.tessellations,
-            self.variance_tessellations,
-            self.sigma_sq,
-            self.cutpoints,
-            self.df,
-            self.inclusion,
-        )
-    }
-
     /// This state with the mean tessellations, and sigma^2, replaced.
     #[cfg(feature = "experimental")]
     pub(crate) fn with_mean(
@@ -130,6 +93,17 @@ impl EnsembleState {
     /// The Student-t degrees of freedom, where they are drawn on a grid.
     pub fn df(&self) -> Option<f64> {
         self.df
+    }
+
+    /// tau^2, the prior variance of f(x), where the probit model samples
+    /// it.
+    pub fn tau_sq(&self) -> Option<f64> {
+        self.tau_sq
+    }
+
+    /// The probit intercept c, where it is sampled.
+    pub fn offset(&self) -> Option<f64> {
+        self.offset
     }
 
     /// The DART inclusion weights and concentration, where the structure

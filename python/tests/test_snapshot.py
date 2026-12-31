@@ -74,10 +74,13 @@ def test_probit_draws_equal_the_core_snapshot(gaussian_fixture):
     threshold = np.sort(y)[y.size // 2]
     labels = (y >= threshold).astype(np.float64)
 
-    fitted = _core_model(outcome=probit()).fit(x, labels, random_state=SEED, n_chains=1)
+    model = _core_model(outcome=probit())
+    fitted = model.fit(x, labels, random_state=SEED, n_chains=1)
 
     assert fitted.n_draws == stored.shape[0]
-    np.testing.assert_array_equal(fitted.predict_latent(x[POINTS]), stored)
+    np.testing.assert_array_equal(fitted.tau(), stored[:, 0])
+    np.testing.assert_array_equal(fitted.offsets(), stored[:, 1])
+    np.testing.assert_array_equal(fitted.predict_latent(x[POINTS]), stored[:, 2:])
 
 
 @reference_target

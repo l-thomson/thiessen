@@ -4,11 +4,30 @@
 \alias{probit_outcome}
 \title{The binary probit outcome family}
 \usage{
-probit_outcome(offset = NULL)
+probit_outcome(
+  offset = NULL,
+  offset_sd = 1,
+  tau = NULL,
+  tau_shape = 2,
+  tau_scale = 1,
+  joint_updates = TRUE
+)
 }
 \arguments{
-\item{offset}{The offset c. \code{NULL}, the default, resolves to
-Phi^-1(ybar) at fit, the BART \code{binaryOffset} default.}
+\item{offset}{A fixed value of the intercept c. \code{NULL}, the default,
+samples it. \code{qnorm(mean(y))} is the \code{binaryOffset} of \code{BART::pbart()}.}
+
+\item{offset_sd}{The prior standard deviation of c. Default 1.}
+
+\item{tau}{A fixed value of tau. \code{NULL}, the default, samples it. 3 / k
+is the prior of \code{BART::pbart()}, whose \code{k} is 2.}
+
+\item{tau_shape, tau_scale}{The shape and scale of the inverse gamma prior
+of tau^2, of mean \code{tau_scale / (tau_shape - 1)}. Default 2 and 1.}
+
+\item{joint_updates}{Whether tau and c also move jointly with the cell
+values (Liu and Sabatti, 2000), for mixing. The posterior is the same
+either way. Default \code{TRUE}.}
 }
 \value{
 An object of class \code{c("thiessen_probit", "thiessen_outcome")}.
@@ -21,6 +40,11 @@ Binary AddiVortes (Stone, Ogundimu and Gosling, 2025):
 P(y = 1 | x) = Phi(c + f(x)) with the Albert and Chib (1993) latent
 augmentation. The latent scale is fixed at 1 for identification, so a
 variance ensemble is not available under this family.
+
+tau is the prior standard deviation of f(x): each cell value has the prior
+N(0, tau^2 / m), with tau^2 ~ Inv-Gamma(\code{tau_shape}, \code{tau_scale}). The
+intercept has the prior c ~ N(0, \code{offset_sd}^2). Both are sampled, and
+\code{k} of \code{\link[=term_params]{term_params()}} is rejected.
 }
 \section{Experimental}{
 
@@ -41,6 +65,7 @@ status is
 \examples{
 \dontshow{if (core_experimental()) withAutoprint(\{ # examplesIf}
 probit_outcome()
+probit_outcome(tau = 1.5)
 \dontshow{\}) # examplesIf}
 }
 \references{
@@ -49,6 +74,10 @@ AddiVortes: (Bayesian) additive Voronoi tessellations for binary
 classification with an application to predicting home mortgage
 application outcomes. arXiv:2503.21792.
 \doi{10.48550/arXiv.2503.21792}
+
+Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+multigrid Monte Carlo for Bayesian computation. \emph{Biometrika} 87(2),
+353-369. \doi{10.1093/biomet/87.2.353}
 }
 \seealso{
 \code{\link[=thiessen_control]{thiessen_control()}}, \code{\link[=core_experimental]{core_experimental()}}

@@ -77,14 +77,39 @@ class Probit(Outcome):
     Parameters
     ----------
     offset : float, optional
-        The offset c in P(y = 1 | x) = Phi(c + f(x)). `None` resolves to
-        Phi^-1(ybar) at fit, the BART ``binaryOffset`` default.
+        A fixed value of the intercept c. `None` samples it.
+    offset_sd : float, default=1.0
+        The prior standard deviation of c.
+    tau : float, optional
+        A fixed value of tau. `None` samples it. 3 / k is the prior of
+        BART's ``pbart``, whose ``k`` is 2.
+    tau_shape : float, default=2.0
+        The shape of the inverse gamma prior of tau^2.
+    tau_scale : float, default=1.0
+        The scale of the inverse gamma prior of tau^2, whose mean is
+        tau_scale / (tau_shape - 1).
+    joint_updates : bool, default=True
+        Whether tau and c also move jointly with the cell values (Liu and
+        Sabatti, 2000), for mixing. The posterior is the same either way.
     """
 
     _tag = "probit"
 
-    def __init__(self, offset: float | None = None) -> None:
+    def __init__(
+        self,
+        offset: float | None = None,
+        offset_sd: float = 1.0,
+        tau: float | None = None,
+        tau_shape: float = 2.0,
+        tau_scale: float = 1.0,
+        joint_updates: bool = True,
+    ) -> None:
         self.offset = offset
+        self.offset_sd = offset_sd
+        self.tau = tau
+        self.tau_shape = tau_shape
+        self.tau_scale = tau_scale
+        self.joint_updates = joint_updates
 
 
 class Tobit(Outcome):
@@ -259,7 +284,14 @@ def gaussian(nu: float = 6.0, q: float = 0.85) -> Gaussian:
     return Gaussian(nu=nu, q=q)
 
 
-def probit(offset: float | None = None) -> Probit:
+def probit(
+    offset: float | None = None,
+    offset_sd: float = 1.0,
+    tau: float | None = None,
+    tau_shape: float = 2.0,
+    tau_scale: float = 1.0,
+    joint_updates: bool = True,
+) -> Probit:
     """Return the binary probit outcome family. Experimental.
 
     Binary AddiVortes (Stone, Ogundimu and Gosling, 2025):
@@ -267,24 +299,56 @@ def probit(offset: float | None = None) -> Probit:
     The latent scale is fixed at 1 for identification, so a variance
     ensemble is not available under this family.
 
+    tau is the prior standard deviation of f(x): each cell value has the
+    prior N(0, tau^2 / m), with tau^2 ~ Inv-Gamma(tau_shape, tau_scale). The
+    intercept has the prior c ~ N(0, offset_sd^2). Both are sampled, and
+    ``k`` of `TermParams` is rejected.
+
     Parameters
     ----------
     offset : float, optional
-        The offset c. `None` resolves to Phi^-1(ybar) at fit, the BART
-        ``binaryOffset`` default.
+        A fixed value of the intercept c. `None` samples it.
+    offset_sd : float, default=1.0
+        The prior standard deviation of c.
+    tau : float, optional
+        A fixed value of tau. `None` samples it. 3 / k is the prior of
+        BART's ``pbart``, whose ``k`` is 2.
+    tau_shape : float, default=2.0
+        The shape of the inverse gamma prior of tau^2.
+    tau_scale : float, default=1.0
+        The scale of the inverse gamma prior of tau^2, whose mean is
+        tau_scale / (tau_shape - 1).
+    joint_updates : bool, default=True
+        Whether tau and c also move jointly with the cell values (Liu and
+        Sabatti, 2000), for mixing. The posterior is the same either way.
 
     Returns
     -------
     Probit
         The family object.
 
+    References
+    ----------
+    Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+    multigrid Monte Carlo for Bayesian computation. Biometrika 87(2),
+    353-369.
+
     Examples
     --------
     >>> from thiessen import probit
     >>> probit()
     probit()
+    >>> probit(tau=1.5)
+    probit(tau=1.5)
     """
-    return Probit(offset=offset)
+    return Probit(
+        offset=offset,
+        offset_sd=offset_sd,
+        tau=tau,
+        tau_shape=tau_shape,
+        tau_scale=tau_scale,
+        joint_updates=joint_updates,
+    )
 
 
 def tobit(

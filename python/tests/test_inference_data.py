@@ -94,6 +94,33 @@ def test_the_probit_model_carries_no_sigma(probit_fixture):
 
 
 @experimental
+def test_the_probit_model_carries_its_sampled_scale_and_intercept(probit_fixture):
+    x, y = probit_fixture
+    fitted = Model(outcome=probit(), **SMALL).fit(x, y, random_state=1, n_chains=1)
+
+    posterior = fitted.to_inference_data(x, y)["posterior"].dataset
+
+    assert np.array_equal(posterior["tau"].values.ravel(), fitted.tau())
+    assert np.array_equal(posterior["offset"].values.ravel(), fitted.offsets())
+    assert (fitted.tau() > 0.0).all()
+
+
+@experimental
+def test_a_fixed_scale_and_intercept_are_not_reported(probit_fixture):
+    x, y = probit_fixture
+    fitted = Model(outcome=probit(tau=1.5, offset=0.0), **SMALL).fit(
+        x, y, random_state=1, n_chains=1
+    )
+
+    posterior = fitted.to_inference_data(x, y)["posterior"].dataset
+
+    assert "tau" not in posterior
+    assert "offset" not in posterior
+    assert fitted.tau().size == 0
+    assert fitted.offsets().size == 0
+
+
+@experimental
 def test_the_probit_replicates_are_labels(probit_fixture):
     x, y = probit_fixture
     fitted = Model(outcome=probit(), **SMALL).fit(x, y, random_state=1, n_chains=1)

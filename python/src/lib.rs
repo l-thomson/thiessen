@@ -256,6 +256,18 @@ impl Fitted {
         PyArray1::from_vec(py, self.inner.sigma())
     }
 
+    /// tau, the prior standard deviation of f(x), per kept draw; empty
+    /// outside the probit model and where it holds tau fixed.
+    fn tau<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
+        PyArray1::from_vec(py, self.inner.tau())
+    }
+
+    /// The probit intercept per kept draw; empty outside the probit model
+    /// and where it holds the intercept fixed.
+    fn offsets<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
+        PyArray1::from_vec(py, self.inner.offset_draws().to_vec())
+    }
+
     /// The error degrees of freedom per kept draw; empty outside the
     /// Student-t model with a grid.
     fn dfs<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
