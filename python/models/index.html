@@ -1077,24 +1077,24 @@ experimental items and their status is <code>docs/experimental.md</code> in the
 repository, with the Python entry point of each. A graduated item is
 exposed here as any other option, with no separate opt-in.</p>
 <h2 id="the-response-selects-the-family">The response selects the family<a class="headerlink" href="#the-response-selects-the-family" title="Permanent link">&para;</a></h2>
-<p><code>Model(outcome=None)</code>, the default, takes the family from the shape of
-<code>y</code> at <code>fit</code>, the rule of <code>glm</code> with "not declared" representable: a
-numeric array is the Gaussian family, and, in an experimental build, a
-boolean array or a two-category pandas <code>Categorical</code> the probit family, an
-ordered <code>Categorical</code> the ordinal family (its categories the category
-count), a structured array of a boolean event indicator and a time, the
-layout of <code>sksurv.util.Surv.from_arrays</code>, the AFT family, and an array of
-shape <code>(n, 2)</code> of lower and upper bounds the interval-censored family, an
-infinite bound for one-sided censoring and an equal pair for an exact
-value. A named family is checked against the shape and a mismatch is an
-error naming both; the probit family also takes the numbers 0 and 1 and
-the ordinal family integer codes 0 to K - 1 with <code>categories</code> named.
-<code>FittedModel.log_likelihood</code>, <code>to_inference_data</code>, <code>Sampler</code> and
-<code>Sampler.set_response</code> take the same shapes. In an experimental build,
-<code>FittedModel.predict_proba</code> gives the ordinal category probabilities, and
-<code>tau</code>, <code>offsets</code>, <code>dfs</code>, <code>cutpoints</code>, <code>bandwidths</code>, <code>inclusion_weights</code> and
-<code>concentrations</code> the posterior quantities the experimental items sample,
-empty where none is.</p>
+<p><code>Model(outcome=None)</code>, the default, takes the family from the shape of <code>y</code> at
+<code>fit</code>, the rule of <code>glm</code> with "not declared" representable: a numeric array is
+the Gaussian family, and, in an experimental build, a boolean array or a
+two-category pandas <code>Categorical</code> the probit family, any other unordered
+<code>Categorical</code> the nominal family, an ordered <code>Categorical</code> the ordinal family
+(the category count from its categories), a structured array of a boolean event
+indicator and a time, the layout of <code>sksurv.util.Surv.from_arrays</code>, the AFT
+family, and an array of shape <code>(n, 2)</code> of lower and upper bounds the
+interval-censored family, an infinite bound for one-sided censoring and an
+equal pair for an exact value. A named family is checked against the shape and
+a mismatch is an error naming both; the probit family also takes the numbers 0
+and 1 and the ordinal and nominal families integer codes 0 to K - 1 with
+<code>categories</code> named. <code>FittedModel.log_likelihood</code>, <code>to_inference_data</code>,
+<code>Sampler</code> and <code>Sampler.set_response</code> take the same shapes. In an experimental
+build, <code>FittedModel.predict_proba</code> gives the category probabilities of the
+ordinal and nominal families, and <code>tau</code>, <code>offsets</code>, <code>dfs</code>, <code>cutpoints</code>,
+<code>bandwidths</code>, <code>inclusion_weights</code> and <code>concentrations</code> the posterior quantities
+the experimental items sample, empty where none is.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <p>Albert, J. H. and Chib, S. (1993). Bayesian analysis of binary and
 polychotomous response data. <em>Journal of the American Statistical

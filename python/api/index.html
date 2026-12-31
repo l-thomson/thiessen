@@ -705,6 +705,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#thiessen.nominal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nominal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thiessen.student_t" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1736,6 +1747,17 @@
     <span class="md-ellipsis">
       
         ordinal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thiessen.nominal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nominal
       
     </span>
   </a>
@@ -3450,6 +3472,187 @@ cutpoints.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="thiessen.nominal" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">thiessen.nominal</span>
+
+
+<a href="#thiessen.nominal" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">nominal</span><span class="p">(</span><span class="n">categories</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">sample_tau</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tau_shape</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">tau_scale</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">joint_updates</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Return the nominal outcome family. Experimental.</p>
+<p>The label-symmetric multinomial probit model of Stone and Gosling (in
+preparation), for an unordered <code>Categorical</code> response or integer codes
+0 to K - 1. Each class has a latent utility, normal with unit variance
+about its mean G_k(x), and the class of the largest is observed. The K
+means are the K - 1 normalised Helmert contrasts of one ensemble whose
+cells hold vectors, so the classes share their tessellations and none of
+them is a reference: the posterior does not depend on the order of the
+classes.</p>
+<p>Each contrast of a cell has the prior N(0, tau^2 / m), so that tau is the
+prior standard deviation of a contrast, and <code>k</code> of <code>TermParams</code> is
+rejected. At K = 2 the model is <code>probit(offset=0.0)</code>. A variance
+ensemble, soft membership and the linear basis are not available under
+this family.</p>
+<p><code>FittedModel.predict</code> gives the class probabilities, one column per
+class, and <code>FittedModel.predict_draws</code> and <code>FittedModel.predict_latent</code>
+have the classes as their last dimension.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>categories</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of classes K, at least 2. <code>None</code> takes the category count of
+a <code>Categorical</code> response.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tau</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The value of tau.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>sample_tau</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether tau is sampled in place of the value <code>tau</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tau_shape</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shape and scale of the inverse gamma prior of a sampled tau^2.
+Default 2 and 1.</p>
+              </div>
+            </td>
+            <td>
+                  <code>2.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tau_scale</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shape and scale of the inverse gamma prior of a sampled tau^2.
+Default 2 and 1.</p>
+              </div>
+            </td>
+            <td>
+                  <code>2.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>joint_updates</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether a sampled tau also moves jointly with the cell values, as in
+<code>probit</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="thiessen.families.Nominal">Nominal</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The family object.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">thiessen</span><span class="w"> </span><span class="kn">import</span> <span class="n">nominal</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">nominal</span><span class="p">(</span><span class="n">categories</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="go">nominal(categories=3)</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="thiessen.student_t" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">thiessen.student_t</span>
 
@@ -4849,8 +5052,9 @@ with the sweep schedule that <code>fit</code> runs.</p>
 constructors of <code>thiessen.families</code>. <code>None</code>, the
 default, takes the family the response selects at <code>fit</code>: the
 Gaussian family for a numeric array, the probit family for a
-boolean array or a two-category <code>Categorical</code>, the ordinal
-family for an ordered <code>Categorical</code>, the AFT family for a
+boolean array or a two-category <code>Categorical</code>, the nominal family
+for any other unordered <code>Categorical</code>, the ordinal family for an
+ordered <code>Categorical</code>, the AFT family for a
 structured survival array and the interval-censored family for a
 two-column array of bounds. A named family is checked against the
 response and a mismatch is an error naming both.</p>
@@ -5127,13 +5331,14 @@ scaled.</p>
                 <p>The response, one observation per row of <code>X</code>: a numeric array
 of shape (n_samples,); a boolean array or a two-category
 pandas <code>Categorical</code> of labels, or the numbers 0 and 1 under
-a named probit family; an ordered <code>Categorical</code>, or integer
-codes 0 to K - 1 under a named ordinal family; a structured
-array of a boolean event indicator and a time, the layout of
-<code>sksurv.util.Surv.from_arrays</code>, under the AFT family; or an
-array of shape (n_samples, 2) of lower and upper bounds, an
-infinite bound for one-sided censoring and an equal pair for
-an exact value, under the interval-censored family.</p>
+a named probit family; an ordered or unordered <code>Categorical</code>,
+or integer codes 0 to K - 1 under a named ordinal or nominal
+family; a structured array of a boolean event indicator and a
+time, the layout of <code>sksurv.util.Surv.from_arrays</code>, under the
+AFT family; or an array of shape (n_samples, 2) of lower and
+upper bounds, an infinite bound for one-sided censoring and an
+equal pair for an exact value, under the interval-censored
+family.</p>
               </div>
             </td>
             <td>
@@ -5728,7 +5933,9 @@ rows.</p>
                 <p>The posterior mean of f(x), or of P(y = 1 | x) under the probit
 family. Under the AFT family it is f(x) on the log-time scale,
 under the tobit and interval-censored families the uncensored
-f(x), and under the ordinal family the expected category.</p>
+f(x), and under the ordinal family the expected category. Under
+the nominal family it is the class probabilities, of shape
+(n_samples, n_classes).</p>
               </div>
             </td>
           </tr>
@@ -5754,8 +5961,8 @@ f(x), and under the ordinal family the expected category.</p>
     <div class="doc doc-contents ">
 
         <p>Return the posterior mean category probabilities at each row.</p>
-<p>The ordinal family only; the scikit-learn name, one column per
-category. Experimental, with the family.</p>
+<p>The ordinal and nominal families only; the scikit-learn name, one
+column per category. Experimental, with the families.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5827,7 +6034,7 @@ category. Experimental, with the family.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Under a family other than ordinal.</p>
+                <p>Under a family other than ordinal and nominal.</p>
               </div>
             </td>
           </tr>
@@ -5911,7 +6118,8 @@ category. Experimental, with the family.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Draw-major.</p>
+                <p>Draw-major. Under the nominal family, of shape (n_draws,
+n_samples, n_classes).</p>
               </div>
             </td>
           </tr>
@@ -5985,7 +6193,9 @@ category. Experimental, with the family.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>f(x), or the latent mean c + f(x) under the probit family.</p>
+                <p>f(x), or the latent mean c + f(x) under the probit family. Under
+the nominal family the mean utility of each class, of shape
+(n_draws, n_samples, n_classes).</p>
               </div>
             </td>
           </tr>
@@ -6173,7 +6383,8 @@ under the heteroscedastic model.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Type 7 interpolation over the kept draws.</p>
+                <p>Type 7 interpolation over the kept draws. Under the nominal
+family, of shape (n_samples, n_classes, len(probs)).</p>
               </div>
             </td>
           </tr>
@@ -6287,7 +6498,8 @@ under the heteroscedastic model.</p>
             <td>
               <div class="doc-md-description">
                 <p>Lower and upper ends. On the probability scale under the probit
-family.</p>
+family, and under the nominal family, where the shape is
+(n_samples, n_classes, 2).</p>
               </div>
             </td>
           </tr>
@@ -6401,8 +6613,8 @@ N(f_d(x), s_d^2(x)).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Under the probit family, which has no continuous predictive
-distribution.</p>
+                <p>Under the probit, ordinal and nominal families, which have no
+continuous predictive distribution.</p>
               </div>
             </td>
           </tr>
@@ -6558,9 +6770,9 @@ distribution.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Empty under the probit family, whose latent variance is one,
-and under the heteroscedastic model, where <code>predict_variance</code>
-gives s^2(x).</p>
+                <p>Empty under the probit, ordinal and nominal families, whose
+latent variance is one, and under the heteroscedastic model,
+where <code>predict_variance</code> gives s^2(x).</p>
               </div>
             </td>
           </tr>
@@ -6586,7 +6798,8 @@ gives s^2(x).</p>
     <div class="doc doc-contents ">
 
         <p>Return tau, the prior standard deviation of f(x), per kept draw.</p>
-<p>Experimental, with the probit family.</p>
+<p>Experimental, with the probit and nominal families; under the second
+the standard deviation of each contrast.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -6604,7 +6817,7 @@ gives s^2(x).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Empty outside the probit family and where it holds tau fixed.</p>
+                <p>Empty outside those families and where tau is held fixed.</p>
               </div>
             </td>
           </tr>
@@ -7095,8 +7308,9 @@ design.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The <code>posterior</code> group carries <code>mu</code>, the mean function per draw,
-the per-draw cell and dimension counts, <code>sigma</code> under a model
+                <p>The <code>posterior</code> group carries <code>mu</code>, the mean function per draw
+(the mean utility of each class under the nominal family), the
+per-draw cell and dimension counts, <code>sigma</code> under a model
 with a global sampled scale, and, where the model samples
 them, <code>tau</code>, <code>offset</code>, <code>df</code>, <code>cutpoint</code>, <code>bandwidth</code>,
 <code>inclusion_weight</code> and <code>concentration</code>; <code>posterior_predictive</code>
@@ -7445,7 +7659,7 @@ the file does not carry.</p>
             <td>
               <div class="doc-md-description">
                 <p>The outcome family, from <code>thiessen.gaussian</code>. <code>None</code> is
-<code>gaussian()</code>. Binary responses need <code>AddiVortesClassifier</code>.</p>
+<code>gaussian()</code>. Class labels need <code>AddiVortesClassifier</code>.</p>
               </div>
             </td>
             <td>
@@ -7754,7 +7968,7 @@ Checked at every <code>fit</code>, under <code>warm_start</code> too; given with
 
 <details class="see-also" open>
   <summary>See Also</summary>
-  <p>AddiVortesClassifier : The binary probit model.
+  <p>AddiVortesClassifier : The probit and nominal models.
 XAddiVortesRegressor : The fast fit on its own.
 thiessen.TermParams : One ensemble's parameters.</p>
 </details>
@@ -8160,10 +8374,12 @@ over the kept draws (<code>GaussianProcessRegressor</code> precedent).</p>
 
 
 
-        <p>AddiVortes binary classification. Experimental.</p>
-<p>The probit model P(y = 1 | x) = Phi(c + f(x)) with Albert and Chib (1993)
-augmentation. Two classes only. Needs a core built with the
-<code>experimental</code> feature; <code>fit</code> raises <code>RequiresFeatureError</code> without it.</p>
+        <p>AddiVortes classification. Experimental.</p>
+<p>Two classes take the probit model P(y = 1 | x) = Phi(c + f(x)), and more
+the nominal model, a multinomial probit model with no reference class,
+both with latent normal augmentation (Albert and Chib, 1993). Needs a
+core built with the <code>experimental</code> feature; <code>fit</code> raises
+<code>RequiresFeatureError</code> without it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -8182,12 +8398,14 @@ augmentation. Two classes only. Needs a core built with the
                 <code>outcome</code>
             </td>
             <td>
-                  <code><span title="thiessen.families.Probit">Probit</span></code>
+                  <code><span title="thiessen.families.Probit">Probit</span> or <span title="thiessen.families.Nominal">Nominal</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The outcome family, from <code>thiessen.probit</code>. <code>None</code> is <code>probit()</code>,
-whose offset resolves to Phi^-1(ybar) at fit.</p>
+                <p>The outcome family, from <code>thiessen.probit</code> or <code>thiessen.nominal</code>.
+<code>None</code> is <code>probit()</code>, whose offset resolves to Phi^-1(ybar) at fit,
+for two classes and <code>nominal()</code> for more. <code>nominal()</code> also takes
+two.</p>
               </div>
             </td>
             <td>
@@ -8203,9 +8421,8 @@ whose offset resolves to Phi^-1(ybar) at fit.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Not available: the probit latent scale is fixed at 1 for
-identification, so the core rejects a positive tessellation count
-here.</p>
+                <p>Not available: the latent scale is fixed at 1 for identification, so
+the core rejects a positive tessellation count here.</p>
               </div>
             </td>
             <td>
@@ -8417,7 +8634,7 @@ feature.</p>
           <tr class="doc-section-item">
             <td><code><span title="thiessen.estimators.AddiVortesClassifier.classes_">classes_</span></code></td>
             <td>
-                  <code>ndarray of shape (2,)</code>
+                  <code>ndarray of shape (n_classes,)</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -8554,7 +8771,7 @@ thiessen.TermParams : One ensemble's parameters.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The class labels, two distinct values.</p>
+                <p>The class labels, at least two distinct values.</p>
               </div>
             </td>
             <td>
@@ -8603,7 +8820,8 @@ thiessen.TermParams : One ensemble's parameters.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>y</code> does not hold exactly two classes.</p>
+                <p>If <code>y</code> does not hold class labels, holds one class, or holds
+more than two under <code>probit()</code>.</p>
               </div>
             </td>
           </tr>
@@ -8673,7 +8891,7 @@ thiessen.TermParams : One ensemble's parameters.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code>ndarray of shape (n_samples, 2)</code>
+                  <code>ndarray of shape (n_samples, n_classes)</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -9531,9 +9749,8 @@ deprecation cycle.</p>
             <td>
               <div class="doc-md-description">
                 <p>The response, in the shapes <code>thiessen.Model.fit</code> takes: a numeric
-array, a boolean array or <code>Categorical</code> of labels, an ordered
-<code>Categorical</code>, a structured survival array or a two-column array
-of bounds.</p>
+array, a boolean array, an ordered or unordered <code>Categorical</code>, a
+structured survival array or a two-column array of bounds.</p>
               </div>
             </td>
             <td>
@@ -10129,7 +10346,8 @@ bound pairs under the interval-censored family.</p>
             <td>
               <div class="doc-md-description">
                 <p>f(x_i) on the caller's scale, or c + f(x_i) under the probit
-family.</p>
+family. Under the nominal family the mean utility of each class,
+of shape (n_samples, n_classes).</p>
               </div>
             </td>
           </tr>

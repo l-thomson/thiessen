@@ -828,7 +828,8 @@
 contract, so they compose with <code>Pipeline</code>, <code>GridSearchCV</code>, <code>cross_val_score</code>
 and <code>sklearn.inspection</code>. They need the <code>sklearn</code> extra.</p>
 <p><code>AddiVortesRegressor</code> fits the Gaussian and heteroscedastic models;
-<code>AddiVortesClassifier</code>, which is experimental, fits the binary probit model.
+<code>AddiVortesClassifier</code>, which is experimental, fits the probit model to two
+classes and the nominal model to more.
 Both take the parameters of <a href="../priors/">Priors and scaling</a> as explicit
 keyword arguments. <code>XAddiVortesRegressor</code>, the experimental fast fit, is
 described in <a href="../fast-fits/">Fast fits and fast starts</a>.</p>
@@ -878,7 +879,9 @@ accuracy: 0.995
 probabilities: (200, 2)
 </code></pre></div>
 <p>The labels are returned as given: <code>classes_</code> holds them and <code>predict</code> draws
-from it. <code>predict_proba</code> puts the columns in the order of <code>classes_</code>.</p>
+from it. <code>predict_proba</code> puts the columns in the order of <code>classes_</code>. More
+than two classes are fitted by the nominal model, in which no class is a
+reference.</p>
 <h2 id="cross-validation-and-search">Cross-validation and search<a class="headerlink" href="#cross-validation-and-search" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.model_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridSearchCV</span>
@@ -1002,7 +1005,7 @@ per chain is the answer.</p>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"R^2:"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>chains: 4
-R^2: 0.9497
+R^2: 0.9531
 </code></pre></div>
 <h2 id="seeds">Seeds<a class="headerlink" href="#seeds" title="Permanent link">&para;</a></h2>
 <p><code>random_state</code> takes an integer, a <code>numpy.random.Generator</code>, a
