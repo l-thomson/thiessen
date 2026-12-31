@@ -118,19 +118,19 @@ thiessen_control(outcome = gaussian_outcome(q = 1.5))
 #> ! invalid hyperparameter `q`: must be in the open interval (0, 1), got 1.5
 ```
 
-Two combinations are refused by the model rather than by a bound: a
-variance ensemble under the probit family, whose latent scale is fixed,
-and a variance ensemble with `nu` at or below 2, whose prior mean would
-not exist.
+One combination is refused by the model rather than by a bound: a
+variance ensemble with `nu` at or below 2, whose prior mean would not
+exist. In an experimental build a variance ensemble under the probit
+family, whose latent scale is fixed, is refused as well.
 
 ``` r
 
 thiessen_control(
-  outcome = probit_outcome(),
+  outcome = gaussian_outcome(nu = 2),
   variance_params = term_params(tessellations = 40)
 )
 #> Error in `thiessen_control()`:
-#> ! invalid hyperparameter `variance_params.tessellations`: a variance ensemble needs a sampled sigma^2 to carry, and the probit and ordinal latent scales are fixed at 1 for identification
+#> ! invalid hyperparameter `nu`: must exceed 2 under a variance ensemble, got 2
 ```
 
 ## `predict(interval = "prediction")` errors under the probit model

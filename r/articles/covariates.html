@@ -36,7 +36,6 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Models</h6></li>
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
-    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
     <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
@@ -49,6 +48,7 @@
     <li><a class="dropdown-item" href="../articles/control-surface.html">The control surface</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Experimental</h6></li>
+    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/fast-fits.html">Fast fits and fast starts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Extending</h6></li>
@@ -143,8 +143,8 @@ its intercept, and the columns show the encoding:</p>
 first level as reference, as <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> and CRAN
 AddiVortes encode one. Each indicator is then a Euclidean column, so a
 tessellation can split on it, and the levels are ordered by nothing. A
-two-level factor response selects the probit model; an ordered factor
-selects the ordinal model, which needs the experimental build
+two-level factor response selects the probit model and an ordered factor
+the ordinal model; both need the experimental build
 (<code><a href="../reference/experimental_outcomes.html">?experimental_outcomes</a></code>).</p>
 <p>The alternative is to declare a <code>metric</code>, one entry per
 column, and mark the factor <code>"categorical"</code>: the column then

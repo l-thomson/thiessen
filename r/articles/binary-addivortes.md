@@ -9,7 +9,10 @@ of Albert and Chib (1993), as BART’s `pbart` fits its probit model. A
 two-level factor response selects it, or
 [`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
 names it. Reach for it where you would reach for `pbart`: a binary
-outcome whose probability is a nonlinear function of the covariates.
+outcome whose probability is a nonlinear function of the covariates. The
+model needs a build with the core’s `experimental` feature, and
+[`?experimental_outcomes`](https://l-thomson.github.io/thiessen/r/reference/experimental_outcomes.md)
+gives the install command.
 
 ## Likelihood
 

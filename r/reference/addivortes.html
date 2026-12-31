@@ -33,7 +33,6 @@ splits."><meta name="robots" content="noindex, nofollow"></head><body>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Models</h6></li>
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
-    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
     <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
@@ -46,6 +45,7 @@ splits."><meta name="robots" content="noindex, nofollow"></head><body>
     <li><a class="dropdown-item" href="../articles/control-surface.html">The control surface</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Experimental</h6></li>
+    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/fast-fits.html">Fast fits and fast starts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Extending</h6></li>
@@ -262,8 +262,8 @@ probit family also takes the numbers 0 and 1, and every other family
 takes only the shape that selects it. This is <code>glm</code>'s rule, the
 declared family authoritative and the response validated against it,
 with "not declared" representable. The families beyond the Gaussian
-and probit ones need a build with the core's <code>experimental</code> feature;
-see <code><a href="thiessen_control.html">thiessen_control()</a></code>.</p>
+one need a build with the core's <code>experimental</code> feature; see
+<code><a href="thiessen_control.html">thiessen_control()</a></code>.</p>
 <p>Missing (<code>NA</code>) and non-finite values in the covariates or the response
 are rejected with an error; no row is dropped silently.</p>
 <p><code><a href="https://rdrr.io/r/stats/update.html" class="external-link">stats::update()</a></code> works on a fit: the call is stored, so

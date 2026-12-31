@@ -38,9 +38,9 @@ you can rewrite each sweep.
 Reachable, those being the latent-Gaussian data augmentations: probit,
 tobit, accelerated failure time, interval-censored and ordinal. The
 first is worked below, and the second is the censoring example below
-under another name. Four of the five are outcome families the core
-carries behind its experimental feature, so this loop is the answer when
-a release does not expose the family you need.
+under another name. All five are outcome families the core carries
+behind its experimental feature, so this loop is the answer when a
+release does not expose the family you need.
 
 Not reachable: an augmentation needing per-observation weights, so
 logistic through Polya-Gamma, a Student-t scale mixture, and negative
@@ -150,12 +150,12 @@ The dashed line is the truth, the dotted one the censoring limit.
 ## Prototyping an outcome model
 
 This is the proof of the claim at the top of the page: fifteen lines of
-R reimplement a shipped outcome family and agree with it. An outcome
-model with a latent Gaussian representation can be prototyped in the
-loop before it earns a family: impute the latent from its conditional
-given the observed outcome, hand it back, sweep. The probit model is the
-worked case, its latent drawn from the normal truncated to the side its
-label demands (Albert and Chib 1993).
+R reimplement an outcome family of the core and agree with it. An
+outcome model with a latent Gaussian representation can be prototyped in
+the loop before it earns a family: impute the latent from its
+conditional given the observed outcome, hand it back, sweep. The probit
+model is the worked case, its latent drawn from the normal truncated to
+the side its label demands (Albert and Chib 1993).
 
 ``` r
 
@@ -179,6 +179,13 @@ for (draw in seq_len(100)) {
   latent_mean <- latent_mean + sampler$fitted_values()
 }
 latent_mean <- latent_mean / 100
+```
+
+The family itself needs a build with the core’s `experimental` feature
+([`?experimental_outcomes`](https://l-thomson.github.io/thiessen/r/reference/experimental_outcomes.md)),
+so the comparison runs only in one:
+
+``` r
 
 family <- addivortes(x, labels, thiessen_control(
   outcome = probit_outcome(),

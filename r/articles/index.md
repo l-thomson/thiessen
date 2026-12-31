@@ -9,8 +9,6 @@ holds the notation the others cite.
 
 - [Gaussian
   regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.md):
-- [Binary AddiVortes: probit
-  classification](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.md):
 - [H-AddiVortes: heteroscedastic
   regression](https://l-thomson.github.io/thiessen/r/articles/h-addivortes.md):
 - [Worked example: diabetes
@@ -40,6 +38,8 @@ configuration group.
 Compiled only into a core built with its `experimental` feature and
 outside semantic versioning; see `experimental_outcomes`.
 
+- [Binary AddiVortes: probit
+  classification](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.md):
 - [Fast fits and fast
   starts](https://l-thomson.github.io/thiessen/r/articles/fast-fits.md):
 

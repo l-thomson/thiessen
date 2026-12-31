@@ -65,7 +65,7 @@ sigma_hat is the residual standard deviation of a least-squares fit (the
 sample standard deviation where that fit is degenerate). Nothing is
 fixed.
 
-### Probit
+### Probit (experimental)
 
     y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
 
@@ -106,7 +106,7 @@ per-observation precision 1 / s^2(x_i).
 | sigma_c | centre-coordinate scale | `geometry_params(sigma_c = )` | 0.8 |
 | nu | noise prior degrees of freedom | `gaussian_outcome(nu = )` | 6 |
 | q | noise prior calibration quantile | `gaussian_outcome(q = )` | 0.85 |
-| c | probit offset | `probit_outcome(offset = )` | Phi^-1(ybar) |
+| c | probit offset (experimental) | `probit_outcome(offset = )` | Phi^-1(ybar) |
 | burn-in, draws, thinning | the sweep schedule | [`general_params()`](https://l-thomson.github.io/thiessen/r/reference/general_params.md) | 200, 1000, 1 |
 
 `thiessen_control(tessellations = )` is a shortcut for the first row.
@@ -118,7 +118,7 @@ page reads every default back from the core.
 
 ## What a fit returns
 
-| Quantity | Gaussian | Probit | Heteroscedastic |
+| Quantity | Gaussian | Probit (experimental) | Heteroscedastic |
 |----|----|----|----|
 | [`predict()`](https://rdrr.io/r/stats/predict.html) | posterior mean of f(x) | posterior mean of Phi(c + f(x)) | posterior mean of f(x) |
 | `predict(type = "draws")` | f(x) per draw | Phi(c + f(x)) per draw | f(x) per draw |

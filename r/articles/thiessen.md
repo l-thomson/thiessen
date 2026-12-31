@@ -236,9 +236,7 @@ static document. Reporting does not change the draws.
 ## Where next
 
 - [Gaussian
-  regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.html),
-  [Binary
-  AddiVortes](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.html)
+  regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.html)
   and
   [H-AddiVortes](https://l-thomson.github.io/thiessen/r/articles/h-addivortes.html):
   one page per published model, with the likelihood, the priors and a

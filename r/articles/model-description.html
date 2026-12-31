@@ -36,7 +36,6 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Models</h6></li>
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
-    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
     <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
@@ -49,6 +48,7 @@
     <li><a class="dropdown-item" href="../articles/control-surface.html">The control surface</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Experimental</h6></li>
+    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/fast-fits.html">Fast fits and fast starts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Extending</h6></li>
@@ -151,7 +151,7 @@ sigma^2 ~ nu lambda / chi^2_nu,   lambda: Pr(sigma &lt; sigma_hat) = q</code></p
 fixed.</p>
 </div>
 <div class="section level3">
-<h3 id="probit">Probit<a class="anchor" aria-label="anchor" href="#probit"></a>
+<h3 id="probit-experimental">Probit (experimental)<a class="anchor" aria-label="anchor" href="#probit-experimental"></a>
 </h3>
 <pre><code>y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))</code></pre>
 <p>The latent variance is fixed at 1, since the model does not identify
@@ -252,7 +252,7 @@ per-observation precision 1 / s^2(x_i).</p>
 </tr>
 <tr class="odd">
 <td>c</td>
-<td>probit offset</td>
+<td>probit offset (experimental)</td>
 <td><code>probit_outcome(offset = )</code></td>
 <td>Phi^-1(ybar)</td>
 </tr>
@@ -283,7 +283,7 @@ page reads every default back from the core.</p>
 <thead><tr class="header">
 <th>Quantity</th>
 <th>Gaussian</th>
-<th>Probit</th>
+<th>Probit (experimental)</th>
 <th>Heteroscedastic</th>
 </tr></thead>
 <tbody>

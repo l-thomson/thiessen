@@ -36,7 +36,6 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Models</h6></li>
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
-    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
     <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
@@ -49,6 +48,7 @@
     <li><a class="dropdown-item" href="../articles/control-surface.html">The control surface</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Experimental</h6></li>
+    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/fast-fits.html">Fast fits and fast starts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Extending</h6></li>
@@ -99,7 +99,9 @@ of Albert and Chib (1993), as BART’s <code>pbart</code> fits its probit
 model. A two-level factor response selects it, or
 <code><a href="../reference/probit_outcome.html">probit_outcome()</a></code> names it. Reach for it where you would
 reach for <code>pbart</code>: a binary outcome whose probability is a
-nonlinear function of the covariates.</p>
+nonlinear function of the covariates. The model needs a build with the
+core’s <code>experimental</code> feature, and
+<code><a href="../reference/experimental_outcomes.html">?experimental_outcomes</a></code> gives the install command.</p>
 </div>
 <div class="section level2">
 <h2 id="likelihood">Likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>

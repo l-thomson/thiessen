@@ -190,8 +190,8 @@ against the response and never coerced: the probit family also takes the
 numbers 0 and 1, and every other family takes only the shape that
 selects it. This is `glm`'s rule, the declared family authoritative and
 the response validated against it, with "not declared" representable.
-The families beyond the Gaussian and probit ones need a build with the
-core's `experimental` feature; see
+The families beyond the Gaussian one need a build with the core's
+`experimental` feature; see
 [`thiessen_control()`](https://l-thomson.github.io/thiessen/r/reference/thiessen_control.md).
 
 Missing (`NA`) and non-finite values in the covariates or the response

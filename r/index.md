@@ -7,11 +7,10 @@ fits AddiVortes, Bayesian regression on a sum of Voronoi tessellations
 (Stone and Gosling, 2025, <doi:10.1080/10618600.2024.2414104>), a
 variant of BART (Chipman, George and McCulloch, 2010) in which a cell is
 a region of the covariate space rather than a box. It fits the Gaussian
-model of the paper and its published variants, Binary AddiVortes (probit
-classification; Stone, Ogundimu and Gosling, 2025) and H-AddiVortes
-(heteroscedastic variance; Stone and Gosling, 2025), with a formula
-interface, four-chain convergence diagnostics, and methods for the
-posterior, rstantools, loo, bayesplot and tidybayes generics.
+model of the paper and H-AddiVortes (heteroscedastic variance; Stone and
+Gosling, 2025), with a formula interface, four-chain convergence
+diagnostics, and methods for the posterior, rstantools, loo, bayesplot
+and tidybayes generics.
 
 The method belongs to its authors. Their R package,
 [AddiVortes](https://CRAN.R-project.org/package=AddiVortes), is the
@@ -120,9 +119,7 @@ not installed as vignettes.
   [thiessen](https://l-thomson.github.io/thiessen/r/articles/thiessen.html),
   one data set end to end.
 - Models (website): [Gaussian
-  regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.html),
-  [Binary
-  AddiVortes](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.html)
+  regression](https://l-thomson.github.io/thiessen/r/articles/gaussian.html)
   and
   [H-AddiVortes](https://l-thomson.github.io/thiessen/r/articles/h-addivortes.html),
   one page per published model on one template, with [model
@@ -158,14 +155,15 @@ not installed as vignettes.
 
 ## Scope
 
-The published surface is the Gaussian, probit and heteroscedastic
-models. The core crate also carries further outcome families (tobit,
-accelerated failure time, interval-censored, ordinal, Student-t,
-Laplace) and component options behind its `experimental` Cargo feature,
-which a released build does not enable. Their constructors exist in
-every build, so a script naming one is portable, and a build that
-accepts them is installed from source with `THIESSEN_EXPERIMENTAL=1` in
-the environment;
+The published surface is the Gaussian and heteroscedastic models. The
+core crate also carries further outcome families (probit, the [Binary
+AddiVortes](https://l-thomson.github.io/thiessen/r/articles/binary-addivortes.html)
+of Stone, Ogundimu and Gosling, 2025; tobit, accelerated failure time,
+interval-censored, ordinal, Student-t, Laplace) and component options
+behind its `experimental` Cargo feature, which a released build does not
+enable. Their constructors exist in every build, so a script naming one
+is portable, and a build that accepts them is installed from source with
+`THIESSEN_EXPERIMENTAL=1` in the environment;
 [`core_experimental()`](https://l-thomson.github.io/thiessen/r/reference/core_experimental.md)
 reports the setting of the build in use. Each item graduates on its own
 once calibrated and derived, under the policy in

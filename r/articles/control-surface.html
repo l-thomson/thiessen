@@ -36,7 +36,6 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Models</h6></li>
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
-    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
     <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
@@ -49,6 +48,7 @@
     <li><a class="dropdown-item" href="../articles/control-surface.html">The control surface</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Experimental</h6></li>
+    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/fast-fits.html">Fast fits and fast starts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Extending</h6></li>
@@ -110,24 +110,21 @@ surface is read by another. The full mapping is <a href="https://github.com/l-th
 </h2>
 <p><code>outcome</code> selects the observation model:
 <code>gaussian_outcome(nu, q)</code> for continuous responses, carrying
-the sigma^2 prior’s degrees of freedom and calibration quantile, and
-<code>probit_outcome(offset)</code> for binary ones. The suffix keeps
-<code><a href="../reference/gaussian_outcome.html">gaussian_outcome()</a></code> from masking
-<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">stats::gaussian()</a></code>, which <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> takes, and both
-families carry it rather than only the one that would clash. Attaching
-<code>variance_params</code> with a positive tessellation count extends
-the Gaussian family to the heteroscedastic model. <code>outcome</code>
-left <code>NULL</code>, the default, takes the family from the response
-at fit: a numeric vector the Gaussian family and a two-level factor the
-probit family, with the experimental families selected by their own
-response shapes (the <code><a href="../reference/experimental_outcomes.html">?experimental_outcomes</a></code> lists them). A
-family named here is checked against the response and a mismatch is an
-error naming both.</p>
+the sigma^2 prior’s degrees of freedom and calibration quantile. The
+suffix keeps <code><a href="../reference/gaussian_outcome.html">gaussian_outcome()</a></code> from masking
+<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">stats::gaussian()</a></code>, which <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> takes, and
+every family carries it rather than only the one that would clash.
+Attaching <code>variance_params</code> with a positive tessellation
+count extends the Gaussian family to the heteroscedastic model.
+<code>outcome</code> left <code>NULL</code>, the default, takes the
+family from the response at fit: a numeric vector the Gaussian family,
+with the experimental families selected by their own response shapes, a
+two-level factor the probit family among them
+(<code><a href="../reference/experimental_outcomes.html">?experimental_outcomes</a></code> lists them). A family named here is
+checked against the response and a mismatch is an error naming both.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/gaussian_outcome.html">gaussian_outcome</a></span><span class="op">(</span>nu <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; gaussian_outcome(nu = 3, q = 0.85)</span></span>
-<span><span class="fu"><a href="../reference/probit_outcome.html">probit_outcome</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; probit_outcome()</span></span></code></pre></div>
+<span><span class="co">#&gt; gaussian_outcome(nu = 3, q = 0.85)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-ensembles">The ensembles<a class="anchor" aria-label="anchor" href="#the-ensembles"></a>
@@ -187,11 +184,11 @@ the core at construction, with the reason kept:</p>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `thiessen_control()`:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> invalid hyperparameter `q`: must be in the open interval (0, 1), got 1.5</span></span>
 <span><span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
-<span>  outcome <span class="op">=</span> <span class="fu"><a href="../reference/probit_outcome.html">probit_outcome</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="fu"><a href="../reference/gaussian_outcome.html">gaussian_outcome</a></span><span class="op">(</span>nu <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  variance_params <span class="op">=</span> <span class="fu"><a href="../reference/term_params.html">term_params</a></span><span class="op">(</span>tessellations <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `thiessen_control()`:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> invalid hyperparameter `variance_params.tessellations`: a variance ensemble needs a sampled sigma^2 to carry, and the probit and ordinal latent scales are fixed at 1 for identification</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> invalid hyperparameter `nu`: must exceed 2 under a variance ensemble, got 2</span></span></code></pre></div>
 <p>An unknown name in any group is an ordinary unused-argument error,
 since each group is a function with a fixed signature:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">

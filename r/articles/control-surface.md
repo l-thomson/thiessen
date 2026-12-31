@@ -26,18 +26,17 @@ thiessen_control()
 
 `outcome` selects the observation model: `gaussian_outcome(nu, q)` for
 continuous responses, carrying the sigma^2 prior’s degrees of freedom
-and calibration quantile, and `probit_outcome(offset)` for binary ones.
-The suffix keeps
+and calibration quantile. The suffix keeps
 [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md)
 from masking [`stats::gaussian()`](https://rdrr.io/r/stats/family.html),
-which [`glm()`](https://rdrr.io/r/stats/glm.html) takes, and both
-families carry it rather than only the one that would clash. Attaching
+which [`glm()`](https://rdrr.io/r/stats/glm.html) takes, and every
+family carries it rather than only the one that would clash. Attaching
 `variance_params` with a positive tessellation count extends the
 Gaussian family to the heteroscedastic model. `outcome` left `NULL`, the
 default, takes the family from the response at fit: a numeric vector the
-Gaussian family and a two-level factor the probit family, with the
-experimental families selected by their own response shapes (the
-[`?experimental_outcomes`](https://l-thomson.github.io/thiessen/r/reference/experimental_outcomes.md)
+Gaussian family, with the experimental families selected by their own
+response shapes, a two-level factor the probit family among them
+([`?experimental_outcomes`](https://l-thomson.github.io/thiessen/r/reference/experimental_outcomes.md)
 lists them). A family named here is checked against the response and a
 mismatch is an error naming both.
 
@@ -45,8 +44,6 @@ mismatch is an error naming both.
 
 gaussian_outcome(nu = 3)
 #> gaussian_outcome(nu = 3, q = 0.85)
-probit_outcome()
-#> probit_outcome()
 ```
 
 ## The ensembles
@@ -116,11 +113,11 @@ thiessen_control(outcome = gaussian_outcome(q = 1.5))
 #> Error in `thiessen_control()`:
 #> ! invalid hyperparameter `q`: must be in the open interval (0, 1), got 1.5
 thiessen_control(
-  outcome = probit_outcome(),
+  outcome = gaussian_outcome(nu = 2),
   variance_params = term_params(tessellations = 40)
 )
 #> Error in `thiessen_control()`:
-#> ! invalid hyperparameter `variance_params.tessellations`: a variance ensemble needs a sampled sigma^2 to carry, and the probit and ordinal latent scales are fixed at 1 for identification
+#> ! invalid hyperparameter `nu`: must exceed 2 under a variance ensemble, got 2
 ```
 
 An unknown name in any group is an ordinary unused-argument error, since

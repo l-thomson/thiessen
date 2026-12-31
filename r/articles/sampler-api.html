@@ -36,7 +36,6 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Models</h6></li>
     <li><a class="dropdown-item" href="../articles/gaussian.html">Gaussian regression</a></li>
-    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/h-addivortes.html">H-AddiVortes: heteroscedastic regression</a></li>
     <li><a class="dropdown-item" href="../articles/diabetes.html">Worked example: diabetes progression</a></li>
     <li><a class="dropdown-item" href="../articles/model-description.html">Model description</a></li>
@@ -49,6 +48,7 @@
     <li><a class="dropdown-item" href="../articles/control-surface.html">The control surface</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Experimental</h6></li>
+    <li><a class="dropdown-item" href="../articles/binary-addivortes.html">Binary AddiVortes: probit classification</a></li>
     <li><a class="dropdown-item" href="../articles/fast-fits.html">Fast fits and fast starts</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Extending</h6></li>
@@ -123,9 +123,9 @@ response you can rewrite each sweep.</p>
 <p>Reachable, those being the latent-Gaussian data augmentations:
 probit, tobit, accelerated failure time, interval-censored and ordinal.
 The first is worked below, and the second is the censoring example below
-under another name. Four of the five are outcome families the core
-carries behind its experimental feature, so this loop is the answer when
-a release does not expose the family you need.</p>
+under another name. All five are outcome families the core carries
+behind its experimental feature, so this loop is the answer when a
+release does not expose the family you need.</p>
 <p>Not reachable: an augmentation needing per-observation weights, so
 logistic through Polya-Gamma, a Student-t scale mixture, and negative
 binomial, because <code>$noise_variances()</code> reads the noise and
@@ -223,12 +223,12 @@ response flattens at the limit:</p>
 <h2 id="prototyping-an-outcome-model">Prototyping an outcome model<a class="anchor" aria-label="anchor" href="#prototyping-an-outcome-model"></a>
 </h2>
 <p>This is the proof of the claim at the top of the page: fifteen lines
-of R reimplement a shipped outcome family and agree with it. An outcome
-model with a latent Gaussian representation can be prototyped in the
-loop before it earns a family: impute the latent from its conditional
-given the observed outcome, hand it back, sweep. The probit model is the
-worked case, its latent drawn from the normal truncated to the side its
-label demands (Albert and Chib 1993).</p>
+of R reimplement an outcome family of the core and agree with it. An
+outcome model with a latent Gaussian representation can be prototyped in
+the loop before it earns a family: impute the latent from its
+conditional given the observed outcome, hand it back, sweep. The probit
+model is the worked case, its latent drawn from the normal truncated to
+the side its label demands (Albert and Chib 1993).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="st">"a"</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span></span>
@@ -249,9 +249,12 @@ label demands (Albert and Chib 1993).</p>
 <span>  <span class="va">sampler</span><span class="op">$</span><span class="fu">step</span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span>  <span class="va">latent_mean</span> <span class="op">&lt;-</span> <span class="va">latent_mean</span> <span class="op">+</span> <span class="va">sampler</span><span class="op">$</span><span class="fu">fitted_values</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="va">latent_mean</span> <span class="op">&lt;-</span> <span class="va">latent_mean</span> <span class="op">/</span> <span class="fl">100</span></span>
-<span></span>
-<span><span class="va">family</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">labels</span>, <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
+<span><span class="va">latent_mean</span> <span class="op">&lt;-</span> <span class="va">latent_mean</span> <span class="op">/</span> <span class="fl">100</span></span></code></pre></div>
+<p>The family itself needs a build with the core’s
+<code>experimental</code> feature (<code><a href="../reference/experimental_outcomes.html">?experimental_outcomes</a></code>),
+so the comparison runs only in one:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">family</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">labels</span>, <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
 <span>  outcome <span class="op">=</span> <span class="fu"><a href="../reference/probit_outcome.html">probit_outcome</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  tessellations <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  general_params <span class="op">=</span> <span class="fu"><a href="../reference/general_params.html">general_params</a></span><span class="op">(</span>burn_in <span class="op">=</span> <span class="fl">50</span>, draws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>

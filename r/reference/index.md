@@ -30,8 +30,6 @@ Compiled only into a core built with its `experimental` feature; see
 
 - [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md)
   : The Gaussian outcome family
-- [`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
-  : The binary probit outcome family
 - [`print(`*`<thiessen_outcome>`*`)`](https://l-thomson.github.io/thiessen/r/reference/print.thiessen_outcome.md)
   : Print an outcome family
 
@@ -40,6 +38,8 @@ Compiled only into a core built with its `experimental` feature; see
 Compiled only into a core built with its `experimental` feature; see
 `experimental_outcomes`.
 
+- [`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
+  **\[experimental\]** : The binary probit outcome family
 - [`tobit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/tobit_outcome.md)
   **\[experimental\]** : The tobit outcome family
 - [`aft_outcome()`](https://l-thomson.github.io/thiessen/r/reference/aft_outcome.md)
@@ -159,4 +159,4 @@ Values of the parameter groups compiled only into a core built with its
   : Whether the core was built with its experimental feature
 - [`thiessen`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
   [`thiessen-package`](https://l-thomson.github.io/thiessen/r/reference/thiessen-package.md)
-  : thiessen: Bayesian Additive Voronoi Tessellations (AddiVortes)
+  : thiessen: AddiVortes and Related Bayesian Tessellation Models

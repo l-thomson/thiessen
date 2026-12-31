@@ -5,8 +5,6 @@ core stores it: an outcome family, one parameter group per ensemble, and
 the sweep schedule. Each part has its own constructor with its own
 documentation:
 [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md)
-and
-[`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
 for the family,
 [`term_params()`](https://l-thomson.github.io/thiessen/r/reference/term_params.md)
 for an ensemble, and
@@ -31,8 +29,7 @@ thiessen_control(
 - outcome:
 
   The outcome family, from
-  [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md),
-  [`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
+  [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md)
   or one of the experimental constructors listed under Details. `NULL`,
   the default, takes the family the response selects.
 
@@ -87,15 +84,14 @@ against the response and a mismatch is an error naming both; see
 
 The models reachable with
 [`gaussian_outcome()`](https://l-thomson.github.io/thiessen/r/reference/gaussian_outcome.md)
-and
-[`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
 are the published method and follow semantic versioning. Everything else
 the core crate adds sits behind its `experimental` Cargo feature, which
 a released build does not enable, so a configuration or a saved fit
 naming such an option is rejected with the condition class
 `thiessen_requires_feature`. The families it gates each have a
 constructor here
-([`tobit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/tobit_outcome.md),
+([`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md),
+[`tobit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/tobit_outcome.md),
 [`aft_outcome()`](https://l-thomson.github.io/thiessen/r/reference/aft_outcome.md),
 [`interval_censored_outcome()`](https://l-thomson.github.io/thiessen/r/reference/interval_censored_outcome.md),
 [`ordinal_outcome()`](https://l-thomson.github.io/thiessen/r/reference/ordinal_outcome.md),
@@ -130,13 +126,6 @@ thiessen_control(tessellations = 50)
 #> <thiessen_control>
 #>   outcome         from the response
 #>   mean_params     term_params(tessellations = 50, k = 3, lambda_c = 5)
-#>   variance_params none (constant spread)
-#>   general_params  general_params(burn_in = 200, draws = 1000, thinning = 1, prior_only = FALSE)
-
-thiessen_control(outcome = probit_outcome())
-#> <thiessen_control>
-#>   outcome         probit_outcome()
-#>   mean_params     term_params(k = 3, lambda_c = 5)
 #>   variance_params none (constant spread)
 #>   general_params  general_params(burn_in = 200, draws = 1000, thinning = 1, prior_only = FALSE)
 

@@ -30,7 +30,6 @@ An object of class `c("thiessen_gaussian", "thiessen_outcome")`.
 
 ## See also
 
-[`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md),
 [`thiessen_control()`](https://l-thomson.github.io/thiessen/r/reference/thiessen_control.md)
 
 ## Examples
