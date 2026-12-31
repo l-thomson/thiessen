@@ -851,13 +851,16 @@ the side its label demands (Albert and Chib 1993).</p>
 <span class="n">latent_mean</span> <span class="o">/=</span> <span class="mi">60</span>
 
 <span class="n">family</span> <span class="o">=</span> <span class="n">Model</span><span class="p">(</span>
-    <span class="n">outcome</span><span class="o">=</span><span class="n">probit</span><span class="p">(),</span> <span class="n">mean_params</span><span class="o">=</span><span class="n">TermParams</span><span class="p">(</span><span class="n">tessellations</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span> <span class="n">burn_in</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">draws</span><span class="o">=</span><span class="mi">60</span>
+    <span class="n">outcome</span><span class="o">=</span><span class="n">probit</span><span class="p">(</span><span class="n">tau</span><span class="o">=</span><span class="mf">1.0</span><span class="p">),</span>
+    <span class="n">mean_params</span><span class="o">=</span><span class="n">TermParams</span><span class="p">(</span><span class="n">tessellations</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span>
+    <span class="n">burn_in</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+    <span class="n">draws</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">fitted</span> <span class="o">=</span> <span class="n">family</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">agreement</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">latent_mean</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">fitted</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"classification agreement with the probit family:"</span><span class="p">,</span> <span class="n">agreement</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>classification agreement with the probit family: 0.9625
+<div class="highlight"><pre><span></span><code>classification agreement with the probit family: 0.95
 </code></pre></div>
 <p>The prototype and the family are the same model up to one difference:
 the family fixes the latent variance at 1 for identification, while the

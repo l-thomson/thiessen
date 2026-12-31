@@ -912,9 +912,15 @@ posterior mean sigma: 0.1005
 <p>Experimental: it needs an extension built with the core's <code>experimental</code>
 feature.</p>
 <p>P(y = 1 | x) = Phi(c + f(x)), with the Albert and Chib (1993) latent
-augmentation and unit latent variance. The offset c defaults to Phi^-1(ybar),
-the BART <code>binaryOffset</code> default, and is resolved at fit. <code>predict</code> gives the
-posterior mean probability; <code>predict_latent</code> gives c + f(x).</p>
+augmentation and unit latent variance. <code>predict</code> gives the posterior mean
+probability; <code>predict_latent</code> gives c + f(x).</p>
+<p>Each cell value has the prior N(0, tau^2 / m), so tau is the prior standard
+deviation of f(x), with tau^2 ~ Inv-Gamma(<code>tau_shape</code>, <code>tau_scale</code>), 2 and 1
+by default. The intercept has the prior c ~ N(0, offset_sd^2), <code>offset_sd</code> 1
+by default. <code>tau</code> and <code>offset</code> hold either at a value, and <code>tau()</code> and
+<code>offsets()</code> on the fitted model give their draws. By default a sweep also
+moves each jointly with the cell values (Liu and Sabatti, 2000), for mixing;
+the posterior is the same.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">thiessen</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span><span class="p">,</span> <span class="n">TermParams</span><span class="p">,</span> <span class="n">probit</span>
 
@@ -934,9 +940,11 @@ posterior mean probability; <code>predict_latent</code> gives c + f(x).</p>
     <span class="s2">"range:"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">probabilities</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">probabilities</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">3</span><span class="p">)</span>
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"latent draws:"</span><span class="p">,</span> <span class="n">fitted</span><span class="o">.</span><span class="n">predict_latent</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"posterior mean tau:"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">fitted</span><span class="o">.</span><span class="n">tau</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">2</span><span class="p">))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>range: 0.023 0.986
+<div class="highlight"><pre><span></span><code>range: 0.0 1.0
 latent draws: (400, 150)
+posterior mean tau: 4.52
 </code></pre></div>
 <p><code>sigma()</code> is empty, as the latent variance is one. <code>predict_variance</code> and
 <code>prediction_interval</code> raise, as a two-point distribution has neither.</p>
@@ -1084,9 +1092,9 @@ the ordinal family integer codes 0 to K - 1 with <code>categories</code> named.
 <code>FittedModel.log_likelihood</code>, <code>to_inference_data</code>, <code>Sampler</code> and
 <code>Sampler.set_response</code> take the same shapes. In an experimental build,
 <code>FittedModel.predict_proba</code> gives the ordinal category probabilities, and
-<code>dfs</code>, <code>cutpoints</code>, <code>bandwidths</code>, <code>inclusion_weights</code> and <code>concentrations</code>
-the posterior quantities the experimental items sample, empty where none
-is.</p>
+<code>tau</code>, <code>offsets</code>, <code>dfs</code>, <code>cutpoints</code>, <code>bandwidths</code>, <code>inclusion_weights</code> and
+<code>concentrations</code> the posterior quantities the experimental items sample,
+empty where none is.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <p>Albert, J. H. and Chib, S. (1993). Bayesian analysis of binary and
 polychotomous response data. <em>Journal of the American Statistical
@@ -1094,9 +1102,15 @@ Association</em>, 88(422), 669-679.</p>
 <p>Eskin, E., Arnold, A., Prerau, M., Portnoy, L. and Stolfo, S. (2002). A
 geometric framework for unsupervised anomaly detection. In <em>Applications of
 Data Mining in Computer Security</em>, 77-101.</p>
+<p>Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and multigrid
+Monte Carlo for Bayesian computation. <em>Biometrika</em>, 87(2), 353-369.</p>
 <p>Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive Voronoi
 tessellations. <em>Journal of Computational and Graphical Statistics</em>, 34(3),
 859-871.</p>
+<p>Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary AddiVortes:
+(Bayesian) additive Voronoi tessellations for binary classification with an
+application to predicting home mortgage application outcomes.
+arXiv:2503.21792.</p>
 
 
 

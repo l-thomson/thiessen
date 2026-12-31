@@ -719,8 +719,8 @@ sigma       0.098  0.0084    0.085     0.11       29       86  1.11    0.0016  0
 cell_count    3.2     0.2      2.9      3.5       14       26  1.22     0.054    0.025
 </code></pre></div>
 <p><code>sigma</code> appears under the Gaussian model alone: the probit model's latent
-variance is one and the heteroscedastic model's varies with x, so neither has a
-scalar to report. Use <code>predict_variance</code> for the heteroscedastic variance.</p>
+variance is one, its sampled scalar being <code>tau</code>, and the heteroscedastic
+model's varies with x, so neither has a sigma to report. Use <code>predict_variance</code> for the heteroscedastic variance.</p>
 <p>The predictive replicates are drawn in numpy from the fit's resolved seed, so
 they are reproducible without being draws of the core. Everything else in the
 tree comes from the kept draws.</p>
