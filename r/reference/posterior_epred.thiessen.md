@@ -31,7 +31,7 @@ posterior_epred(object, newdata = NULL, ...)
 
 A double matrix, one row per kept draw and one column per row of
 `newdata`: the mean of the response, the probability under the probit
-model.
+model. Under the nominal model, an array of draws by rows by classes.
 
 ## Examples
 

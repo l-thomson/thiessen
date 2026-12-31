@@ -68,8 +68,9 @@ first level as reference, as
 [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html) and CRAN
 AddiVortes encode one. Each indicator is then a Euclidean column, so a
 tessellation can split on it, and the levels are ordered by nothing. A
-two-level factor response selects the probit model and an ordered factor
-the ordinal model; both need the experimental build
+two-level factor response selects the probit model, an unordered one of
+more levels the nominal model and an ordered factor the ordinal model;
+all three need the experimental build
 ([`?experimental_outcomes`](https://l-thomson.github.io/thiessen/r/reference/experimental_outcomes.md)).
 
 The alternative is to declare a `metric`, one entry per column, and mark

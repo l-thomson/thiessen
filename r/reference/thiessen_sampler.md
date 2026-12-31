@@ -20,7 +20,7 @@ thiessen_sampler(x, y, control = thiessen_control(), seed = NULL)
   The response, one value per row of `x`, in the shapes
   [`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
   takes: a numeric vector (labels in {0, 1} under the probit family), a
-  two-level or ordered factor, or a
+  factor, or a
   [`survival::Surv()`](https://rdrr.io/pkg/survival/man/Surv.html). It
   selects the family where `control` names none.
 
@@ -96,14 +96,15 @@ The returned object holds the loop's verbs:
   [`addivortes()`](https://l-thomson.github.io/thiessen/r/reference/addivortes.md)
   takes, checked against the sampler's family: labels in {0, 1} or a
   two-level factor under the probit family, an ordered factor under the
-  ordinal family, a `Surv` under the AFT and interval-censored families.
-  Under the censored families the latents reset to the new observed
-  values.
+  ordinal family, a factor under the nominal family, a `Surv` under the
+  AFT and interval-censored families. Under the censored families the
+  latents reset to the new observed values.
 
 - `$fitted_values()`:
 
-  The current mean function at the training rows: f(x_i), or c + f(x_i)
-  under the probit family.
+  The current mean function at the training rows: f(x_i), c + f(x_i)
+  under the probit family, or a matrix of the mean utilities, a column
+  for each class, under the nominal family.
 
 - `$noise_variances()`:
 

@@ -73,7 +73,7 @@ addivortes(
 - y:
 
   The response, with one value per row of `x`: a numeric vector, a
-  two-level factor, an ordered factor, or a
+  factor, an ordered factor, or a
   [`survival::Surv()`](https://rdrr.io/pkg/survival/man/Surv.html) of
   type `"right"` or `"interval2"`. Under the probit model a numeric
   vector must hold 0 and 1.
@@ -179,19 +179,20 @@ must declare `"categorical"`.
 
 The response selects the outcome family where `control` names none: a
 numeric vector the Gaussian family, a two-level factor the probit family
-(0 and 1 with the first level as the zero, as `glm` treats one), an
-ordered factor the ordinal family (the
-[`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html) convention), a
+(0 and 1 with the first level as the zero, as `glm` treats one), a
+factor of more levels the nominal family, an ordered factor the ordinal
+family (the [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html)
+convention), a
 [`survival::Surv()`](https://rdrr.io/pkg/survival/man/Surv.html) of type
 `"right"` the AFT family and one of type `"interval2"` the
 interval-censored family (an `NA` bound is one-sided censoring and an
 equal pair an exact value). A family named in `control` is checked
 against the response and never coerced: the probit family also takes the
-numbers 0 and 1, and every other family takes only the shape that
-selects it. This is `glm`'s rule, the declared family authoritative and
-the response validated against it, with "not declared" representable.
-The families beyond the Gaussian one need a build with the core's
-`experimental` feature; see
+numbers 0 and 1, the nominal family a two-level factor, and every other
+family only the shape that selects it. This is `glm`'s rule, the
+declared family authoritative and the response validated against it,
+with "not declared" representable. The families beyond the Gaussian one
+need a build with the core's `experimental` feature; see
 [`thiessen_control()`](https://l-thomson.github.io/thiessen/r/reference/thiessen_control.md).
 
 Missing (`NA`) and non-finite values in the covariates or the response

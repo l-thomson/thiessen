@@ -1,7 +1,7 @@
 # Outcome families behind the core's experimental feature
 
-The probit, tobit, AFT, interval-censored, ordinal, Student-t and
-Laplace families are compiled only into a core built with its
+The probit, tobit, AFT, interval-censored, ordinal, nominal, Student-t
+and Laplace families are compiled only into a core built with its
 `experimental` feature. This page states the policy they share.
 
 ## Arguments

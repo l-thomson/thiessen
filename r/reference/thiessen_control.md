@@ -76,7 +76,8 @@ single number most fits tune. Every other setting is named in its group.
 
 `outcome` left `NULL` takes the family from the response at fit: a
 numeric vector the Gaussian family, a two-level factor the probit
-family, an ordered factor the ordinal family, and a
+family, a factor of more levels the nominal family, an ordered factor
+the ordinal family, and a
 [`survival::Surv()`](https://rdrr.io/pkg/survival/man/Surv.html) the AFT
 or the interval-censored family by its type. A named family is checked
 against the response and a mismatch is an error naming both; see
@@ -95,6 +96,7 @@ constructor here
 [`aft_outcome()`](https://l-thomson.github.io/thiessen/r/reference/aft_outcome.md),
 [`interval_censored_outcome()`](https://l-thomson.github.io/thiessen/r/reference/interval_censored_outcome.md),
 [`ordinal_outcome()`](https://l-thomson.github.io/thiessen/r/reference/ordinal_outcome.md),
+[`nominal_outcome()`](https://l-thomson.github.io/thiessen/r/reference/nominal_outcome.md),
 [`student_t_outcome()`](https://l-thomson.github.io/thiessen/r/reference/student_t_outcome.md)
 and
 [`laplace_outcome()`](https://l-thomson.github.io/thiessen/r/reference/laplace_outcome.md)),

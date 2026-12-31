@@ -1,15 +1,17 @@
 # Posterior draws of a fitted model
 
-The variables are `mu[i]`, the mean function at training row i; `sigma`,
-where the model has a global residual scale; `cell_count` and
+The variables are `mu[i]`, the mean function at training row i, or
+`mu[i,k]`, the mean utility of class k there, under the nominal model;
+`sigma`, where the model has a global residual scale; `cell_count` and
 `dimension_count`, the mean cells and mean active covariates per mean
 tessellation; and the quantities the experimental models sample where
-the fit has them: `tau`, the prior standard deviation of f(x), and
-`offset`, the intercept, of the probit model; `df`, the error degrees of
-freedom under a Student-t grid; `cutpoint[k]`, the interior cutpoints of
-the ordinal model; `bandwidth[j]`, the soft-membership bandwidth of
-tessellation j; `inclusion_weight[j]` and `concentration`, the sampled
-inclusion weight of covariate j and its Dirichlet concentration.
+the fit has them: `tau`, the prior standard deviation of f(x) under the
+probit model and of each contrast under the nominal model; `offset`, the
+intercept of the probit model; `df`, the error degrees of freedom under
+a Student-t grid; `cutpoint[k]`, the interior cutpoints of the ordinal
+model; `bandwidth[j]`, the soft-membership bandwidth of tessellation j;
+`inclusion_weight[j]` and `concentration`, the sampled inclusion weight
+of covariate j and its Dirichlet concentration.
 
 ## Usage
 

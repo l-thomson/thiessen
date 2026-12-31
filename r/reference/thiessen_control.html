@@ -142,12 +142,12 @@ x; it needs the Gaussian family with nu &gt; 2, and the paper's count is
 ensemble's size without spelling the group, since that count is the
 single number most fits tune. Every other setting is named in its
 group.</p>
-<p><code>outcome</code> left <code>NULL</code> takes the family from the response at fit: a
-numeric vector the Gaussian family, a two-level factor the probit
-family, an ordered factor the ordinal family, and a <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv()</a></code>
-the AFT or the interval-censored family by its type. A named family is
-checked against the response and a mismatch is an error naming both;
-see <code><a href="addivortes.html">addivortes()</a></code>.</p>
+<p><code>outcome</code> left <code>NULL</code> takes the family from the response at fit: a numeric
+vector the Gaussian family, a two-level factor the probit family, a factor of
+more levels the nominal family, an ordered factor the ordinal family, and a
+<code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv()</a></code> the AFT or the interval-censored family by its type. A
+named family is checked against the response and a mismatch is an error
+naming both; see <code><a href="addivortes.html">addivortes()</a></code>.</p>
 <p>The models reachable with <code><a href="gaussian_outcome.html">gaussian_outcome()</a></code> are the published
 method and follow semantic versioning. Everything else the core crate
 adds sits behind its <code>experimental</code> Cargo feature,
@@ -155,7 +155,7 @@ which a released build does not enable, so a configuration or a saved
 fit naming such an option is rejected with the condition class
 <code>thiessen_requires_feature</code>. The families it gates each have a
 constructor here (<code><a href="probit_outcome.html">probit_outcome()</a></code>, <code><a href="tobit_outcome.html">tobit_outcome()</a></code>, <code><a href="aft_outcome.html">aft_outcome()</a></code>,
-<code><a href="interval_censored_outcome.html">interval_censored_outcome()</a></code>, <code><a href="ordinal_outcome.html">ordinal_outcome()</a></code>,
+<code><a href="interval_censored_outcome.html">interval_censored_outcome()</a></code>, <code><a href="ordinal_outcome.html">ordinal_outcome()</a></code>, <code><a href="nominal_outcome.html">nominal_outcome()</a></code>,
 <code><a href="student_t_outcome.html">student_t_outcome()</a></code> and <code><a href="laplace_outcome.html">laplace_outcome()</a></code>), so naming one is
 portable, and a build accepting them is installed from source with
 <code>THIESSEN_EXPERIMENTAL=1</code> in the environment; <code><a href="core_experimental.html">core_experimental()</a></code>

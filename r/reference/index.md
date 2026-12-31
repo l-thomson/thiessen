@@ -48,6 +48,8 @@ Compiled only into a core built with its `experimental` feature; see
   **\[experimental\]** : The interval-censored outcome family
 - [`ordinal_outcome()`](https://l-thomson.github.io/thiessen/r/reference/ordinal_outcome.md)
   **\[experimental\]** : The ordinal outcome family
+- [`nominal_outcome()`](https://l-thomson.github.io/thiessen/r/reference/nominal_outcome.md)
+  **\[experimental\]** : The nominal outcome family
 - [`student_t_outcome()`](https://l-thomson.github.io/thiessen/r/reference/student_t_outcome.md)
   **\[experimental\]** : The Student-t outcome family
 - [`laplace_outcome()`](https://l-thomson.github.io/thiessen/r/reference/laplace_outcome.md)

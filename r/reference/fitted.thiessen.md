@@ -34,7 +34,9 @@ nobs(object, ...)
 For [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
 [`residuals()`](https://rdrr.io/r/stats/residuals.html), a numeric
 vector of length `nobs(object)`: the posterior mean of the response at
-each training row, and the response less that mean. For
+each training row, and the response less that mean. Under the nominal
+model, matrices with a column for each class: its probability, and its
+indicator less that probability. For
 [`nobs()`](https://rdrr.io/r/stats/nobs.html), the number of
 observations.
 

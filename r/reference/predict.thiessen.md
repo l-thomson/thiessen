@@ -36,12 +36,13 @@ predict(
 
   The quantity: `"mean"`, the posterior mean of the response (the
   probability under the probit model, the expected category under the
-  ordinal model, f(x) on the log-time scale under the AFT model);
-  `"draws"`, that quantity for every kept draw; `"latent"`, the latent
-  mean for every kept draw, f(x), or c + f(x) under the probit model;
-  `"variance"`, the variance of y given f for every kept draw;
-  `"probs"`, under the ordinal model only, the posterior-mean
-  probability of each category, the
+  ordinal model, the class probabilities under the nominal model, f(x)
+  on the log-time scale under the AFT model); `"draws"`, that quantity
+  for every kept draw; `"latent"`, the latent mean for every kept draw,
+  f(x), c + f(x) under the probit model, or the mean utility of each
+  class under the nominal model; `"variance"`, the variance of y given f
+  for every kept draw; `"probs"`, under the ordinal and nominal models
+  only, the posterior-mean probability of each category, the
   [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html) name.
 
 - interval:
@@ -71,6 +72,12 @@ columns `fit`, `lower` and `upper`. For `type = "probs"`, a matrix of
 one row per row of `newdata` and one column per category, named by the
 levels of the response. For the other types, a matrix of one row per
 kept draw and one column per row of `newdata`.
+
+Under the nominal model each of these has a further dimension for the
+classes, named by the levels, after that of the rows: `type = "mean"` is
+the matrix of `type = "probs"`, with an interval an array of rows by
+classes by `fit`, `lower` and `upper`, and `"draws"` and `"latent"` are
+arrays of draws by rows by classes.
 
 ## Details
 
