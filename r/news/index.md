@@ -1,5 +1,15 @@
 # Changelog
 
+## thiessen (development version)
+
+- (experimental)
+  [`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
+  samples tau, the prior standard deviation of f(x), and the intercept
+  (Stone, Ogundimu and Gosling, 2025), in place of 3 / `k` and
+  Phi^-1(ybar); `tau` and `offset` hold either at a value. A `k` other
+  than its default is rejected. The draws of both are in the draws
+  object.
+
 ## thiessen 0.4.0
 
 First release, built against the core crate 0.4.0 without its

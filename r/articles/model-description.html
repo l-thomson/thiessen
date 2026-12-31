@@ -126,11 +126,11 @@ drawn uniformly given its size.</li>
 <li>Centre coordinates: each coordinate of each centre ~ N(0, sigma_c^2)
 on the scaled covariates.</li>
 <li>Cell values: each mu ~ N(0, sigma_mu^2), with sigma_mu = w / (k
-sqrt(m)) and w a half-width the outcome model owns: 0.5 on the response
-scaled to [-0.5, 0.5] for the Gaussian model, 3 on the latent scale for
-the probit model. The sum of m tessellations then has prior standard
-deviation w / k, so the prior on f(x) puts most of its mass across the
-range the model works on.</li>
+sqrt(m)) and w a half-width the outcome model owns, 0.5 on the response
+scaled to [-0.5, 0.5] for the Gaussian model. The sum of m tessellations
+then has prior standard deviation w / k, so the prior on f(x) puts most
+of its mass across the range the model works on. The probit model has a
+scale tau of its own in place of w / k.</li>
 </ul>
 <p>The sampler is the backfitting Gibbs sampler of Algorithm 1 in Stone
 and Gosling (2025), with the six structural Metropolis-Hastings moves of
@@ -153,13 +153,16 @@ fixed.</p>
 <div class="section level3">
 <h3 id="probit-experimental">Probit (experimental)<a class="anchor" aria-label="anchor" href="#probit-experimental"></a>
 </h3>
-<pre><code>y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))</code></pre>
+<pre><code>y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
+
+mu ~ N(0, tau^2 / m),   tau^2 ~ Inv-Gamma(a, b)</code></pre>
 <p>The latent variance is fixed at 1, since the model does not identify
-it; the offset c defaults to Phi^-1(ybar). The sampler is the data
+it; the intercept c defaults to Phi^-1(ybar). The sampler is the data
 augmentation of Albert and Chib (1993): a latent z_i ~ N(c + f(x_i), 1),
 truncated to the side of zero its label demands, is drawn before each
 sweep, and the ensemble is updated as in the Gaussian model with z - c
-as the response and unit variance.</p>
+as the response and unit variance. tau is then drawn given the cell
+values, and once more jointly with them.</p>
 </div>
 <div class="section level3">
 <h3 id="heteroscedastic">Heteroscedastic<a class="anchor" aria-label="anchor" href="#heteroscedastic"></a>
@@ -252,11 +255,17 @@ per-observation precision 1 / s^2(x_i).</p>
 </tr>
 <tr class="odd">
 <td>c</td>
-<td>probit offset (experimental)</td>
+<td>probit intercept (experimental)</td>
 <td><code>probit_outcome(offset = )</code></td>
 <td>Phi^-1(ybar)</td>
 </tr>
 <tr class="even">
+<td>a, b</td>
+<td>prior of the probit tau^2 (experimental)</td>
+<td><code>probit_outcome(tau_shape = , tau_scale = )</code></td>
+<td>2, 1</td>
+</tr>
+<tr class="odd">
 <td>burn-in, draws, thinning</td>
 <td>the sweep schedule</td>
 <td><code><a href="../reference/general_params.html">general_params()</a></code></td>

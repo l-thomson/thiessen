@@ -255,12 +255,12 @@ the side its label demands (Albert and Chib 1993).</p>
 so the comparison runs only in one:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">family</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">labels</span>, <span class="fu"><a href="../reference/thiessen_control.html">thiessen_control</a></span><span class="op">(</span></span>
-<span>  outcome <span class="op">=</span> <span class="fu"><a href="../reference/probit_outcome.html">probit_outcome</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="fu"><a href="../reference/probit_outcome.html">probit_outcome</a></span><span class="op">(</span>tau <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  tessellations <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  general_params <span class="op">=</span> <span class="fu"><a href="../reference/general_params.html">general_params</a></span><span class="op">(</span>burn_in <span class="op">=</span> <span class="fl">50</span>, draws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span>, chains <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">latent_mean</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">==</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">family</span>, <span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.9833333</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.9416667</span></span></code></pre></div>
 <p>The prototype and the family are the same model up to one difference:
 the family fixes the latent variance at 1 for identification, while the
 prototype keeps sampling sigma^2. Differences of that kind are what

@@ -67,7 +67,14 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">probit_outcome</span><span class="op">(</span>offset <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">probit_outcome</span><span class="op">(</span></span>
+<span>  offset <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  offset_sd <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  tau <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  tau_shape <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  tau_scale <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  joint_updates <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -75,8 +82,28 @@
 
 
 <dl><dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
-<dd><p>The offset c. <code>NULL</code>, the default, resolves to
-Phi^-1(ybar) at fit, the BART <code>binaryOffset</code> default.</p></dd>
+<dd><p>A fixed value of the intercept c. <code>NULL</code>, the default,
+samples it. <code>qnorm(mean(y))</code> is the <code>binaryOffset</code> of <code>BART::pbart()</code>.</p></dd>
+
+
+<dt id="arg-offset-sd">offset_sd<a class="anchor" aria-label="anchor" href="#arg-offset-sd"></a></dt>
+<dd><p>The prior standard deviation of c. Default 1.</p></dd>
+
+
+<dt id="arg-tau">tau<a class="anchor" aria-label="anchor" href="#arg-tau"></a></dt>
+<dd><p>A fixed value of tau. <code>NULL</code>, the default, samples it. 3 / k
+is the prior of <code>BART::pbart()</code>, whose <code>k</code> is 2.</p></dd>
+
+
+<dt id="arg-tau-shape-tau-scale">tau_shape, tau_scale<a class="anchor" aria-label="anchor" href="#arg-tau-shape-tau-scale"></a></dt>
+<dd><p>The shape and scale of the inverse gamma prior
+of tau^2, of mean <code>tau_scale / (tau_shape - 1)</code>. Default 2 and 1.</p></dd>
+
+
+<dt id="arg-joint-updates">joint_updates<a class="anchor" aria-label="anchor" href="#arg-joint-updates"></a></dt>
+<dd><p>Whether tau and c also move jointly with the cell
+values (Liu and Sabatti, 2000), for mixing. The posterior is the same
+either way. Default <code>TRUE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -89,6 +116,10 @@ Phi^-1(ybar) at fit, the BART <code>binaryOffset</code> default.</p></dd>
 P(y = 1 | x) = Phi(c + f(x)) with the Albert and Chib (1993) latent
 augmentation. The latent scale is fixed at 1 for identification, so a
 variance ensemble is not available under this family.</p>
+<p>tau is the prior standard deviation of f(x): each cell value has the prior
+N(0, tau^2 / m), with tau^2 ~ Inv-Gamma(<code>tau_shape</code>, <code>tau_scale</code>). The
+intercept has the prior c ~ N(0, <code>offset_sd</code>^2). Both are sampled, and
+<code>k</code> of <code><a href="term_params.html">term_params()</a></code> is rejected.</p>
     </div>
     <div class="section level2">
     <h2 id="experimental">Experimental<a class="anchor" aria-label="anchor" href="#experimental"></a></h2>
@@ -114,6 +145,9 @@ AddiVortes: (Bayesian) additive Voronoi tessellations for binary
 classification with an application to predicting home mortgage
 application outcomes. arXiv:2503.21792.
 <a href="https://doi.org/10.48550/arXiv.2503.21792" class="external-link">doi:10.48550/arXiv.2503.21792</a></p>
+<p>Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+multigrid Monte Carlo for Bayesian computation. <em>Biometrika</em> 87(2),
+353-369. <a href="https://doi.org/10.1093/biomet/87.2.353" class="external-link">doi:10.1093/biomet/87.2.353</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -123,7 +157,9 @@ application outcomes. arXiv:2503.21792.
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">probit_outcome</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> probit_outcome()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> probit_outcome(offset_sd = 1, tau_shape = 2, tau_scale = 1, joint_updates = TRUE)</span>
+<span class="r-in"><span><span class="fu">probit_outcome</span><span class="op">(</span>tau <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> probit_outcome(offset_sd = 1, tau = 1.5, tau_shape = 2, tau_scale = 1, joint_updates = TRUE)</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

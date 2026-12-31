@@ -92,42 +92,52 @@
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>Binary AddiVortes is the classification variant of Stone and Gosling
-(2025): the probability of the positive label is a probit function of
-the sum of tessellations, fitted with the latent-variable augmentation
-of Albert and Chib (1993), as BART’s <code>pbart</code> fits its probit
-model. A two-level factor response selects it, or
-<code><a href="../reference/probit_outcome.html">probit_outcome()</a></code> names it. Reach for it where you would
-reach for <code>pbart</code>: a binary outcome whose probability is a
-nonlinear function of the covariates. The model needs a build with the
-core’s <code>experimental</code> feature, and
+<p>Binary AddiVortes (Stone, Ogundimu and Gosling, 2025) is the
+classification variant of AddiVortes: the probability of the positive
+label is a probit function of the sum of tessellations, fitted with the
+latent-variable augmentation of Albert and Chib (1993), as BART’s
+<code>pbart</code> fits its probit model. A two-level factor response
+selects it, or <code><a href="../reference/probit_outcome.html">probit_outcome()</a></code> names it. Reach for it
+where you would reach for <code>pbart</code>: a binary outcome whose
+probability is a nonlinear function of the covariates. The model needs a
+build with the core’s <code>experimental</code> feature, and
 <code><a href="../reference/experimental_outcomes.html">?experimental_outcomes</a></code> gives the install command.</p>
 </div>
 <div class="section level2">
 <h2 id="likelihood">Likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>
 </h2>
 <pre><code>y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))</code></pre>
-<p>with Phi the standard normal distribution function, c an offset and f
-the sum of tessellations. The sampler draws a latent z_i ~ N(c + f(x_i),
-1), truncated to the side its label demands, before each sweep, and
-updates the ensemble as in the Gaussian model with z - c as the response
-and unit variance.</p>
+<p>with Phi the standard normal distribution function, c an intercept
+and f the sum of tessellations. The sampler draws a latent z_i ~ N(c +
+f(x_i), 1), truncated to the side its label demands, before each sweep,
+and updates the ensemble as in the Gaussian model with z - c as the
+response and unit variance.</p>
 </div>
 <div class="section level2">
 <h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
 <ul>
-<li>Cell values mu ~ N(0, sigma_mu^2) with sigma_mu = 3 / (k sqrt(m)) on
-the latent scale, so the prior on f(x) puts most of its mass on [-3, 3]
-(Chipman, George and McCulloch 2010, s. 4;
-<code>term_params(k = 3)</code>).</li>
+<li>Cell values mu ~ N(0, tau^2 / m), so that tau is the prior standard
+deviation of f(x), with tau^2 ~ Inv-Gamma(a, b).
+<code>probit_outcome(tau_shape = , tau_scale = )</code> sets a and b, 2
+and 1 by default; <code>probit_outcome(tau = )</code> holds tau at a
+value.</li>
+<li>The intercept c ~ N(0, offset_sd^2), <code>offset_sd</code> 1 by
+default; <code>probit_outcome(offset = )</code> holds c at a value.</li>
 <li>The cell-count, covariate-inclusion and centre priors of the
 Gaussian model, unchanged.</li>
 </ul>
-<p>Fixed: the latent variance is 1, since a probit model does not
-identify it, so no sigma is drawn. The offset c is
-<code>probit_outcome(offset = )</code> and resolves to Phi^-1(ybar) at
-fit, the BART <code>binaryOffset</code> default.</p>
+<p>The latent variance is 1, since a probit model does not identify it,
+so no sigma is drawn.</p>
+</div>
+<div class="section level2">
+<h2 id="sampling-tau-and-c">Sampling tau and c<a class="anchor" aria-label="anchor" href="#sampling-tau-and-c"></a>
+</h2>
+<p>Both have conjugate updates given the latent response and the cell
+values. By default a sweep also moves each of them jointly with the cell
+values by a generalised Gibbs step (Liu and Sabatti 2000), for mixing.
+<code>probit_outcome(joint_updates = FALSE)</code> omits those steps;
+the posterior is the same.</p>
 </div>
 <div class="section level2">
 <h2 id="posterior">Posterior<a class="anchor" aria-label="anchor" href="#posterior"></a>
@@ -162,13 +172,17 @@ a boundary oblique to both axes; labels are drawn from it.</p>
 <span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/addivortes.html">addivortes</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">label</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in addivortes(train$x, train$label, seed = 1): The chains may not have</span></span>
+<span><span class="co">#&gt; converged: largest R-hat 1.006 (threshold 1.01), smallest effective sample size</span></span>
+<span><span class="co">#&gt; 283 (threshold 400). Run more draws or more chains.</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; AddiVortes fit</span></span>
 <span><span class="co">#&gt; Call: addivortes(x = train$x, y = train$label, seed = 1)</span></span>
 <span><span class="co">#&gt; probit model, 300 observations, 2 covariates</span></span>
 <span><span class="co">#&gt; 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1</span></span>
-<span><span class="co">#&gt; In-sample RMSE 0.3421, seed 1</span></span>
-<span><span class="co">#&gt; 4 chains, largest R-hat 1.003, smallest effective sample size 1223</span></span></code></pre></div>
+<span><span class="co">#&gt; In-sample RMSE 0.338, seed 1</span></span>
+<span><span class="co">#&gt; 4 chains, largest R-hat 1.006, smallest effective sample size 283</span></span>
+<span><span class="co">#&gt; Warning: The chains may not have converged: largest R-hat 1.006 (threshold 1.01), smallest effective sample size 283 (threshold 400). Run more draws or more chains.</span></span></code></pre></div>
 <p>A two-level factor response becomes 0 and 1 with the first level as
 the zero, as <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> treats one; the levels are kept on the
 fit. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> returns the probability of the second level,
@@ -177,9 +191,9 @@ fit. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">
 <code class="sourceCode R"><span><span class="va">estimate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test</span><span class="op">$</span><span class="va">x</span>, interval <span class="op">=</span> <span class="st">"credible"</span>, level <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">estimate</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            fit     lower     upper</span></span>
-<span><span class="co">#&gt; [1,] 0.9213925 0.8027950 0.9873848</span></span>
-<span><span class="co">#&gt; [2,] 0.8460816 0.6844747 0.9559514</span></span>
-<span><span class="co">#&gt; [3,] 0.3686573 0.1582539 0.6148573</span></span></code></pre></div>
+<span><span class="co">#&gt; [1,] 0.9276328 0.8021700 0.9929572</span></span>
+<span><span class="co">#&gt; [2,] 0.8387501 0.6531588 0.9601656</span></span>
+<span><span class="co">#&gt; [3,] 0.3716498 0.1349057 0.6436708</span></span></code></pre></div>
 <p>Against the truth on the held-out rows: the root mean squared error
 of the probability, the accuracy at 0.5, and the coverage of the 90 per
 cent credible interval.</p>
@@ -190,7 +204,7 @@ cent credible interval.</p>
 <span>  coverage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">test</span><span class="op">$</span><span class="va">p</span> <span class="op">&gt;=</span> <span class="va">estimate</span><span class="op">[</span>, <span class="st">"lower"</span><span class="op">]</span> <span class="op">&amp;</span> <span class="va">test</span><span class="op">$</span><span class="va">p</span> <span class="op">&lt;=</span> <span class="va">estimate</span><span class="op">[</span>, <span class="st">"upper"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;         rmse accuracy coverage</span></span>
-<span><span class="co">#&gt; 1 0.07440236    0.848    0.906</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 0.07641335    0.848    0.968</span></span></code></pre></div>
 <p>The figure plots the estimated probability against the true one for
 the held-out rows, coloured by the label that was drawn.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -200,6 +214,10 @@ the held-out rows, coloured by the label that was drawn.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(y = yes | x), truth"</span>, y <span class="op">=</span> <span class="st">"posterior mean probability"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="binary-addivortes_files/figure-html/figure-1.png" class="r-plt" alt="Scatter plot of the posterior mean probability against the true probability for the held-out rows, coloured by the drawn label, with the dashed identity line for reference." width="100%"></p>
+<p>The draws of tau are in the draws object, one trace per chain:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">bayesplot</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/MCMC-traces.html" class="external-link">mcmc_trace</a></span><span class="op">(</span><span class="fu">posterior</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_array.html" class="external-link">as_draws_array</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, pars <span class="op">=</span> <span class="st">"tau"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="binary-addivortes_files/figure-html/tau-1.png" class="r-plt" alt="Trace of the draws of tau for each of the four chains." width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -210,9 +228,13 @@ Association</em> 88(422), 669-679. <a href="doi:10.1080/01621459.1993.10476321" 
 <p>Chipman, H. A., George, E. I. and McCulloch, R. E. (2010). BART:
 Bayesian additive regression trees. <em>The Annals of Applied
 Statistics</em> 4(1), 266-298. <a href="doi:10.1214/09-AOAS285" class="uri">doi:10.1214/09-AOAS285</a></p>
-<p>Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive
-Voronoi tessellations. <em>Journal of Computational and Graphical
-Statistics</em> 34(3), 859-871. <a href="doi:10.1080/10618600.2024.2414104" class="uri">doi:10.1080/10618600.2024.2414104</a></p>
+<p>Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+multigrid Monte Carlo for Bayesian computation. <em>Biometrika</em>
+87(2), 353-369. <a href="doi:10.1093/biomet/87.2.353" class="uri">doi:10.1093/biomet/87.2.353</a></p>
+<p>Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary
+AddiVortes: (Bayesian) additive Voronoi tessellations for binary
+classification with an application to predicting home mortgage
+application outcomes. arXiv:2503.21792. <a href="doi:10.48550/arXiv.2503.21792" class="uri">doi:10.48550/arXiv.2503.21792</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

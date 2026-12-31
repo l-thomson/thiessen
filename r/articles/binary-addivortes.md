@@ -2,11 +2,12 @@
 
 ## Introduction
 
-Binary AddiVortes is the classification variant of Stone and Gosling
-(2025): the probability of the positive label is a probit function of
-the sum of tessellations, fitted with the latent-variable augmentation
-of Albert and Chib (1993), as BART’s `pbart` fits its probit model. A
-two-level factor response selects it, or
+Binary AddiVortes (Stone, Ogundimu and Gosling, 2025) is the
+classification variant of AddiVortes: the probability of the positive
+label is a probit function of the sum of tessellations, fitted with the
+latent-variable augmentation of Albert and Chib (1993), as BART’s
+`pbart` fits its probit model. A two-level factor response selects it,
+or
 [`probit_outcome()`](https://l-thomson.github.io/thiessen/r/reference/probit_outcome.md)
 names it. Reach for it where you would reach for `pbart`: a binary
 outcome whose probability is a nonlinear function of the covariates. The
@@ -18,7 +19,7 @@ gives the install command.
 
     y_i in {0, 1},   P(y_i = 1 | x_i) = Phi(c + f(x_i))
 
-with Phi the standard normal distribution function, c an offset and f
+with Phi the standard normal distribution function, c an intercept and f
 the sum of tessellations. The sampler draws a latent z_i ~ N(c + f(x_i),
 1), truncated to the side its label demands, before each sweep, and
 updates the ensemble as in the Gaussian model with z - c as the response
@@ -26,15 +27,25 @@ and unit variance.
 
 ## Priors
 
-- Cell values mu ~ N(0, sigma_mu^2) with sigma_mu = 3 / (k sqrt(m)) on
-  the latent scale, so the prior on f(x) puts most of its mass on \[-3,
-  3\] (Chipman, George and McCulloch 2010, s. 4; `term_params(k = 3)`).
+- Cell values mu ~ N(0, tau^2 / m), so that tau is the prior standard
+  deviation of f(x), with tau^2 ~ Inv-Gamma(a, b).
+  `probit_outcome(tau_shape = , tau_scale = )` sets a and b, 2 and 1 by
+  default; `probit_outcome(tau = )` holds tau at a value.
+- The intercept c ~ N(0, offset_sd^2), `offset_sd` 1 by default;
+  `probit_outcome(offset = )` holds c at a value.
 - The cell-count, covariate-inclusion and centre priors of the Gaussian
   model, unchanged.
 
-Fixed: the latent variance is 1, since a probit model does not identify
-it, so no sigma is drawn. The offset c is `probit_outcome(offset = )`
-and resolves to Phi^-1(ybar) at fit, the BART `binaryOffset` default.
+The latent variance is 1, since a probit model does not identify it, so
+no sigma is drawn.
+
+## Sampling tau and c
+
+Both have conjugate updates given the latent response and the cell
+values. By default a sweep also moves each of them jointly with the cell
+values by a generalised Gibbs step (Liu and Sabatti 2000), for mixing.
+`probit_outcome(joint_updates = FALSE)` omits those steps; the posterior
+is the same.
 
 ## Posterior
 
@@ -71,13 +82,17 @@ train <- draw(300)
 test <- draw(500)
 
 fit <- addivortes(train$x, train$label, seed = 1)
+#> Warning in addivortes(train$x, train$label, seed = 1): The chains may not have
+#> converged: largest R-hat 1.006 (threshold 1.01), smallest effective sample size
+#> 283 (threshold 400). Run more draws or more chains.
 fit
 #> AddiVortes fit
 #> Call: addivortes(x = train$x, y = train$label, seed = 1)
 #> probit model, 300 observations, 2 covariates
 #> 200 tessellations, 4000 draws kept after 200 burn-in, thinning 1
-#> In-sample RMSE 0.3421, seed 1
-#> 4 chains, largest R-hat 1.003, smallest effective sample size 1223
+#> In-sample RMSE 0.338, seed 1
+#> 4 chains, largest R-hat 1.006, smallest effective sample size 283
+#> Warning: The chains may not have converged: largest R-hat 1.006 (threshold 1.01), smallest effective sample size 283 (threshold 400). Run more draws or more chains.
 ```
 
 A two-level factor response becomes 0 and 1 with the first level as the
@@ -91,9 +106,9 @@ probability of the second level, “yes”:
 estimate <- predict(fit, test$x, interval = "credible", level = 0.9)
 head(estimate, 3)
 #>            fit     lower     upper
-#> [1,] 0.9213925 0.8027950 0.9873848
-#> [2,] 0.8460816 0.6844747 0.9559514
-#> [3,] 0.3686573 0.1582539 0.6148573
+#> [1,] 0.9276328 0.8021700 0.9929572
+#> [2,] 0.8387501 0.6531588 0.9601656
+#> [3,] 0.3716498 0.1349057 0.6436708
 ```
 
 Against the truth on the held-out rows: the root mean squared error of
@@ -108,7 +123,7 @@ data.frame(
   coverage = mean(test$p >= estimate[, "lower"] & test$p <= estimate[, "upper"])
 )
 #>         rmse accuracy coverage
-#> 1 0.07440236    0.848    0.906
+#> 1 0.07641335    0.848    0.968
 ```
 
 The figure plots the estimated probability against the true one for the
@@ -128,6 +143,16 @@ probability for the held-out rows, coloured by the drawn label, with the
 dashed identity line for
 reference.](binary-addivortes_files/figure-html/figure-1.png)
 
+The draws of tau are in the draws object, one trace per chain:
+
+``` r
+
+bayesplot::mcmc_trace(posterior::as_draws_array(fit), pars = "tau")
+```
+
+![Trace of the draws of tau for each of the four
+chains.](binary-addivortes_files/figure-html/tau-1.png)
+
 ## References
 
 Albert, J. H. and Chib, S. (1993). Bayesian analysis of binary and
@@ -138,6 +163,11 @@ Chipman, H. A., George, E. I. and McCulloch, R. E. (2010). BART:
 Bayesian additive regression trees. *The Annals of Applied Statistics*
 4(1), 266-298. <doi:10.1214/09-AOAS285>
 
-Stone, A. and Gosling, J. P. (2025). AddiVortes: (Bayesian) additive
-Voronoi tessellations. *Journal of Computational and Graphical
-Statistics* 34(3), 859-871. <doi:10.1080/10618600.2024.2414104>
+Liu, J. S. and Sabatti, C. (2000). Generalised Gibbs sampler and
+multigrid Monte Carlo for Bayesian computation. *Biometrika* 87(2),
+353-369. <doi:10.1093/biomet/87.2.353>
+
+Stone, A. J., Ogundimu, E. and Gosling, J. P. (2025). Binary AddiVortes:
+(Bayesian) additive Voronoi tessellations for binary classification with
+an application to predicting home mortgage application outcomes.
+arXiv:2503.21792. <doi:10.48550/arXiv.2503.21792>

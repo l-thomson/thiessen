@@ -188,12 +188,12 @@ so the comparison runs only in one:
 ``` r
 
 family <- addivortes(x, labels, thiessen_control(
-  outcome = probit_outcome(),
+  outcome = probit_outcome(tau = 1),
   tessellations = 10,
   general_params = general_params(burn_in = 50, draws = 100)
 ), seed = 1, chains = 1)
 mean((latent_mean > 0) == (predict(family, x) > 0.5))
-#> [1] 0.9833333
+#> [1] 0.9416667
 ```
 
 The prototype and the family are the same model up to one difference:
